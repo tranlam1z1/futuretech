@@ -121,11 +121,27 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 ## D-027 — Phụ huynh có con ở nhiều cơ sở và đổi số điện thoại
 
-- 2026-12-15 · **Chờ xác nhận** (áp dụng sau security review, đổi hành vi nghiệp vụ).
+- 2026-12-15 · **Đã xác nhận** (2026-12-15) (áp dụng sau security review, đổi hành vi nghiệp vụ).
 - Nhân viên chỉ cấp tài khoản khi đã tự xác minh trên học viên cơ sở mình. Gia đình có con ở cơ sở khác: chỉ Admin cấp tài khoản và sửa hồ sơ phụ huynh.
 - Dùng lại hồ sơ theo số điện thoại với tên khác, và gắn vai trò phụ huynh vào tài khoản sẵn có, đều phải xác nhận.
 - Đổi số điện thoại hoặc email: phải xác minh lại; tài khoản phụ huynh cũ bị khóa.
 - Hồ sơ phụ huynh dùng chung bị ẩn tên cho đến khi cơ sở xác minh.
+
+## D-028 — Soạn và duyệt học liệu
+
+- 2026-12-15 · **Đã xác nhận**. Giáo viên soạn nháp và gửi duyệt; Học vụ hoặc Admin công bố, không tự duyệt bài của mình.
+
+## D-029 — Giáo viên chỉ đọc khóa được gán
+
+- 2026-12-15 · **Đã xác nhận**. F06 siết thêm theo lớp và buổi dạy.
+
+## D-030 — Hoãn SCORM/H5P; tệp tối đa 200 MB
+
+- 2026-12-15 · **Đã xác nhận**. SCORM/H5P **BLOCKED** chờ miền riêng.
+
+## D-031 — Chi tiết F05
+
+- 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f05-curriculum.md`. Chưa có quét mã độc. CORS của storage khóa về `APP_ORIGIN`.
 
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 

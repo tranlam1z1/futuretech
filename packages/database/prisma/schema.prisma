@@ -48,6 +48,24 @@ enum Relationship {
   OTHER
 }
 
+enum LessonStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ItemKind {
+  FILE
+  LINK
+  YOUTUBE
+}
+
+enum ResourceStatus {
+  PENDING
+  READY
+}
+
 model Branch {
   id        String      @id @default(uuid()) @db.Uuid
   code      String      @unique
@@ -84,6 +102,7 @@ model User {
   recoveryCodes      RecoveryCode[]
   guardian           Guardian?
   student            Student?
+  teaching           CourseTeacher[]
 
   @@index([name])
   @@map("users")
@@ -218,4 +237,131 @@ model StudentCode {
 
   @@index([studentId])
   @@map("student_codes")
+}
+
+model Program {
+  id      String   @id @default(uuid()) @db.Uuid
+  code    String   @unique
+  name    String
+  /// Robotics, Scratch, Python, AI, design...
+  area    String
+  active  Boolean  @default(true)
+  version Int      @default(1)
+  courses Course[]
+
+  @@map("programs")
+}
+
+model Course {
+  id             String          @id @default(uuid()) @db.Uuid
+  programId      String          @map("program_id") @db.Uuid
+  code           String          @unique
+  name           String
+  level          Int
+  ageMin         Int             @map("age_min")
+  ageMax         Int             @map("age_max")
+  prerequisiteId String?         @map("prerequisite_id") @db.Uuid
+  active         Boolean         @default(true)
+  version        Int             @default(1)
+  program        Program         @relation(fields: [programId], references: [id], onDelete: Restrict)
+  prerequisite   Course?         @relation("Pathway", fields: [prerequisiteId], references: [id], onDelete: Restrict)
+  followers      Course[]        @relation("Pathway")
+  teachers       CourseTeacher[]
+  chapters       Chapter[]
+  resources      Resource[]
+
+  @@index([programId, level])
+  @@map("courses")
+}
+
+model CourseTeacher {
+  courseId String @map("course_id") @db.Uuid
+  userId   String @map("user_id") @db.Uuid
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, userId])
+  @@index([userId])
+  @@map("course_teachers")
+}
+
+model Chapter {
+  id       String   @id @default(uuid()) @db.Uuid
+  courseId String   @map("course_id") @db.Uuid
+  title    String
+  position Int
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons  Lesson[]
+
+  @@index([courseId, position])
+  @@map("chapters")
+}
+
+model Lesson {
+  id        String          @id @default(uuid()) @db.Uuid
+  chapterId String          @map("chapter_id") @db.Uuid
+  title     String
+  position  Int
+  tags      String[]
+  chapter   Chapter         @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  versions  LessonVersion[]
+
+  @@index([chapterId, position])
+  @@map("lessons")
+}
+
+/// Published and archived versions are immutable (enforced by triggers).
+model LessonVersion {
+  id          String       @id @default(uuid()) @db.Uuid
+  lessonId    String       @map("lesson_id") @db.Uuid
+  number      Int
+  status      LessonStatus @default(DRAFT)
+  title       String
+  content     String
+  authorId    String       @map("author_id") @db.Uuid
+  reviewedBy  String?      @map("reviewed_by") @db.Uuid
+  reviewNote  String?      @map("review_note")
+  publishedAt DateTime?    @map("published_at") @db.Timestamptz(3)
+  revision    Int          @default(1)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  items       LessonItem[]
+
+  @@unique([lessonId, number])
+  @@map("lesson_versions")
+}
+
+model LessonItem {
+  id         String        @id @default(uuid()) @db.Uuid
+  versionId  String        @map("version_id") @db.Uuid
+  position   Int
+  kind       ItemKind
+  title      String
+  resourceId String?       @map("resource_id") @db.Uuid
+  url        String?
+  version    LessonVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  resource   Resource?     @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+
+  @@index([versionId, position])
+  @@index([resourceId])
+  @@map("lesson_items")
+}
+
+model Resource {
+  id        String         @id @default(uuid()) @db.Uuid
+  courseId  String         @map("course_id") @db.Uuid
+  ownerId   String         @map("owner_id") @db.Uuid
+  fileName  String         @map("file_name")
+  mimeType  String         @map("mime_type")
+  size      Int
+  /// Random; carries no file name.
+  key       String         @unique
+  status    ResourceStatus @default(PENDING)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  course    Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  items     LessonItem[]
+
+  @@index([courseId])
+  @@map("resources")
 }

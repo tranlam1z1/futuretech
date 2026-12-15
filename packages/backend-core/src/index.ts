@@ -18,3 +18,5 @@ export * from './people/application/students.js';
 export * from './people/application/guardians.js';
 export * from './people/application/portal.js';
 export * from './people/application/student-access.js';
+export * from './curriculum/domain/content.js';
+export * from './curriculum/domain/files.js';

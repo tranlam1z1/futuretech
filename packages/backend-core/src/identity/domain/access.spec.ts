@@ -22,7 +22,7 @@ describe('permissions', () => {
   });
 
   test('a role without F01 duties gets nothing', () => {
-    expect(permissionsOf([at('TEACHER', 'b1'), at('CUSTOMER_CARE', 'b1')])).toEqual([]);
+    expect(permissionsOf([at('MARKETING'), at('CUSTOMER_CARE', 'b1')])).toEqual([]);
   });
 
   test('a branch manager is limited to their branches', () => {
@@ -55,6 +55,22 @@ describe('student records (F02)', () => {
   test('parents and students get only their own portal', () => {
     expect(permissionsOf([at('PARENT')])).toEqual(['children:read']);
     expect(permissionsOf([at('STUDENT')])).toEqual(['self:read']);
+  });
+});
+
+describe('curriculum (F05)', () => {
+  test('academic staff and admin run it; teachers write; assistants and director read', () => {
+    const of = (role: Grant['role']) =>
+      permissionsOf([at(role, 'b1')]).filter((p) => p.startsWith('curriculum:'));
+    const all = ['curriculum:read', 'curriculum:author', 'curriculum:manage'];
+    expect(of('ACADEMIC')).toEqual(all);
+    expect(of('ADMIN')).toEqual(all);
+    expect(of('TEACHER')).toEqual(['curriculum:read', 'curriculum:author']);
+    expect(of('TEACHING_ASSISTANT')).toEqual(['curriculum:read']);
+    expect(of('DIRECTOR')).toEqual(['curriculum:read']);
+    for (const role of ['BRANCH_MANAGER', 'ADMISSIONS', 'PARENT', 'STUDENT'] as const) {
+      expect(of(role)).toEqual([]);
+    }
   });
 });
 

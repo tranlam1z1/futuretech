@@ -66,3 +66,65 @@ describe('people constraints', () => {
     await expect(link()).rejects.toThrow(/Unique constraint/);
   });
 });
+
+describe('published lessons', () => {
+  async function published() {
+    const program = await prisma.program.create({
+      data: { code: `P-${randomUUID().slice(0, 8)}`, name: 'P', area: 'Robotics' },
+    });
+    const course = await prisma.course.create({
+      data: {
+        programId: program.id,
+        code: `C-${randomUUID().slice(0, 8)}`,
+        name: 'C',
+        level: 1,
+        ageMin: 6,
+        ageMax: 9,
+      },
+    });
+    const chapter = await prisma.chapter.create({
+      data: { courseId: course.id, title: 'Ch', position: 1 },
+    });
+    const lesson = await prisma.lesson.create({
+      data: { chapterId: chapter.id, title: 'L', position: 1 },
+    });
+    const version = await prisma.lessonVersion.create({
+      data: {
+        lessonId: lesson.id,
+        number: 1,
+        title: 'L',
+        content: '<p>a</p>',
+        authorId: randomUUID(),
+        items: { create: { position: 1, kind: 'LINK', title: 'x', url: 'https://example.test' } },
+      },
+      include: { items: true },
+    });
+    await prisma.lessonVersion.update({ where: { id: version.id }, data: { status: 'PUBLISHED' } });
+    return version;
+  }
+
+  test('cannot have their text, attachments or status rewritten', async () => {
+    const version = await published();
+    const where = { id: version.id };
+    const item = version.items[0]!;
+    for (const change of [
+      prisma.lessonVersion.update({ where, data: { content: '<p>b</p>' } }),
+      prisma.lessonVersion.update({ where, data: { status: 'DRAFT' } }),
+      prisma.lessonVersion.delete({ where }),
+      prisma.lessonItem.update({ where: { id: item.id }, data: { url: 'https://other.test' } }),
+      prisma.lessonItem.delete({ where: { id: item.id } }),
+      prisma.lessonItem.create({
+        data: { versionId: version.id, position: 2, kind: 'LINK', title: 'y' },
+      }),
+    ]) {
+      await expect(change).rejects.toThrow(/immutable/);
+    }
+  });
+
+  test('may only be archived', async () => {
+    const version = await published();
+    await expect(
+      prisma.lessonVersion.update({ where: { id: version.id }, data: { status: 'ARCHIVED' } }),
+    ).resolves.toMatchObject({ status: 'ARCHIVED' });
+  });
+});

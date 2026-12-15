@@ -23,11 +23,19 @@ export type Permission =
   | 'audit:read'
   | 'students:read'
   | 'students:manage'
+  | 'curriculum:read'
+  | 'curriculum:author'
+  | 'curriculum:manage'
   /** Parent portal: only children with a verified link. */
   | 'children:read'
   /** Student portal: only the own profile. */
   | 'self:read';
 
+const CURRICULUM: readonly Permission[] = [
+  'curriculum:read',
+  'curriculum:author',
+  'curriculum:manage',
+];
 const STUDENT_STAFF: readonly Permission[] = ['students:read', 'students:manage'];
 
 export interface Grant {
@@ -45,11 +53,14 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     'branches:manage',
     'audit:read',
     ...STUDENT_STAFF,
+    ...CURRICULUM,
   ],
-  DIRECTOR: ['users:read', 'branches:read', 'audit:read', 'students:read'],
+  DIRECTOR: ['users:read', 'branches:read', 'audit:read', 'students:read', 'curriculum:read'],
   BRANCH_MANAGER: ['users:read', 'branches:read', ...STUDENT_STAFF],
   ADMISSIONS: ['branches:read', ...STUDENT_STAFF],
-  ACADEMIC: ['branches:read', ...STUDENT_STAFF],
+  ACADEMIC: ['branches:read', ...STUDENT_STAFF, ...CURRICULUM],
+  TEACHER: ['curriculum:read', 'curriculum:author'],
+  TEACHING_ASSISTANT: ['curriculum:read'],
   PARENT: ['children:read'],
   STUDENT: ['self:read'],
 };
