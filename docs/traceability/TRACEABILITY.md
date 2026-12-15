@@ -34,3 +34,14 @@ Chưa PRD ID nào DONE: chưa có UAT, và một phần phạm vi thuộc phase 
 | LMS-12 | Cấp độ, độ tuổi, khóa tiên quyết                     | `/courses`                | curriculum.int-spec                    | Gợi ý lộ trình cho học viên (F06) | IN_PROGRESS |
 | LMS-13 | Bài đọc, PDF, ảnh, PowerPoint, MP4, link, YouTube    | `/versions`, `/resources` | resources.int-spec, content/files.spec | SCORM/H5P                         | BLOCKED     |
 | LMS-14 | Kho bài, phiên bản, thẻ                              | `/lessons?tag=`           | curriculum.int-spec                    | UAT                               | REVIEW      |
+
+## F06 (nhánh `feat/F06-academic`)
+
+| PRD ID | Đã có                                         | API / Screen                            | Test                                   | Còn thiếu                                                   | Trạng thái  |
+| ------ | --------------------------------------------- | --------------------------------------- | -------------------------------------- | ----------------------------------------------------------- | ----------- |
+| LMS-16 | Ghi danh theo lớp, sĩ số, cảnh báo            | `/classes/:id/enrollments`              | academic.int-spec                      | Ghi danh theo mã, tự do, trả phí (F07/P3)                   | IN_PROGRESS |
+| LMS-18 | Lịch tuần, lịch trong cổng phụ huynh/học viên | `/sessions`, `/me/*/schedule`           | academic.int-spec, academic.test       | Đồng bộ Google Calendar, nhắc qua Zalo/email (INT-04/10/13) | IN_PROGRESS |
+| LMS-20 | Điểm danh một bản ghi chung                   | `/sessions/:id/attendance`              | academic.int-spec, academic.spec (e2e) | Đồng bộ báo cáo (F12); UAT                                  | REVIEW      |
+| CRM-29 | Lớp, lịch, phòng, giáo viên, chống trùng      | `/classes`, `/rooms`, `/staff/calendar` | constraints.spec, academic.int-spec    | UAT                                                         | REVIEW      |
+| CRM-30 | Điểm danh, học bù                             | `/sessions/:id/makeup`                  | academic.int-spec                      | Tự tính số buổi (Q04); UAT                                  | REVIEW      |
+| CRM-31 | Chuyển lớp, bảo lưu, nghỉ học, lịch sử        | `/enrollments/:id/*`                    | academic.int-spec                      | Chính sách hoàn phí (Q04, F07); UAT                         | REVIEW      |

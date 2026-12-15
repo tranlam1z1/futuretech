@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 — chưa phát hành (F06 Học vụ, lịch, điểm danh)
+
+### Added
+
+- Phòng học, lớp học, lịch tuần sinh buổi tự động (giờ Việt Nam); ràng buộc database chống trùng phòng và giáo viên.
+- Ghi danh có cảnh báo tuổi/tiên quyết, bảo lưu, chuyển lớp, học bù, lịch sử.
+- Điểm danh một bản ghi chung, cửa sổ sửa của giáo viên, lịch sử sửa có lý do.
+- Cổng giáo viên (lịch dạy, điểm danh), lịch 14 ngày trong cổng phụ huynh và học viên.
+
+### Security
+
+- Sửa 10 phát hiện của security review.
+
 ## 0.4.0 — chưa phát hành (F05 Chương trình và học liệu)
 
 ### Added

@@ -4,59 +4,61 @@ Cập nhật: 2026-12-15
 
 ## Giai đoạn hiện tại
 
-**F05 — Chương trình và kho học liệu: code xong, REVIEW** (chờ demo/UAT). Nhánh `feat/F05-curriculum`.
-PRD ID hoàn thành: 0/143. Chưa bắt đầu F03, F04, F06.
+**F06 — Học vụ, lịch, điểm danh: code xong, REVIEW** (chờ demo/UAT). Nhánh `feat/F06-academic`.
+PRD ID hoàn thành: 0/143.
 
 ## Phase trước
 
-| Phase                         | Trạng thái                | Nhánh                |
-| ----------------------------- | ------------------------- | -------------------- |
-| F00 Bootstrap                 | DONE, Gate G0 đạt         | `feat/F00-bootstrap` |
-| F01 Identity                  | REVIEW                    | `feat/F01-identity`  |
-| F02 Hồ sơ học viên, phụ huynh | REVIEW; D-027 đã xác nhận | `feat/F02-people`    |
+| Phase                         | Trạng thái                | Nhánh                 |
+| ----------------------------- | ------------------------- | --------------------- |
+| F00 Bootstrap                 | DONE, Gate G0 đạt         | `feat/F00-bootstrap`  |
+| F01 Identity                  | REVIEW                    | `feat/F01-identity`   |
+| F02 Hồ sơ học viên, phụ huynh | REVIEW                    | `feat/F02-people`     |
+| F05 Chương trình, học liệu    | REVIEW; D-031 đã xác nhận | `feat/F05-curriculum` |
 
 Chưa nhánh nào merge vào `main`.
 
-## Task F05
+## Task F06
 
-| Task             | PRD ID                 | Trạng thái | Bằng chứng                      | Còn lại             |
-| ---------------- | ---------------------- | ---------- | ------------------------------- | ------------------- |
-| F05-01 BA        | LMS-03, 11, 12, 13, 14 | REVIEW     | plan F05; 4 quyết định xác nhận | D-031 chờ xác nhận  |
-| F05-02 DB/domain | như trên               | REVIEW     | domain unit; trigger bất biến   | quét mã độc chưa có |
-| F05-03 API       | như trên               | REVIEW     | integration API 116/116         | SCORM/H5P BLOCKED   |
-| F05-04 UI        | như trên               | REVIEW     | web 36/36                       | UAT                 |
-| F05-05 QA        | như trên               | REVIEW     | E2E 22/22; security review      | demo                |
+| Task             | PRD ID                     | Trạng thái | Bằng chứng                        | Còn lại                               |
+| ---------------- | -------------------------- | ---------- | --------------------------------- | ------------------------------------- |
+| F06-01 BA        | LMS-16/18/20, CRM-29/30/31 | REVIEW     | plan F06; 4 quyết định xác nhận   | D-035 chờ xác nhận; Q04 còn mở        |
+| F06-02 DB/domain | như trên                   | REVIEW     | domain unit 114; constraint 14/14 | —                                     |
+| F06-03 API       | như trên                   | REVIEW     | integration API 160/160           | —                                     |
+| F06-04 UI        | như trên                   | REVIEW     | web 47/47                         | UI đổi giáo viên chính, sửa phòng/lớp |
+| F06-05 QA        | như trên                   | REVIEW     | E2E 22/22; security review        | demo                                  |
 
-## Gate F05
+## Gate F06
 
-| Tiêu chí (plan)                   | Kết quả                                                               |
-| --------------------------------- | --------------------------------------------------------------------- |
-| Version đã công bố bất biến       | đạt (trigger database)                                                |
-| URL hết hạn                       | đạt                                                                   |
-| XSS bị chặn                       | đạt (lọc khi ghi và đọc)                                              |
-| Giáo viên ngoài phạm vi không đọc | đạt                                                                   |
-| Blocker Q06/D07                   | một phần: chưa có quyền theo khung giờ (F06), chưa chọn hạ tầng video |
+| Tiêu chí (plan)                | Kết quả                                                  |
+| ------------------------------ | -------------------------------------------------------- |
+| Không trùng lịch trái phép     | đạt (ràng buộc loại trừ trong database)                  |
+| Một attendance/buổi/học viên   | đạt (unique + trigger)                                   |
+| Đổi giáo viên thu hồi quyền cũ | đạt                                                      |
+| Hủy buổi không tính công       | đạt (buổi hủy không điểm danh được; tính công thuộc F21) |
+| Blocker Q04                    | **còn mở**: hoàn phí, tự tính số buổi, chính sách học bù |
 
 ## Kiểm thử gần nhất (2026-12-15, local)
 
-lint, typecheck, format, build: exit 0 · unit 135/135 · integration 127/127 · E2E 22/22 · gitleaks: no leaks. CI: xem HANDOVER.
+lint, typecheck, format, build: exit 0 · unit 171 · integration 176 · E2E 22/22 · gitleaks: no leaks. CI: xem HANDOVER.
 
-## Review bảo mật F05
+## Review bảo mật F06
 
-Reviewer độc lập (đọc code): 1 high, 5 medium, 4 low. Đã sửa cả 10. Race giữa hai lần xác nhận cùng tệp không tái hiện được bằng test (test pass cả trước khi sửa). Giới hạn upload mới chặn số tệp dở, chưa có hạn mức dung lượng; tệp mồ côi do dùng lại URL upload chưa được dọn (cần lifecycle rule ở storage).
+Reviewer độc lập (đọc code): 7 medium, 3 low. Đã sửa cả 10; 9 test fail trước khi sửa. Hai lỗi đua (hạn mức lớp, cập nhật sĩ số) đã khóa nhưng không có test tái hiện riêng.
 
 ## Tồn đọng
 
-- Chưa quét mã độc tệp tải lên.
-- Chưa có quyền theo thời gian (BR-09), chờ F06.
-- Database chưa có unique index cho "một bản công bố, một bản mở" (hiện khóa ở application).
-- Tồn đọng F01/F02: UI đổi mật khẩu/MFA, sửa phụ huynh, backup tự động, Dockerfile.
+- UI chưa có: đổi giáo viên chính của lớp (API có), sửa phòng, sửa lớp, tạo buổi bổ sung.
+- Nhắc lịch qua Zalo/email, đồng bộ Google Calendar: chưa có tích hợp.
+- Phụ huynh chưa xem điểm danh của con (LMS-38, F10).
+- Khi một ghi danh bị cho nghỉ, điểm danh cũ vẫn giữ; chưa có quy tắc hiển thị.
+- Tồn đọng F01/F02/F05: UI đổi mật khẩu/MFA, sửa phụ huynh, quét mã độc tệp, backup tự động, Dockerfile.
 - Repo GitHub đang public.
 
 ## Blocker
 
-Q07/D05 (dữ liệu trẻ em). Google OAuth, SMS (LMS-06). Miền riêng cho SCORM/H5P.
+Q07/D05 (dữ liệu trẻ em). Q04 (chính sách học vụ, tài chính). Google OAuth, SMS (LMS-06).
 
 ## Tiếp theo
 
-Người dùng demo F05 và duyệt phase kế: F06 (học vụ, lịch, điểm danh; cần F02 và F05) hoặc F03 (CRM tuyển sinh).
+Người dùng demo F06 và duyệt phase kế: F03 (CRM tuyển sinh), F07 (học phí, cần Q04/Q05), F08 (giảng dạy tại lớp).
