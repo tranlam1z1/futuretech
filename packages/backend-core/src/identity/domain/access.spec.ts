@@ -22,7 +22,7 @@ describe('permissions', () => {
   });
 
   test('a role without F01 duties gets nothing', () => {
-    expect(permissionsOf([at('MARKETING'), at('CUSTOMER_CARE', 'b1')])).toEqual([]);
+    expect(permissionsOf([at('EDITOR'), at('CUSTOMER_CARE', 'b1')])).toEqual([]);
   });
 
   test('a branch manager is limited to their branches', () => {
@@ -109,6 +109,29 @@ describe('integrations (F08)', () => {
       const held = permissionsOf([at(role, 'b1')]).includes('integrations:manage');
       expect(held).toBe(role === 'ADMIN');
     }
+  });
+});
+
+describe('leads (F03)', () => {
+  const held = (role: Parameters<typeof at>[0], permission: string) =>
+    permissionsOf([at(role, 'b1')]).includes(permission as never);
+
+  test.each([
+    ['ADMIN', true, true, true],
+    ['DIRECTOR', true, false, false],
+    ['BRANCH_MANAGER', true, true, true],
+    ['ADMISSIONS', true, true, false],
+    ['MARKETING', true, false, false],
+    ['CUSTOMER_CARE', false, false, false],
+    ['ACADEMIC', false, false, false],
+    ['TEACHER', false, false, false],
+    ['PARENT', false, false, false],
+  ] as const)('%s: read %s, work %s, assign %s', (role, read, work, assign) => {
+    expect([
+      held(role, 'leads:read'),
+      held(role, 'leads:work'),
+      held(role, 'leads:assign'),
+    ]).toEqual([read, work, assign]);
   });
 });
 

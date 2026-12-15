@@ -802,3 +802,265 @@ export const dashboardSchema = z.object({
   ),
 });
 export type Dashboard = z.infer<typeof dashboardSchema>;
+
+// --- CRM: leads ----------------------------------------------------------------------
+
+export const leadStageSchema = z.enum([
+  'NEW',
+  'CONTACTED',
+  'TRIAL_BOOKED',
+  'TRIALED',
+  'REGISTERED',
+  'ENROLLED',
+  'LOST',
+]);
+export type LeadStageName = z.infer<typeof leadStageSchema>;
+export const leadSourceSchema = z.enum([
+  'WEBSITE',
+  'MANUAL',
+  'IMPORT',
+  'HOTLINE',
+  'FACEBOOK',
+  'ZALO',
+  'TIKTOK',
+  'REFERRAL',
+  'OTHER',
+]);
+export const lostReasonSchema = z.enum([
+  'PRICE',
+  'SCHEDULE',
+  'DISTANCE',
+  'NO_NEED',
+  'CHOSE_OTHER',
+  'NO_ANSWER',
+  'OTHER',
+]);
+const optional = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Tối đa ${max} ký tự`)
+    .transform((value) => value || undefined)
+    .optional();
+const phoneInput = z
+  .string()
+  .trim()
+  .max(20, 'Tối đa 20 ký tự')
+  .transform((value) => value || undefined)
+  .optional();
+const leadBirthDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày sinh dạng YYYY-MM-DD')
+  .transform((value) => value)
+  .optional()
+  .or(z.literal('').transform(() => undefined));
+const utmSchema = z
+  .object({
+    source: optional(100),
+    medium: optional(100),
+    campaign: optional(150),
+    content: optional(150),
+    term: optional(150),
+  })
+  .optional();
+const tagSchema = z.string().trim().min(1).max(40);
+const leadFields = {
+  parentName: personName,
+  phone: phoneInput,
+  email: contact,
+  childName: optional(100),
+  childBirthDate: leadBirthDate,
+  program: optional(150),
+  note: optional(1000),
+};
+
+/** The public website form. `website` is a trap for bots: people never fill it. */
+export const publicLeadSchema = z.object({
+  ...leadFields,
+  branchCode: z.string().trim().min(1).max(40),
+  consent: z.literal(true, { error: 'Cần đồng ý để chúng tôi liên hệ' }),
+  utm: utmSchema,
+  website: z.string().max(200).optional(),
+});
+export type PublicLeadInput = z.infer<typeof publicLeadSchema>;
+
+export const createLeadSchema = z.object({
+  ...leadFields,
+  branchId: z.uuid(),
+  source: leadSourceSchema.exclude(['WEBSITE', 'IMPORT']),
+  utm: utmSchema,
+  /** Creates a second record although the same phone or email is already known. */
+  allowDuplicate: z.boolean().optional(),
+});
+export type CreateLeadInput = z.infer<typeof createLeadSchema>;
+
+export const updateLeadSchema = z.object({ ...leadFields, version });
+export type UpdateLeadInput = z.infer<typeof updateLeadSchema>;
+
+export const leadListQuerySchema = pageQuerySchema.extend({
+  branchId: z.uuid().optional(),
+  stage: leadStageSchema.optional(),
+  source: leadSourceSchema.optional(),
+  assigneeId: z.uuid().optional(),
+  mine: z.enum(['1']).optional(),
+  tag: z.string().trim().max(40).optional(),
+});
+export type LeadListQuery = z.infer<typeof leadListQuerySchema>;
+
+export const moveLeadSchema = z.object({
+  stage: leadStageSchema,
+  lostReason: lostReasonSchema.optional(),
+  lostNote: optional(300),
+  version,
+});
+export const assignLeadSchema = z.object({ assigneeId: z.uuid().nullable(), version });
+export const tagsSchema = z.object({ tags: z.array(tagSchema).max(10), version });
+export const leadEventInputSchema = z.object({
+  kind: z.enum(['NOTE', 'CALL', 'MESSAGE', 'EMAIL']),
+  body: z.string().trim().min(1, 'Nhập nội dung').max(2000, 'Tối đa 2000 ký tự'),
+});
+export const mergeLeadSchema = z.object({ intoId: z.uuid() });
+export const enrollLeadSchema = z.object({
+  childName: personName.optional(),
+  childBirthDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày sinh dạng YYYY-MM-DD')
+    .optional(),
+  relationship: relationshipSchema,
+  version,
+});
+export const importLeadsSchema = z.object({
+  branchId: z.uuid(),
+  csv: z.string().min(1).max(300_000, 'Tệp quá lớn'),
+});
+
+export const leadSummarySchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  branchId: z.string(),
+  parentName: z.string(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  childName: z.string().nullable(),
+  program: z.string().nullable(),
+  source: leadSourceSchema,
+  stage: leadStageSchema,
+  assigneeId: z.string().nullable(),
+  assigneeName: z.string().nullable(),
+  tags: z.array(z.string()),
+  version: z.number(),
+  createdAt: z.string(),
+});
+export type LeadSummary = z.infer<typeof leadSummarySchema>;
+export const leadPageSchema = page(leadSummarySchema);
+
+export const leadEventSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  body: z.string().nullable(),
+  data: z.unknown().nullable(),
+  actorName: z.string().nullable(),
+  createdAt: z.string(),
+});
+export const trialSchema = z.object({
+  id: z.string(),
+  leadId: z.string(),
+  leadCode: z.string(),
+  parentName: z.string(),
+  sessionId: z.string(),
+  className: z.string(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  status: z.enum(['SCHEDULED', 'ATTENDED', 'NO_SHOW', 'CANCELLED']),
+  result: z.string().nullable(),
+  version: z.number(),
+});
+export type TrialView = z.infer<typeof trialSchema>;
+export const taskSchema = z.object({
+  id: z.string(),
+  leadId: z.string().nullable(),
+  leadCode: z.string().nullable(),
+  parentName: z.string().nullable(),
+  assigneeId: z.string(),
+  assigneeName: z.string(),
+  title: z.string(),
+  dueAt: z.string(),
+  doneAt: z.string().nullable(),
+  version: z.number(),
+});
+export type TaskView = z.infer<typeof taskSchema>;
+
+export const leadDetailSchema = leadSummarySchema.extend({
+  childBirthDate: z.string().nullable(),
+  note: z.string().nullable(),
+  utm: z.object({
+    source: z.string().nullable(),
+    medium: z.string().nullable(),
+    campaign: z.string().nullable(),
+    content: z.string().nullable(),
+    term: z.string().nullable(),
+  }),
+  consent: z.boolean(),
+  lostReason: lostReasonSchema.nullable(),
+  lostNote: z.string().nullable(),
+  studentId: z.string().nullable(),
+  mergedIntoId: z.string().nullable(),
+  /** Other open leads of the branch with the same phone or email. */
+  duplicates: z.array(
+    z.object({ id: z.string(), code: z.string(), parentName: z.string(), stage: leadStageSchema }),
+  ),
+  events: z.array(leadEventSchema),
+  trials: z.array(trialSchema),
+  tasks: z.array(taskSchema),
+  canWork: z.boolean(),
+  canAssign: z.boolean(),
+});
+export type LeadDetail = z.infer<typeof leadDetailSchema>;
+
+export const bookTrialSchema = z.object({ sessionId: z.uuid() });
+export const recordTrialSchema = z.object({
+  status: z.enum(['ATTENDED', 'NO_SHOW', 'CANCELLED']),
+  result: optional(1000),
+  version,
+});
+export const trialListQuerySchema = z.object({
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
+  branchId: z.uuid().optional(),
+});
+export const trialListSchema = z.object({ items: z.array(trialSchema) });
+
+export const createTaskSchema = z.object({
+  leadId: z.uuid().optional(),
+  branchId: z.uuid().optional(),
+  assigneeId: z.uuid(),
+  title: z.string().trim().min(1, 'Nhập việc cần làm').max(200),
+  dueAt: z.iso.datetime(),
+});
+export const taskDoneSchema = z.object({ done: z.boolean(), version });
+export const taskQuerySchema = z.object({
+  scope: z.enum(['mine', 'branch']).default('mine'),
+  done: z.enum(['0', '1']).default('0'),
+});
+export const taskListSchema = z.object({ items: z.array(taskSchema) });
+export const assigneesSchema = z.object({
+  items: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export const importResultSchema = z.object({
+  created: z.number(),
+  duplicates: z.number(),
+  problems: z.array(z.object({ line: z.number(), message: z.string() })),
+});
+export const publicLeadResultSchema = z.object({ ok: z.literal(true) });
+export const trialSessionsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      className: z.string(),
+      courseName: z.string(),
+      number: z.number(),
+      startsAt: z.string(),
+      endsAt: z.string(),
+    }),
+  ),
+});

@@ -27,6 +27,10 @@ export type Permission =
   | 'curriculum:author'
   | 'curriculum:manage'
   | 'integrations:manage'
+  /** Admissions: leads of the branch. `work` records contact and moves steps; `assign` reassigns and merges. */
+  | 'leads:read'
+  | 'leads:work'
+  | 'leads:assign'
   | 'classes:read'
   | 'classes:manage'
   /** Teachers and assistants: the classes they are assigned to, not the whole branch. */
@@ -43,6 +47,7 @@ const CURRICULUM: readonly Permission[] = [
   'curriculum:manage',
 ];
 const CLASSES: readonly Permission[] = ['classes:read', 'classes:manage'];
+const LEADS: readonly Permission[] = ['leads:read', 'leads:work', 'leads:assign'];
 const STUDENT_STAFF: readonly Permission[] = ['students:read', 'students:manage'];
 
 export interface Grant {
@@ -64,6 +69,7 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     ...CLASSES,
     'attendance:record',
     'integrations:manage',
+    ...LEADS,
   ],
   DIRECTOR: [
     'users:read',
@@ -72,9 +78,11 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     'students:read',
     'curriculum:read',
     'classes:read',
+    'leads:read',
   ],
-  BRANCH_MANAGER: ['users:read', 'branches:read', ...STUDENT_STAFF, ...CLASSES],
-  ADMISSIONS: ['branches:read', ...STUDENT_STAFF],
+  BRANCH_MANAGER: ['users:read', 'branches:read', ...STUDENT_STAFF, ...CLASSES, ...LEADS],
+  ADMISSIONS: ['branches:read', ...STUDENT_STAFF, 'leads:read', 'leads:work'],
+  MARKETING: ['leads:read'],
   ACADEMIC: ['branches:read', ...STUDENT_STAFF, ...CURRICULUM, ...CLASSES, 'attendance:record'],
   TEACHER: ['curriculum:read', 'curriculum:author', 'schedule:own', 'attendance:record'],
   TEACHING_ASSISTANT: ['curriculum:read', 'schedule:own', 'attendance:record'],

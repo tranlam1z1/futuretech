@@ -332,3 +332,42 @@ describe('taught sessions', () => {
     await expect(add()).rejects.toThrow(/Unique constraint/);
   });
 });
+
+describe('crm constraints', () => {
+  const newLead = async () => {
+    const branch = await prisma.branch.create({
+      data: { code: `L-${randomUUID().slice(0, 8)}`.toUpperCase(), name: 'Cơ sở lead' },
+    });
+    return prisma.lead.create({
+      data: {
+        branchId: branch.id,
+        parentName: 'Phụ huynh giả',
+        source: 'MANUAL',
+        phone: '0900000000',
+      },
+    });
+  };
+
+  test('timeline events cannot be changed or removed', async () => {
+    const lead = await newLead();
+    const event = await prisma.leadEvent.create({
+      data: { leadId: lead.id, kind: 'NOTE', body: 'x' },
+    });
+    const where = { id: event.id };
+    await expect(prisma.leadEvent.update({ where, data: { body: 'y' } })).rejects.toThrow(
+      /append-only/,
+    );
+    await expect(prisma.leadEvent.delete({ where })).rejects.toThrow(/append-only/);
+  });
+
+  test('a lead needs a phone or an email, and a lost lead needs a reason', async () => {
+    const lead = await newLead();
+    await expect(
+      prisma.lead.update({ where: { id: lead.id }, data: { stage: 'LOST' } }),
+    ).rejects.toThrow(/leads_lost_reason_check/);
+    const branchId = lead.branchId;
+    await expect(
+      prisma.lead.create({ data: { branchId, parentName: 'A', source: 'WEBSITE' } }),
+    ).rejects.toThrow(/leads_contact_check/);
+  });
+});

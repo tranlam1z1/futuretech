@@ -110,6 +110,7 @@ model Branch {
   students  Student[]
   rooms     Room[]
   classes   SchoolClass[]
+  leads     Lead[]
 
   @@map("branches")
 }
@@ -475,6 +476,7 @@ model ClassSession {
   teacher      User          @relation("SessionTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
   attendance   Attendance[]
   lesson       SessionLesson?
+  trials       LeadTrial[]
   log          LearningLog?
 
   @@unique([classId, number])
@@ -585,4 +587,146 @@ model AllowedHost {
   version    Int      @default(1)
 
   @@map("allowed_hosts")
+}
+
+enum LeadStage {
+  NEW
+  CONTACTED
+  TRIAL_BOOKED
+  TRIALED
+  REGISTERED
+  ENROLLED
+  LOST
+}
+
+enum LeadSource {
+  WEBSITE
+  MANUAL
+  IMPORT
+  HOTLINE
+  FACEBOOK
+  ZALO
+  TIKTOK
+  REFERRAL
+  OTHER
+}
+
+enum LeadEventKind {
+  CREATED
+  NOTE
+  CALL
+  MESSAGE
+  EMAIL
+  STAGE
+  ASSIGNED
+  MERGED
+  RESUBMITTED
+  TRIAL
+  TASK
+  ENROLLED
+  TAGS
+}
+
+enum TrialStatus {
+  SCHEDULED
+  ATTENDED
+  NO_SHOW
+  CANCELLED
+}
+
+/// A family that has asked about a course. Contact data is private; never logged.
+model Lead {
+  id             String     @id @default(uuid()) @db.Uuid
+  number         Int        @unique @default(autoincrement())
+  branchId       String     @map("branch_id") @db.Uuid
+  parentName     String     @map("parent_name")
+  /// Canonical phone (see normalizeIdentifier) or null when only an email is known.
+  phone          String?
+  email          String?
+  childName      String?    @map("child_name")
+  childBirthDate DateTime?  @map("child_birth_date") @db.Date
+  program        String?
+  note           String?
+  source         LeadSource
+  utmSource      String?    @map("utm_source")
+  utmMedium      String?    @map("utm_medium")
+  utmCampaign    String?    @map("utm_campaign")
+  utmContent     String?    @map("utm_content")
+  utmTerm        String?    @map("utm_term")
+  consent        Boolean    @default(false)
+  consentAt      DateTime?  @map("consent_at") @db.Timestamptz(3)
+  assigneeId     String?    @map("assignee_id") @db.Uuid
+  assignedAt     DateTime?  @map("assigned_at") @db.Timestamptz(3)
+  stage          LeadStage  @default(NEW)
+  lostReason     String?    @map("lost_reason")
+  lostNote       String?    @map("lost_note")
+  tags           String[]
+  studentId      String?    @unique @map("student_id") @db.Uuid
+  mergedIntoId   String?    @map("merged_into_id") @db.Uuid
+  createdBy      String?    @map("created_by") @db.Uuid
+  version        Int        @default(1)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  branch         Branch     @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  mergedInto     Lead?      @relation("LeadMerge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedFrom     Lead[]     @relation("LeadMerge")
+  events         LeadEvent[]
+  trials         LeadTrial[]
+  tasks          LeadTask[]
+
+  @@index([branchId, stage])
+  @@index([branchId, phone])
+  @@index([branchId, email])
+  @@index([assigneeId, stage])
+  @@map("leads")
+}
+
+/// The 360 timeline. Append-only (trigger).
+model LeadEvent {
+  id        String        @id @default(uuid()) @db.Uuid
+  leadId    String        @map("lead_id") @db.Uuid
+  kind      LeadEventKind
+  body      String?
+  data      Json?
+  actorId   String?       @map("actor_id") @db.Uuid
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  lead      Lead          @relation(fields: [leadId], references: [id], onDelete: Restrict)
+
+  @@index([leadId, createdAt])
+  @@map("lead_events")
+}
+
+model LeadTrial {
+  id         String      @id @default(uuid()) @db.Uuid
+  leadId     String      @map("lead_id") @db.Uuid
+  sessionId  String      @map("session_id") @db.Uuid
+  status     TrialStatus @default(SCHEDULED)
+  result     String?
+  recordedBy String?     @map("recorded_by") @db.Uuid
+  version    Int         @default(1)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  lead       Lead        @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  session    ClassSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  @@unique([leadId, sessionId])
+  @@index([sessionId])
+  @@map("lead_trials")
+}
+
+model LeadTask {
+  id         String    @id @default(uuid()) @db.Uuid
+  leadId     String?   @map("lead_id") @db.Uuid
+  branchId   String    @map("branch_id") @db.Uuid
+  assigneeId String    @map("assignee_id") @db.Uuid
+  title      String
+  dueAt      DateTime  @map("due_at") @db.Timestamptz(3)
+  doneAt     DateTime? @map("done_at") @db.Timestamptz(3)
+  createdBy  String    @map("created_by") @db.Uuid
+  version    Int       @default(1)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lead       Lead?     @relation(fields: [leadId], references: [id], onDelete: Restrict)
+
+  @@index([assigneeId, doneAt, dueAt])
+  @@index([branchId])
+  @@map("lead_tasks")
 }
