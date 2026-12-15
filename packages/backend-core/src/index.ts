@@ -10,3 +10,6 @@ export * from './identity/application/audit.js';
 export * from './identity/application/auth.js';
 export * from './identity/application/context.js';
 export * from './identity/application/sessions.js';
+export * from './identity/application/audit-log.js';
+export * from './identity/application/branches.js';
+export * from './identity/application/users.js';

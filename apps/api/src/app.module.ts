@@ -7,6 +7,9 @@ import { RateLimiter, RateLimitGuard } from './common/rate-limit.js';
 import { requestId } from './common/request-id.js';
 import { SessionGuard } from './common/session.guard.js';
 import { Dependencies } from './infra/dependencies.js';
+import { AuditController } from './modules/audit/audit.controller.js';
+import { BranchesController } from './modules/branches/branches.controller.js';
+import { UsersController } from './modules/users/users.controller.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { ENV } from './env.token.js';
 import { HealthController } from './modules/health/health.controller.js';
@@ -35,7 +38,13 @@ export class AppModule {
           },
         }),
       ],
-      controllers: [HealthController, AuthController],
+      controllers: [
+        HealthController,
+        AuthController,
+        UsersController,
+        BranchesController,
+        AuditController,
+      ],
       providers: [
         { provide: ENV, useValue: env },
         Dependencies,

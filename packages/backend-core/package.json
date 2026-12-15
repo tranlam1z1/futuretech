@@ -14,7 +14,8 @@
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "admin:create": "node dist/identity/cli/create-admin.js"
   },
   "dependencies": {
     "@futuretech/database": "^0.1.0",

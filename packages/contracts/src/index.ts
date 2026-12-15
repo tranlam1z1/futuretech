@@ -61,3 +61,138 @@ export const mfaEnrollmentSchema = z.object({
   qrDataUrl: z.string(),
 });
 export const recoveryCodesSchema = signInSchema.extend({ recoveryCodes: z.array(z.string()) });
+
+// --- Accounts, branches, audit -------------------------------------------------
+
+export const roleSchema = z.enum([
+  'DIRECTOR',
+  'BRANCH_MANAGER',
+  'MARKETING',
+  'ADMISSIONS',
+  'CUSTOMER_CARE',
+  'ACADEMIC',
+  'ACCOUNTANT',
+  'TEACHER',
+  'TEACHING_ASSISTANT',
+  'EDITOR',
+  'PARENT',
+  'STUDENT',
+  'ADMIN',
+]);
+export type RoleName = z.infer<typeof roleSchema>;
+
+export const grantSchema = z.object({ role: roleSchema, branchId: z.uuid().nullable() });
+export type GrantInput = z.infer<typeof grantSchema>;
+
+export const pageQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  search: z.string().trim().max(100).optional(),
+});
+export type PageQuery = z.infer<typeof pageQuerySchema>;
+
+export const auditQuerySchema = pageQuerySchema.omit({ search: true }).extend({
+  action: z.string().max(100).optional(),
+  actorId: z.uuid().optional(),
+  objectId: z.string().max(100).optional(),
+});
+export type AuditQuery = z.infer<typeof auditQuerySchema>;
+
+const version = z.number().int().min(1);
+const personName = z.string().trim().min(1, 'Nhập họ tên').max(100, 'Tối đa 100 ký tự');
+/** Empty form fields mean "none". */
+const contact = z
+  .string()
+  .trim()
+  .max(254)
+  .transform((value) => value || undefined)
+  .optional();
+
+export const createUserSchema = z.object({
+  name: personName,
+  email: contact,
+  phone: contact,
+  roles: z.array(grantSchema).max(50),
+});
+export type CreateUserInput = z.infer<typeof createUserSchema>;
+
+export const updateUserSchema = z.object({
+  name: personName,
+  email: contact,
+  phone: contact,
+  version,
+});
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+
+export const setRolesSchema = z.object({ roles: z.array(grantSchema).max(50), version });
+export type SetRolesInput = z.infer<typeof setRolesSchema>;
+
+const branchName = z.string().trim().min(1, 'Nhập tên cơ sở').max(100, 'Tối đa 100 ký tự');
+const address = z.string().trim().max(200, 'Tối đa 200 ký tự').optional();
+
+export const createBranchSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9-]{2,20}$/, 'Mã gồm 2–20 chữ, số hoặc dấu gạch ngang'),
+  name: branchName,
+  address,
+});
+export type CreateBranchInput = z.infer<typeof createBranchSchema>;
+
+export const updateBranchSchema = z.object({
+  name: branchName,
+  address,
+  active: z.boolean(),
+  version,
+});
+export type UpdateBranchInput = z.infer<typeof updateBranchSchema>;
+
+const page = <T extends z.ZodType>(item: T) =>
+  z.object({
+    items: z.array(item),
+    page: z.number(),
+    pageSize: z.number(),
+    total: z.number(),
+  });
+
+export const userSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  disabled: z.boolean(),
+  mustChangePassword: z.boolean(),
+  mfaEnabled: z.boolean(),
+  version: z.number(),
+  roles: z.array(z.object({ role: roleSchema, branchId: z.string().nullable() })),
+});
+export type UserView = z.infer<typeof userSchema>;
+export const userPageSchema = page(userSchema);
+export const temporaryPasswordSchema = z.object({ temporaryPassword: z.string() });
+export const createdUserSchema = temporaryPasswordSchema.extend({ user: userSchema });
+
+export const branchSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  address: z.string().nullable(),
+  active: z.boolean(),
+  version: z.number(),
+});
+export type BranchView = z.infer<typeof branchSchema>;
+export const branchPageSchema = page(branchSchema);
+
+export const auditEventSchema = z.object({
+  id: z.string(),
+  actorId: z.string().nullable(),
+  actorName: z.string().nullable(),
+  action: z.string(),
+  objectType: z.string(),
+  objectId: z.string().nullable(),
+  requestId: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type AuditEventView = z.infer<typeof auditEventSchema>;
+export const auditPageSchema = page(auditEventSchema);
