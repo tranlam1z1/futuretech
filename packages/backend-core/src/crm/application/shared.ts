@@ -70,17 +70,28 @@ export function contactOf(input: { phone?: string; email?: string }) {
   return result;
 }
 
-/** Serialises everything that decides on one phone or email of a branch. */
-export async function lockContact(
+/**
+ * Serialises everything that decides on a phone or email of a branch. Keys are taken in one
+ * sorted pass, so two callers with overlapping contacts can never wait on each other.
+ */
+export async function lockContacts(
   db: Db,
   branchId: string,
-  contact: { phone: string | null; email: string | null },
+  contacts: { phone: string | null; email: string | null }[],
 ) {
-  const keys = [contact.phone, contact.email].filter((k): k is string => !!k).sort();
+  const keys = [
+    ...new Set(contacts.flatMap((c) => [c.phone, c.email]).filter((k): k is string => !!k)),
+  ].sort();
   for (const key of keys) {
     await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`lead-contact:${branchId}:${key}`}))`;
   }
 }
+
+export const lockContact = (
+  db: Db,
+  branchId: string,
+  contact: { phone: string | null; email: string | null },
+) => lockContacts(db, branchId, [contact]);
 
 /** Open leads of the branch that share the phone or the email. */
 export async function findDuplicates(

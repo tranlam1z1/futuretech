@@ -894,7 +894,12 @@ export const createLeadSchema = z.object({
 });
 export type CreateLeadInput = z.infer<typeof createLeadSchema>;
 
-export const updateLeadSchema = z.object({ ...leadFields, version });
+export const updateLeadSchema = z.object({
+  ...leadFields,
+  version,
+  /** Keeps a phone or email that another lead of the branch already has. */
+  allowDuplicate: z.boolean().optional(),
+});
 export type UpdateLeadInput = z.infer<typeof updateLeadSchema>;
 
 export const leadListQuerySchema = pageQuerySchema.extend({
@@ -927,6 +932,8 @@ export const enrollLeadSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày sinh dạng YYYY-MM-DD')
     .optional(),
   relationship: relationshipSchema,
+  /** Confirms that a guardian record already using this phone is the same person. */
+  useExisting: z.boolean().optional(),
   version,
 });
 export const importLeadsSchema = z.object({

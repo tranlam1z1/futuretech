@@ -15,8 +15,8 @@ import {
   findDuplicates,
   findLead,
   guarded,
-  invalid,
   lockContact,
+  lockContacts,
   leadCode,
   leadScope,
   mayIn,
@@ -128,13 +128,19 @@ export async function submitPublicLead(
     const branch = await tx.branch.findFirst({
       where: { code: { equals: input.branchCode.trim(), mode: 'insensitive' }, active: true },
     });
-    if (!branch) throw invalid('INVALID_BRANCH', 'Không tìm thấy cơ sở');
+    // An unknown code looks the same as a known one: a stranger learns nothing about branches.
+    if (!branch) return;
     await lockContact(tx, branch.id, contact);
     const [known] = await findDuplicates(tx, branch.id, contact);
     if (known) {
-      await addEvent(tx, known.id, 'RESUBMITTED', null, input.note ?? null, {
-        program: input.program ?? null,
+      // One line a day, and never the stranger's free text: the timeline cannot be cleaned up.
+      const since = new Date(Date.now() - 24 * 3600_000);
+      const recent = await tx.leadEvent.count({
+        where: { leadId: known.id, kind: 'RESUBMITTED', createdAt: { gt: since } },
       });
+      if (recent === 0) {
+        await addEvent(tx, known.id, 'RESUBMITTED', null, null, { program: input.program ?? null });
+      }
     } else {
       await insert(tx, { ...input, branchId: branch.id }, contact, 'WEBSITE', null, true);
     }
@@ -146,6 +152,9 @@ export async function submitPublicLead(
     });
   });
 }
+
+/** About 3,500 statements for 500 rows: far past the default 5 seconds. */
+const IMPORT_TRANSACTION = { timeout: 120_000, maxWait: 10_000 };
 
 export async function importLeads(
   ctx: IdentityContext,
@@ -178,10 +187,14 @@ export async function importLeads(
   if (problems.length > 0) return { created: 0, duplicates: 0, problems };
   return ctx.prisma.$transaction(async (tx) => {
     await requireBranch(tx, actor, 'leads:work', branchId);
+    await lockContacts(
+      tx,
+      branchId,
+      parsed.map((p) => p.contact),
+    );
     let created = 0;
     let duplicates = 0;
     for (const { row, contact } of parsed) {
-      await lockContact(tx, branchId, contact);
       if ((await findDuplicates(tx, branchId, contact)).length > 0) {
         duplicates++;
         continue;
@@ -211,7 +224,7 @@ export async function importLeads(
       data: { created, duplicates },
     });
     return { created, duplicates, problems: [] };
-  });
+  }, IMPORT_TRANSACTION);
 }
 
 export async function listLeads(
@@ -389,6 +402,22 @@ export async function updateLead(
   const contact = contactOf(input);
   await ctx.prisma.$transaction(async (tx) => {
     const lead = await findLead(tx, actor, id, 'leads:work');
+    if (contact.phone !== lead.phone || contact.email !== lead.email) {
+      await lockContact(tx, lead.branchId, contact);
+      const known = await findDuplicates(tx, lead.branchId, contact, id);
+      if (known.length > 0 && !input.allowDuplicate) {
+        throw conflict(
+          'DUPLICATE_LEAD',
+          'Đã có hồ sơ cùng số điện thoại hoặc email',
+          known.map((d) => ({
+            id: d.id,
+            code: leadCode(d.number),
+            parentName: d.parentName,
+            stage: d.stage,
+          })),
+        );
+      }
+    }
     await guarded(tx, id, input.version, {
       parentName: input.parentName,
       ...contact,

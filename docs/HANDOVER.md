@@ -4,11 +4,11 @@ Phiên 2026-12-15.
 
 ## Vừa hoàn thành
 
-F08 code xong (REVIEW). Chi tiết: `PROJECT_STATUS.md`.
+F03 code xong (REVIEW). Chi tiết: `PROJECT_STATUS.md`.
 
 ## Git
 
-`feat/F00-bootstrap` → `F01-identity` → `F02-people` → `F05-curriculum` → `F06-academic` → `F08-teaching`, đã push, chưa merge.
+`feat/F00-bootstrap` → `F01-identity` → `F02-people` → `F05-curriculum` → `F06-academic` → `F08-teaching` → `F03-crm`, đã push, chưa merge.
 
 ## Trạng thái máy local
 
@@ -16,7 +16,7 @@ DB dev có dữ liệu giả do E2E tạo. 3 container `futuretech-*` đang ch�
 
 ## Quyết định mới
 
-D-036 → D-039. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026, D-039.
+D-040, D-041. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026, D-041.
 
 ## Lưu ý
 
@@ -24,6 +24,7 @@ D-036 → D-039. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026, D-039.
 - Lock lớp theo thứ tự id (`lockClasses`) để tránh deadlock.
 - Test dùng ngày tương đối so với hôm nay (giờ Việt Nam); đừng đóng cứng ngày.
 - Quyền giảng dạy: `teaching/application/lessons.ts`; cửa sổ ở `teaching/domain/windows.ts`; allowlist ở `hosts.ts`. Ghim phiên bản: `academic/application/pin.ts` (bắt đầu, hoàn thành, lưu tiến độ).
+- CRM: `backend-core/src/crm`; khóa liên hệ qua `lockContacts` (đã sắp xếp), phân lead qua `nextAssignee`. Form công khai `POST /public/leads`, giới hạn 30 lần/giờ/IP. DB dev có thể đầy cơ sở do E2E; chạy E2E trên DB mới (`CREATE DATABASE`, `db:migrate:deploy`, `db:seed`, đặt `DATABASE_URL`).
 - Prisma bỏ điều kiện quan hệ rỗng trong `OR`.
 
 ## Task tiếp theo

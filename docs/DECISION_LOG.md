@@ -185,6 +185,9 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 - 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f03-crm.md`: quyền `leads:read|work|assign` (tuyển sinh thấy cả hàng lead của cơ sở, quản lý cơ sở được giao lại và gộp), bước kanban cố định (tùy chỉnh bước để sau), chi phí mỗi lead chưa làm (chưa có dữ liệu chi phí), bàn giao CSKH chỉ ghi sự kiện (chưa có vai trò CSKH dùng lead).
 
+- Sau security review F03: gộp lead và nhập CSV khóa theo thứ tự; nhập CSV có thời hạn giao dịch 120 giây; form công khai không phân biệt mã cơ sở đúng/sai, mỗi lead chỉ nhận 1 dòng "gửi lại" mỗi ngày và bỏ ghi chú tự do; nhập học hỏi lại khi SĐT đã có phụ huynh tên khác; đổi SĐT/email kiểm tra trùng; chuyển TRIAL_BOOKED → CONTACTED hủy lịch học thử; việc cần làm chỉ hiện cho người còn thuộc cơ sở đó.
+- Không sửa, ghi nhận: gộp hai lần liên tiếp chỉ hiện lịch sử một cấp; mỗi lần gửi form công khai ghi một dòng audit (chưa lấy mẫu); lịch học thử chuyển theo lead gộp có thể lệch bước.
+
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 
 | ID   | Nội dung                                                                        | Ảnh hưởng           | Đề xuất                                                |

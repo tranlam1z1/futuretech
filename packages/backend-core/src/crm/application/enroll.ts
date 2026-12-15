@@ -17,6 +17,7 @@ export async function enrollLead(
     childName?: string;
     childBirthDate?: string;
     relationship: 'FATHER' | 'MOTHER' | 'OTHER';
+    useExisting?: boolean;
     version: number;
   },
   meta: RequestMeta,
@@ -34,6 +35,16 @@ export async function enrollLead(
     if (!name || !birth) throw invalid('CHILD_REQUIRED', 'Cần họ tên và ngày sinh của học viên');
     if (!lead.phone) throw invalid('PHONE_REQUIRED', 'Cần số điện thoại phụ huynh để tạo hồ sơ');
 
+    // Same rule as adding a guardian by hand: a known number under another name may be a typo or
+    // a recycled number, and the link would put a child on a stranger's family record.
+    const known = await tx.guardian.findUnique({ where: { phone: lead.phone } });
+    const sameName = known?.name.trim().toLowerCase() === lead.parentName.trim().toLowerCase();
+    if (known && !sameName && !input.useExisting) {
+      throw conflict(
+        'GUARDIAN_EXISTS',
+        'Số điện thoại này đã có hồ sơ phụ huynh tên khác. Chỉ dùng lại nếu đúng là cùng một người.',
+      );
+    }
     const student = await tx.student.create({
       data: {
         name,

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.0 — chưa phát hành (F03 CRM tuyển sinh)
+
+### Added
+
+- Lead từ form website công khai (đồng ý, chống bot, giới hạn tốc độ), nhập tay, nhập CSV; nguồn và UTM được giữ.
+- Chống trùng theo SĐT/email chuẩn hóa trong cơ sở, gộp hồ sơ bằng tay; gửi lặp không tạo hồ sơ mới.
+- Phân lead round-robin trong cơ sở, giao lại bởi quản lý cơ sở.
+- Pipeline dạng cột (lead mới → liên hệ → học thử → chốt → nhập học / mất, bắt buộc lý do), lịch sử chuyển bước, thẻ phân nhóm.
+- Lịch học thử, ghi kết quả; việc cần làm có hạn; nhập học tạo hồ sơ học viên và phụ huynh.
+- Dòng thời gian 360° của lead (chỉ ghi thêm).
+
+### Security
+
+- Sửa 8 phát hiện của security review, gồm 5 medium (nhập học dùng nhầm hồ sơ phụ huynh, giao dịch nhập CSV quá thời hạn, khóa lẫn nhau, ghi chú tự do từ người lạ, lộ mã cơ sở).
+
 ## 0.6.0 — chưa phát hành (F08 Giảng dạy tại lớp)
 
 ### Added

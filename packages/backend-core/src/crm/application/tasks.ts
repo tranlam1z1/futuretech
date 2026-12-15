@@ -90,8 +90,8 @@ export async function listTasks(
     const scope = requireScope(actor, 'leads:assign');
     where = scope === 'all' ? {} : { branchId: { in: scope } };
   } else {
-    requireScope(actor, 'leads:read');
-    where = { assigneeId: actor.userId };
+    const scope = requireScope(actor, 'leads:read');
+    where = { assigneeId: actor.userId, ...(scope === 'all' ? {} : { branchId: { in: scope } }) };
   }
   const rows = await ctx.prisma.leadTask.findMany({
     where: { ...where, doneAt: query.done === '1' ? { not: null } : null },
@@ -113,8 +113,14 @@ export async function setTaskDone(
   id: string,
   input: { done: boolean; version: number },
 ) {
-  requireScope(actor, 'leads:read');
-  const task = await ctx.prisma.leadTask.findFirst({ where: { id, assigneeId: actor.userId } });
+  const scope = requireScope(actor, 'leads:read');
+  const task = await ctx.prisma.leadTask.findFirst({
+    where: {
+      id,
+      assigneeId: actor.userId,
+      ...(scope === 'all' ? {} : { branchId: { in: scope } }),
+    },
+  });
   if (!task) throw notFound();
   const { count } = await ctx.prisma.leadTask.updateMany({
     where: { id, version: input.version },

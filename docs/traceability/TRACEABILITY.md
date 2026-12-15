@@ -54,3 +54,18 @@ Chưa PRD ID nào DONE: chưa có UAT, và một phần phạm vi thuộc phase 
 | LMS-02 | Gắn bài theo buổi, theo thứ tự khóa; bản đã dạy được ghim | `/sessions/:id/lesson`, `/classes/:id/lessons/auto` | teaching.int-spec, constraints.spec | UAT                                             | REVIEW      |
 | LMS-21 | Link ngoài qua allowlist; trình chiếu; tiến độ và ghi chú | `/allowed-hosts`, `/teacher/sessions/:id/teach`     | teaching.int-spec, teaching.spec    | SSO website (INT-08), nhật ký truy cập học viên | BLOCKED     |
 | LMS-41 | Bảng điều khiển giáo viên                                 | `/teacher/dashboard`, `/teacher`                    | teaching.int-spec, teaching.test    | Phần học viên mở học liệu; UAT                  | IN_PROGRESS |
+
+## F03 (nhánh `feat/F03-crm`)
+
+| PRD ID | Đã có                                                     | API / Screen                               | Test                             | Còn thiếu                                                | Trạng thái  |
+| ------ | --------------------------------------------------------- | ------------------------------------------ | -------------------------------- | -------------------------------------------------------- | ----------- |
+| CRM-04 | Form web công khai, nhập tay, nhập CSV                    | `/public/leads`, `/leads`, `/leads/import` | crm.int-spec, crm.spec           | Facebook/Zalo/TikTok/hotline tự động (Q08, INT-03/04/05) | IN_PROGRESS |
+| CRM-05 | Round-robin trong cơ sở, giao lại                         | `/leads/:id/assignee`                      | crm.int-spec                     | Luật theo chương trình/nguồn, cảnh báo lead chưa xử lý   | IN_PROGRESS |
+| CRM-06 | Phát hiện trùng SĐT/email, gộp tay, giữ lịch sử           | `/leads`, `/leads/:id/merge`               | crm.int-spec                     | UAT                                                      | REVIEW      |
+| CRM-08 | Nguồn, UTM theo lead                                      | `/leads`                                   | crm.int-spec                     | Chi phí mỗi lead, báo cáo theo chiến dịch (F12)          | IN_PROGRESS |
+| CRM-09 | Pipeline dạng cột, chuyển bước hợp lệ                     | `/staff/leads`, `/leads/:id/stage`         | crm.int-spec, crm.test, crm.spec | Kéo thả, tùy chỉnh bước                                  | IN_PROGRESS |
+| CRM-10 | Bắt buộc lý do khi mất lead                               | `/leads/:id/stage`                         | crm.int-spec, crm.test           | Báo cáo lý do (F12)                                      | REVIEW      |
+| CRM-11 | Đặt lịch, ghi kết quả học thử                             | `/leads/:id/trials`, `/staff/trials`       | crm.int-spec, crm.test           | Nhắc lịch tự động (F10), test đầu vào (GAP-01)           | IN_PROGRESS |
+| CRM-13 | Dòng thời gian cuộc gọi, tin nhắn, ghi chú, bước, học thử | `/leads/:id`                               | crm.int-spec, crm.spec           | Lịch học chính thức, thanh toán, khiếu nại (F06/F07)     | IN_PROGRESS |
+| CRM-14 | Thẻ phân nhóm                                             | `/leads/:id/tags`                          | crm.int-spec                     | Phân khúc tự động                                        | IN_PROGRESS |
+| CRM-21 | Việc có hạn giao cho nhân viên                            | `/tasks`, `/staff/tasks`                   | crm.int-spec, crm.test, crm.spec | Thông báo email/trong app (F10)                          | IN_PROGRESS |

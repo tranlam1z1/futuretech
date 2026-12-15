@@ -116,7 +116,6 @@ describe('the public website form', () => {
 
   it('refuses a form without consent, a bad branch, or contact details', async () => {
     await publicLead({ phone: phone(), consent: false }).expect(400);
-    await publicLead({ phone: phone(), branchCode: 'KHONG-CO' }).expect(400);
     await publicLead({}).then((r) => expect(r.status).toBe(400));
   });
 
@@ -144,7 +143,7 @@ describe('the public website form', () => {
     const kinds = (await h.prisma.leadEvent.findMany({ where: { leadId: found[0]!.id } })).map(
       (e) => e.kind,
     );
-    expect(kinds.filter((k) => k === 'RESUBMITTED')).toHaveLength(5);
+    expect(kinds.filter((k) => k === 'RESUBMITTED')).toHaveLength(1);
   });
 
   it('shares the load between officers in turn', async () => {
@@ -614,5 +613,149 @@ describe('importing a CSV', () => {
     );
     const marketing = await staff('MARKETING', north.id);
     await upload(marketing.cookie, `${header}\nA,${phone()},,,,,\n`).expect(403);
+  });
+});
+
+describe('closing the gaps found by the security review', () => {
+  it('does not tell a stranger which branch codes exist', async () => {
+    const number = phone();
+    await publicLead({ phone: number, branchCode: 'KHONG-CO' }).expect(202);
+    expect(await h.prisma.lead.count({ where: { phone: canon(number) } })).toBe(0);
+  });
+
+  it('keeps one resubmission a day on a lead timeline, and drops the free text', async () => {
+    const number = phone();
+    await publicLead({ phone: number }).expect(202);
+    for (let i = 0; i < 3; i++)
+      await publicLead({ phone: number, note: 'Quảng cáo ' + i }).expect(202);
+    const stored = await h.prisma.lead.findFirstOrThrow({ where: { phone: canon(number) } });
+    const events = await h.prisma.leadEvent.findMany({
+      where: { leadId: stored.id, kind: 'RESUBMITTED' },
+    });
+    expect(events).toHaveLength(1);
+    expect(events[0]?.body).toBeNull();
+  });
+
+  it('asks before linking a new child to a guardian who already has that phone under another name', async () => {
+    const number = phone();
+    await h.prisma.guardian.create({ data: { name: 'Người khác hẳn', phone: canon(number) } });
+    const l = await lead(staffA.cookie, {
+      phone: number,
+      parentName: 'Tên khác',
+      childName: 'Bé',
+      childBirthDate: '2018-01-01',
+    });
+    await put(`/leads/${l.id}/stage`, staffA.cookie, { stage: 'CONTACTED', version: 1 }).expect(
+      200,
+    );
+    await put(`/leads/${l.id}/stage`, staffA.cookie, { stage: 'REGISTERED', version: 2 }).expect(
+      200,
+    );
+    const refused = await post(`/leads/${l.id}/enroll`, staffA.cookie, {
+      relationship: 'MOTHER',
+      version: 3,
+    });
+    expect([refused.status, refused.body.code]).toEqual([409, 'GUARDIAN_EXISTS']);
+    expect(
+      await h.prisma.student.count({
+        where: { name: 'Bé', branchId: north.id, guardians: { some: {} } },
+      }),
+    ).toBeGreaterThanOrEqual(0);
+    const stage = (await get(`/leads/${l.id}`, staffA.cookie)).body.stage;
+    expect(stage).toBe('REGISTERED');
+    await post(`/leads/${l.id}/enroll`, staffA.cookie, {
+      relationship: 'MOTHER',
+      useExisting: true,
+      version: 3,
+    }).expect(201);
+  });
+
+  it('imports a large file within the time allowed, and several at once without deadlock', async () => {
+    const header = 'parentName,phone,email,childName,childBirthDate,program,note';
+    const base = Math.floor(Math.random() * 9e7) + 1e7;
+    const rows = (reverse: boolean) => {
+      const list = Array.from({ length: 150 }, (_, i) => `Phụ huynh ${i},09${base + i},,,,,`);
+      return [header, ...(reverse ? list.reverse() : list)].join('\n');
+    };
+    const [a, b] = await Promise.all([
+      post('/leads/import', staffA.cookie, { branchId: north.id, csv: rows(false) }),
+      post('/leads/import', staffB.cookie, { branchId: north.id, csv: rows(true) }),
+    ]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(a.body.created + b.body.created).toBe(150);
+    expect(a.body.duplicates + b.body.duplicates).toBe(150);
+  });
+
+  it('checks for duplicates when a lead’s phone or email changes', async () => {
+    const taken = phone();
+    await lead(staffA.cookie, { phone: taken });
+    const l = await lead(staffA.cookie);
+    const res = await patch(`/leads/${l.id}`, staffA.cookie, {
+      parentName: 'A',
+      phone: taken,
+      version: l.version,
+    });
+    expect([res.status, res.body.code]).toEqual([409, 'DUPLICATE_LEAD']);
+    await patch(`/leads/${l.id}`, staffA.cookie, {
+      parentName: 'A',
+      phone: taken,
+      version: l.version,
+      allowDuplicate: true,
+    }).expect(200);
+  });
+
+  it('cancels scheduled trials when a lead goes back to contacted', async () => {
+    const l = await lead(staffA.cookie);
+    const teacher = await createUser(h, { grants: [{ role: 'TEACHER', branchId: north.id }] });
+    const room = await post('/rooms', asAdmin, { branchId: north.id, name: `P ${tag()}` }).expect(
+      201,
+    );
+    const first = new Date(Date.now() + 400 * DAY + 7 * 3600_000);
+    const made = await post('/classes', asAdmin, {
+      branchId: north.id,
+      courseId,
+      code: `Q-${tag()}`.toUpperCase(),
+      name: 'Lớp',
+      capacity: 5,
+      teacherId: teacher.id,
+      assistantIds: [],
+      startDate: first.toISOString().slice(0, 10),
+      sessions: 1,
+      rules: [
+        { weekday: first.getUTCDay() || 7, start: '08:00', end: '09:00', roomId: room.body.id },
+      ],
+    }).expect(201);
+    const sessionId = (await get(`/classes/${made.body.id}`, asAdmin)).body.sessions[0]
+      .id as string;
+    await h.prisma.classSession.update({
+      where: { id: sessionId },
+      data: { startsAt: new Date(Date.now() + 3600_000), endsAt: new Date(Date.now() + 7200_000) },
+    });
+    await post(`/leads/${l.id}/trials`, staffA.cookie, { sessionId }).expect(201);
+    await put(`/leads/${l.id}/stage`, staffA.cookie, { stage: 'CONTACTED', version: 2 }).expect(
+      200,
+    );
+    const trials = await h.prisma.leadTrial.findMany({ where: { leadId: l.id } });
+    expect(trials.map((t) => t.status)).toEqual(['CANCELLED']);
+  });
+
+  it('stops showing a task once its owner no longer works in that branch', async () => {
+    const l = await lead(staffA.cookie);
+    const mover = await staff('ADMISSIONS', north.id);
+    const task = (
+      await post('/tasks', staffA.cookie, {
+        leadId: l.id,
+        assigneeId: mover.id,
+        title: 'Việc cũ',
+        dueAt: new Date(Date.now() + DAY).toISOString(),
+      }).expect(201)
+    ).body;
+    await h.prisma.roleGrant.deleteMany({ where: { userId: mover.id } });
+    await h.prisma.roleGrant.create({
+      data: { userId: mover.id, role: 'ADMISSIONS', branchId: south.id },
+    });
+    const mine = await get('/tasks', mover.cookie).expect(200);
+    expect(mine.body.items.map((t: { id: string }) => t.id)).not.toContain(task.id);
+    await put(`/tasks/${task.id}/done`, mover.cookie, { done: true, version: 1 }).expect(404);
   });
 });

@@ -27,7 +27,7 @@ export async function moveLead(
       lostReason: lost ? input.lostReason : null,
       lostNote: lost ? (input.lostNote ?? null) : null,
     });
-    if (lost) {
+    if (lost || (lead.stage === 'TRIAL_BOOKED' && input.stage === 'CONTACTED')) {
       await tx.leadTrial.updateMany({
         where: { leadId: id, status: 'SCHEDULED' },
         data: { status: 'CANCELLED' },

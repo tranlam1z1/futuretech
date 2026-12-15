@@ -195,6 +195,7 @@ export function EnrollDialog({
             childName: String(form.get('childName')).trim(),
             childBirthDate: String(form.get('childBirthDate')),
             relationship: String(form.get('relationship')),
+            useExisting: form.get('useExisting') === 'on',
           });
         }}
       >
@@ -215,6 +216,10 @@ export function EnrollDialog({
             <option value="OTHER">Người khác</option>
           </Select>
         </Field>
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" name="useExisting" /> Số điện thoại này đã có hồ sơ phụ huynh: đúng
+          là cùng một người
+        </label>
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>
             Hủy
