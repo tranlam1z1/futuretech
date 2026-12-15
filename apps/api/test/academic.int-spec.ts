@@ -660,3 +660,22 @@ describe('parent schedule', () => {
     await get(`/me/student/schedule?${range}`, parent).expect(403);
   });
 });
+
+describe('staff for a class', () => {
+  it('lists the teachers and assistants of one branch to those who run it', async () => {
+    const teacher = await newTeacher();
+    const assistant = await createUser(h, {
+      grants: [{ role: 'TEACHING_ASSISTANT', branchId: north.id }],
+    });
+    const away = await newTeacher(south.id);
+    const res = await get(`/class-staff?branchId=${north.id}`, asNorth).expect(200);
+    const ids = res.body.items.map((p: { id: string }) => p.id);
+    expect(ids).toEqual(expect.arrayContaining([teacher.id, assistant.id]));
+    expect(ids).not.toContain(away.id);
+    expect(res.body.items.find((p: { id: string }) => p.id === assistant.id).role).toBe(
+      'TEACHING_ASSISTANT',
+    );
+    await get(`/class-staff?branchId=${south.id}`, asNorth).expect(404);
+    await get(`/class-staff?branchId=${north.id}`, teacher.cookie).expect(403);
+  });
+});

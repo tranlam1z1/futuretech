@@ -4,6 +4,7 @@ import { childSchema } from '@futuretech/contracts';
 import { ErrorState, LoadingState } from '@futuretech/ui';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '../../lib/api-client';
+import { PortalSchedule } from '../academic/portal-schedule';
 import { ProfileCard } from './profile-card';
 
 export function StudentView() {
@@ -17,5 +18,10 @@ export function StudentView() {
       <ErrorState description={profile.error.message} onRetry={() => void profile.refetch()} />
     );
   }
-  return <ProfileCard child={profile.data} />;
+  return (
+    <>
+      <ProfileCard child={profile.data} />
+      <PortalSchedule path="/me/student/schedule" />
+    </>
+  );
 }

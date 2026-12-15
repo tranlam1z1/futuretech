@@ -24,6 +24,8 @@ const child = (id: string, name: string) => ({
 test('a parent switches between children', async () => {
   stubApi({
     'GET /me/children': () => [200, { items: [child('1', 'Bé An'), child('2', 'Bé Bình')] }],
+    'GET /me/children/1/schedule': () => [200, { items: [] }],
+    'GET /me/children/2/schedule': () => [200, { items: [] }],
   });
   renderWithQuery(<ParentView />);
   expect(await screen.findByRole('heading', { name: 'Bé An' })).toBeDefined();

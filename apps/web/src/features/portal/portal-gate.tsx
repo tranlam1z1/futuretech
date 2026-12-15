@@ -1,6 +1,7 @@
 'use client';
 
 import { AppShell, Button, ErrorState, LoadingState, NoPermissionState } from '@futuretech/ui';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { ApiRequestError } from '../../lib/api-client';
@@ -12,11 +13,13 @@ export function PortalGate({
   area,
   permission,
   signInPath,
+  links = [],
   children,
 }: {
   area: string;
   permission: string;
   signInPath: string;
+  links?: { href: string; label: string }[];
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -37,9 +40,20 @@ export function PortalGate({
     <AppShell
       area={area}
       nav={
-        <Button variant="outline" onClick={() => void signOut()}>
-          Đăng xuất
-        </Button>
+        <>
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="flex min-h-11 items-center rounded-md px-3 text-sm whitespace-nowrap hover:bg-muted"
+            >
+              {link.label}
+            </Link>
+          ))}
+          <Button variant="outline" onClick={() => void signOut()}>
+            Đăng xuất
+          </Button>
+        </>
       }
     >
       <p className="mb-2 text-sm text-muted-foreground">Xin chào, {me.data.name}</p>

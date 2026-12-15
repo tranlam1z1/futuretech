@@ -53,7 +53,7 @@ test('a teacher writes a lesson with a file; an administrator publishes it', asy
   await teacher.getByLabel('Mật khẩu mới', { exact: true }).fill(`teacher-pass-${run}`);
   await teacher.getByLabel('Nhập lại mật khẩu mới').fill(`teacher-pass-${run}`);
   await teacher.getByRole('button', { name: 'Đổi mật khẩu' }).click();
-  await expect(teacher).toHaveURL('/staff');
+  await expect(teacher).toHaveURL('/teacher');
   await teacher.goto(courseUrl);
   await teacher.getByRole('button', { name: 'Thêm bài vào Làm quen' }).click();
   await teacher.getByLabel('Tên bài').fill(lessonName);

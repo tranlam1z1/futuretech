@@ -84,3 +84,25 @@ export async function updateRoom(
     return tx.room.findUniqueOrThrow({ where: { id }, select });
   });
 }
+
+/** Who can be put on a class in this branch: the picker of the class form. */
+export async function listClassStaff(ctx: IdentityContext, actor: Actor, branchId: string) {
+  requireManage(actor, branchId);
+  const people = await ctx.prisma.user.findMany({
+    where: {
+      disabledAt: null,
+      grants: { some: { role: { in: ['TEACHER', 'TEACHING_ASSISTANT'] }, branchId } },
+    },
+    select: { id: true, name: true, grants: { where: { branchId }, select: { role: true } } },
+    orderBy: { name: 'asc' },
+  });
+  return {
+    items: people.map((p) => ({
+      id: p.id,
+      name: p.name,
+      role: p.grants.some((g) => g.role === 'TEACHER')
+        ? ('TEACHER' as const)
+        : ('TEACHING_ASSISTANT' as const),
+    })),
+  };
+}

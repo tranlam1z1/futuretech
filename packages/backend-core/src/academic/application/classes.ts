@@ -175,6 +175,7 @@ export async function listClasses(
       code: c.code,
       name: c.name,
       branchId: c.branchId,
+      courseId: c.courseId,
       courseName: c.course.name,
       teacherName: c.teacher.name,
       capacity: c.capacity,

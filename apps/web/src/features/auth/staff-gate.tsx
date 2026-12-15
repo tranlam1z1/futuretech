@@ -5,14 +5,17 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { ApiRequestError } from '../../lib/api-client';
-import { landingFor } from '../../lib/landing';
+import { landingFor, mayUseStaffArea } from '../../lib/landing';
 import { useMe } from './use-me';
 import { useSignOut } from './use-sign-out';
 
 const LINKS = [
   { href: '/staff', label: 'Tổng quan' },
+  { href: '/staff/classes', label: 'Lớp học', permission: 'classes:read' },
+  { href: '/staff/calendar', label: 'Lịch', permission: 'classes:read' },
   { href: '/staff/students', label: 'Học viên', permission: 'students:read' },
   { href: '/staff/curriculum', label: 'Chương trình', permission: 'curriculum:read' },
+  { href: '/teacher', label: 'Lịch dạy', permission: 'schedule:own' },
   { href: '/staff/settings', label: 'Cài đặt' },
 ];
 
@@ -24,9 +27,10 @@ export function StaffGate({ children }: { children: ReactNode }) {
   const signOut = useSignOut();
   const signedOut = me.isError && me.error instanceof ApiRequestError && me.error.status === 401;
   // Parents and students have their own portals.
-  const elsewhere = me.data && !me.data.nextStep ? landingFor(me.data.permissions) : '/staff';
-  const target =
-    signedOut || me.data?.nextStep ? '/login' : elsewhere === '/staff' ? null : elsewhere;
+  const finished = me.data && !me.data.nextStep ? me.data : undefined;
+  const elsewhere =
+    finished && !mayUseStaffArea(finished.permissions) ? landingFor(finished.permissions) : null;
+  const target = signedOut || me.data?.nextStep ? '/login' : elsewhere;
 
   useEffect(() => {
     if (target) router.replace(target);

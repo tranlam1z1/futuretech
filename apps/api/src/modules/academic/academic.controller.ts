@@ -9,6 +9,7 @@ import {
   getClass,
   getSession,
   listClasses,
+  listClassStaff,
   listRooms,
   listSessions,
   moveSession,
@@ -95,6 +96,12 @@ export class AcademicController {
     @Meta() meta: RequestMeta,
   ) {
     return updateRoom(this.ctx, actor, id, body, meta);
+  }
+
+  @Get('class-staff')
+  @Require('classes:manage')
+  classStaff(@CurrentActor() actor: Actor, @Query('branchId', ParseUUIDPipe) branchId: string) {
+    return listClassStaff(this.ctx, actor, branchId);
   }
 
   @Get('classes')

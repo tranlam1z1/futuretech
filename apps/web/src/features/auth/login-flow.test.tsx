@@ -77,6 +77,8 @@ test('goes to the staff area once nothing is pending', async () => {
 test.each([
   [['children:read'], '/parent'],
   [['self:read'], '/student'],
+  [['schedule:own', 'curriculum:read'], '/teacher'],
+  [['classes:read', 'schedule:own'], '/staff'],
   [['students:read', 'children:read'], '/staff'],
 ])('lands an account with %j on %s', async (permissions, path) => {
   stubApi({

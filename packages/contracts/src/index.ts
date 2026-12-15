@@ -678,6 +678,7 @@ export const enrollmentHistorySchema = z.object({
 
 export const classSummarySchema = z.object({
   id: z.string(),
+  courseId: z.string(),
   code: z.string(),
   name: z.string(),
   branchId: z.string(),
@@ -699,3 +700,9 @@ export const classDetailSchema = classSummarySchema.extend({
   canManage: z.boolean(),
 });
 export type ClassDetail = z.infer<typeof classDetailSchema>;
+
+export const classStaffSchema = z.object({
+  items: z.array(
+    z.object({ id: z.string(), name: z.string(), role: z.enum(['TEACHER', 'TEACHING_ASSISTANT']) }),
+  ),
+});
