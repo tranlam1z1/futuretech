@@ -174,6 +174,8 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 ## D-039 — Chi tiết F08
 
 - 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f08-teaching.md`: ghim phiên bản khi buổi bắt đầu, trình chiếu dựng ở trình duyệt, tiến độ và ghi chú riêng của giáo viên, bảng điều khiển chỉ hiện dữ liệu đã có.
+- Sau security review: phiên bản được ghim ngay khi giáo viên lưu tiến độ đầu tiên (không chờ bấm bắt đầu); chỉ giáo viên chính của buổi ghi tiến độ và ghi chú, trợ giảng chỉ xem.
+- Không sửa, ghi nhận: server vẫn trả URL của link chưa duyệt kèm `allowed:false` (UI cần tên miền để báo lỗi; link luôn mở ở trình duyệt người dùng, allowlist là chốt UI); `totalSlides` do client gửi (chỉ ảnh hưởng tiến độ của chính giáo viên); chưa giới hạn tốc độ riêng cho lưu tiến độ; gắn bài chưa khóa dòng buổi khi đua với bắt đầu/hoàn thành (trigger database giữ bất biến, lỗi hiện là 500 thay vì 409).
 
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 

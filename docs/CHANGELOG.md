@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0 — chưa phát hành (F08 Giảng dạy tại lớp)
+
+### Added
+
+- Gắn bài giảng vào buổi (từng buổi hoặc theo thứ tự khóa), bản đã dạy được ghim, không đổi khi công bố bản mới.
+- Cửa sổ truy cập học liệu: xem từ 7 ngày trước, dạy từ 1 giờ trước.
+- Chế độ trình chiếu toàn màn hình, tiến độ từng slide, ghi chú riêng của giáo viên.
+- Danh sách tên miền được duyệt cho link ngoài (mặc định chặn), trang quản lý cho quản trị viên.
+- Bảng điều khiển giáo viên: hôm nay, chờ điểm danh, buổi chưa có bài, lớp của tôi.
+
+### Security
+
+- Sửa 2 phát hiện medium của security review: ghim phiên bản khi lưu tiến độ; chỉ giáo viên chính ghi tiến độ.
+
 ## 0.5.0 — chưa phát hành (F06 Học vụ, lịch, điểm danh)
 
 ### Added

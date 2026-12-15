@@ -532,3 +532,35 @@ describe('the teacher dashboard', () => {
     await get('/teacher/dashboard', asSouthAcademic).expect(403);
   });
 });
+
+describe('closing the gaps found by the security review', () => {
+  it('keeps the version once the teacher has saved progress, even before the session is started', async () => {
+    const t = await newTeacher();
+    const { sessions } = await newClass(t);
+    const { lessonId, versionId } = await publishedLesson('Bài ghim', '<h2>Bản một</h2>');
+    await attach(sessions[0]!.id, lessonId).expect(200);
+    await place(sessions[0]!.id, -10 * 60_000);
+    await put(`/sessions/${sessions[0]!.id}/lesson/progress`, t.cookie, {
+      doneSlides: [0],
+      totalSlides: 2,
+    }).expect(200);
+
+    await publishVersion(lessonId, '<h2>Bản hai</h2>');
+    const read = (await get(`/sessions/${sessions[0]!.id}/lesson`, t.cookie).expect(200)).body;
+    expect(read.pinned).toBe(true);
+    expect(read.version.id).toBe(versionId);
+    await attach(sessions[0]!.id, lessonId).then((r) => expect(r.status).toBe(409));
+  });
+
+  it('lets only the session’s teacher write progress and the note, not an assistant', async () => {
+    const assistant = await newTeacher();
+    const t = await newTeacher();
+    const { sessions } = await newClass(t, { assistantIds: [assistant.id] });
+    await place(sessions[0]!.id, -10 * 60_000);
+    const body = { doneSlides: [], totalSlides: 2, note: 'ghi đè' };
+    await put(`/sessions/${sessions[0]!.id}/lesson/progress`, assistant.cookie, body).then((r) =>
+      expect(r.status).toBe(403),
+    );
+    await put(`/sessions/${sessions[0]!.id}/lesson/progress`, t.cookie, body).expect(200);
+  });
+});

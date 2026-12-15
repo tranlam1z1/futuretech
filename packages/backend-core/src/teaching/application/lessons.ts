@@ -1,3 +1,4 @@
+import { pinLesson } from '../../academic/application/pin.js';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { Db, IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
@@ -232,11 +233,15 @@ export async function saveProgress(
   await ctx.prisma.$transaction(async (tx) => {
     const session = await findSession(tx, actor, sessionId);
     const { teacher } = await access(tx, actor, session);
-    if (!teacher) throw forbidden('FORBIDDEN', 'Chỉ giáo viên của buổi được ghi tiến độ');
+    if (!teacher || session.teacherId !== actor.userId) {
+      throw forbidden('FORBIDDEN', 'Chỉ giáo viên của buổi được ghi tiến độ');
+    }
     if (session.status === 'CANCELLED') {
       throw conflict('SESSION_CANCELLED', 'Buổi học đã hủy');
     }
     if (!teachWindow(session.startsAt, session.endsAt).contains(Date.now())) throw outside();
+    // Teaching has begun: from now on this session keeps the version it is taught with.
+    await pinLesson(tx, sessionId);
     const data = {
       authorId: actor.userId,
       doneSlides: [...unique].sort((a, b) => a - b),

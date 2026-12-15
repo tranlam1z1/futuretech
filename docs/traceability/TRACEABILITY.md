@@ -45,3 +45,12 @@ Chưa PRD ID nào DONE: chưa có UAT, và một phần phạm vi thuộc phase 
 | CRM-29 | Lớp, lịch, phòng, giáo viên, chống trùng      | `/classes`, `/rooms`, `/staff/calendar` | constraints.spec, academic.int-spec    | UAT                                                         | REVIEW      |
 | CRM-30 | Điểm danh, học bù                             | `/sessions/:id/makeup`                  | academic.int-spec                      | Tự tính số buổi (Q04); UAT                                  | REVIEW      |
 | CRM-31 | Chuyển lớp, bảo lưu, nghỉ học, lịch sử        | `/enrollments/:id/*`                    | academic.int-spec                      | Chính sách hoàn phí (Q04, F07); UAT                         | REVIEW      |
+
+## F08 (nhánh `feat/F08-teaching`)
+
+| PRD ID | Đã có                                                     | API / Screen                                        | Test                                | Còn thiếu                                       | Trạng thái  |
+| ------ | --------------------------------------------------------- | --------------------------------------------------- | ----------------------------------- | ----------------------------------------------- | ----------- |
+| LMS-01 | Giáo viên mở bài của buổi mình trong cửa sổ cho phép      | `/sessions/:id/lesson`, `/teacher/sessions/:id`     | teaching.int-spec, teaching.spec    | UAT                                             | REVIEW      |
+| LMS-02 | Gắn bài theo buổi, theo thứ tự khóa; bản đã dạy được ghim | `/sessions/:id/lesson`, `/classes/:id/lessons/auto` | teaching.int-spec, constraints.spec | UAT                                             | REVIEW      |
+| LMS-21 | Link ngoài qua allowlist; trình chiếu; tiến độ và ghi chú | `/allowed-hosts`, `/teacher/sessions/:id/teach`     | teaching.int-spec, teaching.spec    | SSO website (INT-08), nhật ký truy cập học viên | BLOCKED     |
+| LMS-41 | Bảng điều khiển giáo viên                                 | `/teacher/dashboard`, `/teacher`                    | teaching.int-spec, teaching.test    | Phần học viên mở học liệu; UAT                  | IN_PROGRESS |

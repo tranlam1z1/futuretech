@@ -4,7 +4,7 @@ Cập nhật: 2026-12-15
 
 ## Giai đoạn hiện tại
 
-**F06 — Học vụ, lịch, điểm danh: code xong, REVIEW** (chờ demo/UAT). Nhánh `feat/F06-academic`.
+**F08 — Giảng dạy tại lớp: code xong, REVIEW** (chờ demo/UAT). Nhánh `feat/F08-teaching`.
 PRD ID hoàn thành: 0/143.
 
 ## Phase trước
@@ -15,41 +15,43 @@ PRD ID hoàn thành: 0/143.
 | F01 Identity                  | REVIEW                    | `feat/F01-identity`   |
 | F02 Hồ sơ học viên, phụ huynh | REVIEW                    | `feat/F02-people`     |
 | F05 Chương trình, học liệu    | REVIEW; D-031 đã xác nhận | `feat/F05-curriculum` |
+| F06 Học vụ, lịch, điểm danh   | REVIEW; D-035 đã xác nhận | `feat/F06-academic`   |
 
 Chưa nhánh nào merge vào `main`.
 
-## Task F06
+## Task F08
 
-| Task             | PRD ID                     | Trạng thái | Bằng chứng                        | Còn lại                               |
-| ---------------- | -------------------------- | ---------- | --------------------------------- | ------------------------------------- |
-| F06-01 BA        | LMS-16/18/20, CRM-29/30/31 | REVIEW     | plan F06; 4 quyết định xác nhận   | D-035 chờ xác nhận; Q04 còn mở        |
-| F06-02 DB/domain | như trên                   | REVIEW     | domain unit 114; constraint 14/14 | —                                     |
-| F06-03 API       | như trên                   | REVIEW     | integration API 160/160           | —                                     |
-| F06-04 UI        | như trên                   | REVIEW     | web 47/47                         | UI đổi giáo viên chính, sửa phòng/lớp |
-| F06-05 QA        | như trên                   | REVIEW     | E2E 22/22; security review        | demo                                  |
+| Task             | PRD ID          | Trạng thái | Bằng chứng                               | Còn lại                           |
+| ---------------- | --------------- | ---------- | ---------------------------------------- | --------------------------------- |
+| F08-01 BA        | LMS-01/02/21/41 | REVIEW     | plan F08; 4 quyết định xác nhận          | D-039 chờ xác nhận; INT-08 còn mở |
+| F08-02 DB/domain | như trên        | REVIEW     | domain unit; constraint 16/16            | —                                 |
+| F08-03 API       | như trên        | REVIEW     | integration API 187/187                  | —                                 |
+| F08-04 UI        | như trên        | REVIEW     | web 64/64                                | —                                 |
+| F08-05 QA        | như trên        | REVIEW     | E2E 24/24; security review (5 phát hiện) | demo                              |
 
-## Gate F06
+## Gate F08
 
-| Tiêu chí (plan)                | Kết quả                                                  |
-| ------------------------------ | -------------------------------------------------------- |
-| Không trùng lịch trái phép     | đạt (ràng buộc loại trừ trong database)                  |
-| Một attendance/buổi/học viên   | đạt (unique + trigger)                                   |
-| Đổi giáo viên thu hồi quyền cũ | đạt                                                      |
-| Hủy buổi không tính công       | đạt (buổi hủy không điểm danh được; tính công thuộc F21) |
-| Blocker Q04                    | **còn mở**: hoàn phí, tự tính số buổi, chính sách học bù |
+| Tiêu chí (plan)                           | Kết quả                                                   |
+| ----------------------------------------- | --------------------------------------------------------- |
+| Giáo viên mở đúng bài của buổi mình       | đạt (cửa sổ xem 7 ngày trước, dạy từ 1 giờ trước)         |
+| Bản đã dạy không đổi khi công bố bản mới  | đạt (trigger database; ghim khi bắt đầu hoặc lưu tiến độ) |
+| Link ngoài chỉ mở khi tên miền được duyệt | đạt (mặc định chặn; admin duyệt)                          |
+| Không tự tạo điểm danh                    | đạt (test)                                                |
+| Blocker                                   | SSO website, nhật ký truy cập của học viên (INT-08, Q07)  |
 
 ## Kiểm thử gần nhất (2026-12-15, local)
 
-lint, typecheck, format, build: exit 0 · unit 171 · integration 176 · E2E 22/22 · gitleaks: no leaks. CI: xem HANDOVER.
+lint, typecheck, format, build: exit 0 · unit: ui 3, backend-core 143, api 7, web 64 · integration: api 187 · E2E 24/24 · gitleaks: no leaks. CI: xem HANDOVER.
 
-## Review bảo mật F06
+## Review bảo mật F08
 
-Reviewer độc lập (đọc code): 7 medium, 3 low. Đã sửa cả 10; 9 test fail trước khi sửa. Hai lỗi đua (hạn mức lớp, cập nhật sĩ số) đã khóa nhưng không có test tái hiện riêng.
+Reviewer độc lập (đọc code): 2 medium, 3 low, không critical/high. Đã sửa 2 medium (ghim phiên bản khi giáo viên lưu tiến độ; trợ giảng không ghi đè tiến độ) test-first, 2 test fail trước khi sửa. 3 low ghi nhận ở D-039, không sửa.
 
 ## Tồn đọng
 
 - UI chưa có: đổi giáo viên chính của lớp (API có), sửa phòng, sửa lớp, tạo buổi bổ sung.
 - Nhắc lịch qua Zalo/email, đồng bộ Google Calendar: chưa có tích hợp.
+- Học viên chưa mở học liệu trên cổng học viên (LMS-41 một phần), chưa có nhật ký truy cập, SSO (INT-08).
 - Phụ huynh chưa xem điểm danh của con (LMS-38, F10).
 - Khi một ghi danh bị cho nghỉ, điểm danh cũ vẫn giữ; chưa có quy tắc hiển thị.
 - Tồn đọng F01/F02/F05: UI đổi mật khẩu/MFA, sửa phụ huynh, quét mã độc tệp, backup tự động, Dockerfile.
@@ -61,4 +63,4 @@ Q07/D05 (dữ liệu trẻ em). Q04 (chính sách học vụ, tài chính). Goog
 
 ## Tiếp theo
 
-Người dùng demo F06 và duyệt phase kế: F03 (CRM tuyển sinh), F07 (học phí, cần Q04/Q05), F08 (giảng dạy tại lớp).
+Người dùng demo F08, xác nhận D-039 và duyệt phase kế: F03 (CRM tuyển sinh), F07 (học phí, cần Q04/Q05), F09, F10.
