@@ -16,3 +16,11 @@ Chưa PRD ID nào DONE: chưa có UAT, và một phần phạm vi thuộc phase 
 | CRM-44          | Ai làm gì, khi nào; chỉ ghi thêm                        | `/audit-events`               | constraints.spec, admin/hardening.int-spec | UAT; sự kiện của module sau                  | REVIEW      |
 | NFR-04 (hỗ trợ) | IDOR cross-branch, CSRF, rate limit                     | —                             | admin/hardening.int-spec                   | Upload (F05)                                 | IN_PROGRESS |
 | WEB-25 (hỗ trợ) | Responsive, axe                                         | app shell, `/login`, settings | smoke.spec, identity.spec                  | Nghiệm thu ở F04                             | TODO        |
+
+## F02 (nhánh `feat/F02-people`)
+
+| PRD ID | Đã có                                                                     | API / Screen                      | Test                                      | Còn thiếu                              | Trạng thái  |
+| ------ | ------------------------------------------------------------------------- | --------------------------------- | ----------------------------------------- | -------------------------------------- | ----------- |
+| LMS-07 | Một phụ huynh nhiều con, chuyển hồ sơ nhanh, chỉ xem liên kết đã xác minh | `/me/children`, `/parent`         | people.int-spec, portal.test, people.spec | UAT                                    | REVIEW      |
+| LMS-08 | QR/mã dùng một lần, không cần email                                       | `/auth/student`, `/student/enter` | people.int-spec, people.spec              | Giáo viên tự cấp và mã lớp (F06); UAT  | IN_PROGRESS |
+| CRM-12 | Hồ sơ phụ huynh – học viên, trường, lớp, sở thích, năng lực               | `/students`, `/staff/students`    | people.int-spec, people.spec              | Chính sách Q07 trước dữ liệu thật; UAT | REVIEW      |

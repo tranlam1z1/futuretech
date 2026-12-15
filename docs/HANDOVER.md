@@ -4,32 +4,29 @@ Phiên 2026-12-15.
 
 ## Vừa hoàn thành
 
-F01 code xong (REVIEW). Chi tiết: `PROJECT_STATUS.md`.
+F02 code xong (REVIEW). Chi tiết: `PROJECT_STATUS.md`.
 
 ## Git
 
-Nhánh `feat/F01-identity` (tách từ `feat/F00-bootstrap`), đã push. Chưa merge nhánh nào vào `main`.
+`feat/F00-bootstrap` → `feat/F01-identity` → `feat/F02-people` (mỗi nhánh tách từ nhánh trước), đã push, chưa merge.
 
 ## Lệnh đã chạy
 
-`lint`, `typecheck`, `test`, `test:integration`, `test:e2e`, `build`, `format:check`, `db:migrate:dev` (identity, restrict_branch_delete), `backup.sh`, `restore-check.sh`, `nginx -t`, gitleaks, `npm audit`.
+`lint`, `typecheck`, `test`, `test:integration`, `test:e2e`, `build`, `format:check`, `db:migrate:dev` (people), gitleaks.
 
 ## Trạng thái máy local
 
-- `.env` có thêm `MFA_ENCRYPTION_KEY`.
-- DB dev có tài khoản và cơ sở giả do E2E tạo (`e2e-*@example.test`); DB `futuretech_test` cho integration test.
-- 3 container `futuretech-*` đang chạy (`npm run infra:down` để dừng).
+DB dev có dữ liệu giả do E2E tạo. 3 container `futuretech-*` đang chạy. Sau khi pull: `npm ci`, `npm run db:migrate:deploy`.
 
 ## Quyết định mới
 
-D-012 → D-022. Chờ xác nhận: D-016 → D-019, D-021. Mở: D-020.
+D-023 → D-027. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026, D-027.
 
 ## Lưu ý
 
-- Máy khác hoặc clone mới: copy `.env.example` thành `.env` (hoặc thêm `MFA_ENCRYPTION_KEY`), chạy `db:migrate:deploy`.
-- Component dùng hook trong `packages/ui` cần `'use client'`: chỉ `build` phát hiện được.
-- Integration test dùng DB `<tên>_test` và xóa key `rl:*` trong Redis local.
+- Quy tắc truy cập phụ huynh nằm ở `backend-core/src/people/application/{guardians,portal}.ts`; sửa phải chạy people.int-spec.
+- Tài khoản học viên (`users.kind = STUDENT`) không xuất hiện trong quản trị tài khoản.
 
 ## Task tiếp theo
 
-F02-01 sau khi người dùng duyệt. Cần Q07 trước khi dùng dữ liệu thật.
+Chờ người dùng duyệt phase kế (F03 hoặc F05).

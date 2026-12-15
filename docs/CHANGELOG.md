@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 — chưa phát hành (F02 Hồ sơ học viên và phụ huynh)
+
+### Added
+
+- Hồ sơ học viên (mã HV), phụ huynh theo số điện thoại, liên kết có xác minh.
+- Cổng phụ huynh (chuyển đổi giữa các con) và cổng học viên; đăng nhập học viên bằng QR/mã dùng một lần.
+- Quyền theo cơ sở chính cho Tư vấn, Học vụ, Quản lý cơ sở.
+
+### Security
+
+- Sửa 10 phát hiện của security review, gồm lỗi critical cho phép cơ sở khác lấy tài khoản phụ huynh.
+
 ## 0.2.0 — chưa phát hành (F01 Identity)
 
 ### Added

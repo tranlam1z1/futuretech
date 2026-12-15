@@ -4,56 +4,60 @@ Cập nhật: 2026-12-15
 
 ## Giai đoạn hiện tại
 
-**F01 — Identity, organization, security: code xong, ở trạng thái REVIEW** (chờ người dùng demo/UAT). Nhánh `feat/F01-identity`, chưa merge.
-Chưa bắt đầu F02. PRD ID hoàn thành: 0/143 (chi tiết: `traceability/TRACEABILITY.md`).
+**F02 — Hồ sơ học viên và phụ huynh: code xong, REVIEW** (chờ demo/UAT). Nhánh `feat/F02-people`.
+Chưa bắt đầu F03. PRD ID hoàn thành: 0/143.
 
-## F00 — hoàn thành
+## Phase trước
 
-8/8 task DONE, Gate G0 đạt ([CI](https://github.com/tranlam1z1/futuretech/actions/runs/49456550724)). Chưa merge vào `main`.
+| Phase         | Trạng thái                       | Nhánh                |
+| ------------- | -------------------------------- | -------------------- |
+| F00 Bootstrap | DONE, Gate G0 đạt                | `feat/F00-bootstrap` |
+| F01 Identity  | REVIEW; D-016, D-020 đã xác nhận | `feat/F01-identity`  |
 
-## Task F01
+Chưa nhánh nào merge vào `main`.
 
-| Task             | PRD ID                                      | Trạng thái       | File chính                                        | Bằng chứng                                      | Còn lại                   |
-| ---------------- | ------------------------------------------- | ---------------- | ------------------------------------------------- | ----------------------------------------------- | ------------------------- |
-| F01-01 BA        | LMS-06/09/47/50, WEB-30/33, CRM-01/43/44/47 | REVIEW           | docs/superpowers/plans/2026-12-15-f01-identity.md | 4 quyết định đã xác nhận                        | D-016 chờ xác nhận        |
-| F01-02 DB/domain | như trên                                    | BLOCKED một phần | packages/database, backend-core/identity          | domain unit; constraint 5/5; restore-check pass | consent/retention chờ Q07 |
-| F01-03 API       | như trên                                    | REVIEW           | apps/api                                          | integration 68/68                               | Google/OTP chờ credential |
-| F01-04 UI        | như trên                                    | REVIEW           | apps/web, packages/ui                             | web 15/15                                       | UAT                       |
-| F01-05 QA        | như trên                                    | REVIEW           | tests/e2e, *.int-spec                             | E2E 20/20; security review                      | demo cho người dùng       |
+## Task F02
 
-## Gate F01
+| Task             | PRD ID                 | Trạng thái | Bằng chứng                      | Còn lại                   |
+| ---------------- | ---------------------- | ---------- | ------------------------------- | ------------------------- |
+| F02-01 BA        | LMS-07, LMS-08, CRM-12 | REVIEW     | plan F02; 4 quyết định xác nhận | D-026, D-027 chờ xác nhận |
+| F02-02 DB/domain | như trên               | REVIEW     | domain unit; constraint 7/7     | consent/retention chờ Q07 |
+| F02-03 API       | như trên               | REVIEW     | integration API 91/91           | —                         |
+| F02-04 UI        | như trên               | REVIEW     | web 28/28                       | UAT                       |
+| F02-05 QA        | như trên               | REVIEW     | E2E 20/20; security review      | demo                      |
 
-| Tiêu chí (plan)                         | Kết quả                                    |
-| --------------------------------------- | ------------------------------------------ |
-| Đăng nhập đúng quyền                    | đạt (ma trận vai trò × endpoint)           |
-| Từ chối cross-branch và session bị khóa | đạt                                        |
-| Audit không chứa secret                 | đạt                                        |
-| Restore thử                             | đạt, local, thủ công                       |
-| Blocker Q07/D05                         | **còn mở: không nhập dữ liệu trẻ em thật** |
+## Gate F02
+
+| Tiêu chí (plan)             | Kết quả                          |
+| --------------------------- | -------------------------------- |
+| Phụ huynh A không đọc con B | đạt                              |
+| Một phụ huynh nhiều con     | đạt                              |
+| QR hết hạn bị từ chối       | đạt                              |
+| Blocker Q07/D05             | **còn mở: chỉ dùng dữ liệu giả** |
 
 ## Kiểm thử gần nhất (2026-12-15, local)
 
-lint, typecheck, format, build: exit 0 · unit 75/75 · integration 75/75 · E2E 20/20 · `npm audit --omit=dev`: 0 · gitleaks history: no leaks.
-CI: xem `HANDOVER.md`.
+lint, typecheck, format, build: exit 0 · unit 93/93 · integration 100/100 · E2E 20/20 · gitleaks history: no leaks. CI: xem HANDOVER.
 
-## Review bảo mật F01
+## Review bảo mật F02
 
-Reviewer độc lập (đọc code): 2 high, 4 medium, 4 low. Đã sửa cả 10, mỗi lỗi có test fail trước.
+Reviewer độc lập (đọc code): 1 critical, 2 high, 3 medium, 4 low. Đã sửa; 7 test tái hiện fail trước khi sửa. Lỗi critical đã nằm trên nhánh đã push từ commit `0a23dfd`/`2c522ae` đến bản sửa; chưa merge, chưa triển khai.
+
+Không có test riêng: phát hiện 9 (trùng tài khoản) và 10 (thu hồi phiên khi gắn vai trò) nằm trong test gắn tài khoản; tình huống đua giữa cấp mã và thu hồi chưa được tái hiện.
 
 ## Tồn đọng
 
-- Khóa tạm theo tài khoản có thể bị lợi dụng (D-020, cần quyết định).
-- UI chưa có chỗ tự đổi mật khẩu, tạo lại mã khôi phục, đổi thiết bị xác thực (hiện nhờ admin đặt lại).
-- Chỉ một admin mà mất điện thoại và mã khôi phục: chưa có lệnh cứu.
-- `infra/nginx` mới kiểm cú pháp, chưa chạy với app; chưa có Dockerfile.
-- Backup thủ công, không mã hóa.
-- Trang cài đặt trên điện thoại: bảng phải cuộn ngang.
+- UI chưa sửa được thông tin phụ huynh (API có).
+- Học viên đổi cơ sở chưa lưu lịch sử (CRM-02, P2).
+- Giáo viên chưa cấp được mã đăng nhập (chờ F06).
+- Giới hạn thử mã theo IP: cả lớp dùng chung mạng gõ sai nhiều có thể bị chặn 15 phút.
+- Tồn đọng F01: xem lịch sử git của file này; UI đổi mật khẩu/MFA, backup tự động, Dockerfile.
 - Repo GitHub đang public.
 
 ## Blocker
 
-Q07/D05 (dữ liệu trẻ em, consent, retention). Google OAuth và SMS credential (LMS-06).
+Q07/D05 (dữ liệu trẻ em). Google OAuth và SMS (LMS-06).
 
 ## Tiếp theo
 
-Người dùng demo F01 và duyệt F02 (hồ sơ học viên, phụ huynh).
+Người dùng demo F02 và duyệt phase kế: theo plan, F05 (chương trình, học liệu) và F03 (CRM tuyển sinh) đều mở được.

@@ -119,6 +119,14 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 - 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f02-people.md`: trường hồ sơ, một phụ huynh một số điện thoại, phiên học viên 2 giờ, tài khoản sẵn có chỉ Admin gắn vai trò phụ huynh.
 
+## D-027 — Phụ huynh có con ở nhiều cơ sở và đổi số điện thoại
+
+- 2026-12-15 · **Chờ xác nhận** (áp dụng sau security review, đổi hành vi nghiệp vụ).
+- Nhân viên chỉ cấp tài khoản khi đã tự xác minh trên học viên cơ sở mình. Gia đình có con ở cơ sở khác: chỉ Admin cấp tài khoản và sửa hồ sơ phụ huynh.
+- Dùng lại hồ sơ theo số điện thoại với tên khác, và gắn vai trò phụ huynh vào tài khoản sẵn có, đều phải xác nhận.
+- Đổi số điện thoại hoặc email: phải xác minh lại; tài khoản phụ huynh cũ bị khóa.
+- Hồ sơ phụ huynh dùng chung bị ẩn tên cho đến khi cơ sở xác minh.
+
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 
 | ID   | Nội dung                                                                        | Ảnh hưởng           | Đề xuất                                                |
