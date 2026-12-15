@@ -44,6 +44,7 @@ Test-first không được áp dụng đầy đủ: phần lớn test F00 viết
 ## Tồn đọng
 
 - Branch `feat/F00-bootstrap` chưa merge vào `main`.
+- Repo GitHub đang public, có PRD và tài liệu nghiệp vụ: chủ dự án cần xác nhận.
 - Shutdown khi có request đang chạy và khi mất Redis: chưa test lúc chạy.
 - Chưa có Dockerfile app, Nginx, backup/restore (F01/release).
 - Chưa có kiểm tra tương thích OpenAPI (D-006).

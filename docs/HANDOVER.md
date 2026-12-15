@@ -33,4 +33,4 @@ D-002 → D-011 trong `DECISION_LOG.md`; D-002, D-003, D-004, D-006 chờ xác n
 
 ## Task tiếp theo
 
-Người dùng duyệt F01 (và quyết định merge `feat/F00-bootstrap` vào `main`), rồi bắt đầu F01-01. Thay đổi docs đóng G0 chưa commit.
+Người dùng duyệt F01 (và quyết định merge `feat/F00-bootstrap` vào `main`), rồi bắt đầu F01-01. Docs đóng G0 đã commit và push (`f17751d`).
