@@ -74,6 +74,35 @@ describe('curriculum (F05)', () => {
   });
 });
 
+describe('academic (F06)', () => {
+  const of = (role: Grant['role'], prefix: string) =>
+    permissionsOf([at(role, 'b1')]).filter((p) => p.startsWith(prefix));
+
+  test('academic staff run classes of their branches; the director reads', () => {
+    for (const role of ['ADMIN', 'BRANCH_MANAGER', 'ACADEMIC'] as const) {
+      expect(of(role, 'classes:')).toEqual(['classes:read', 'classes:manage']);
+    }
+    expect(of('DIRECTOR', 'classes:')).toEqual(['classes:read']);
+    expect(branchScope([at('ACADEMIC', 'b1')], 'classes:manage')).toEqual(['b1']);
+  });
+
+  test('teachers and assistants get only their own classes, not the whole branch', () => {
+    for (const role of ['TEACHER', 'TEACHING_ASSISTANT'] as const) {
+      expect(of(role, 'classes:')).toEqual([]);
+      expect(of(role, 'schedule:')).toEqual(['schedule:own']);
+    }
+  });
+
+  test('attendance is taken by teachers, assistants and academic staff', () => {
+    for (const role of ['ADMIN', 'ACADEMIC', 'TEACHER', 'TEACHING_ASSISTANT'] as const) {
+      expect(of(role, 'attendance:')).toEqual(['attendance:record']);
+    }
+    for (const role of ['BRANCH_MANAGER', 'DIRECTOR', 'ADMISSIONS'] as const) {
+      expect(of(role, 'attendance:')).toEqual([]);
+    }
+  });
+});
+
 describe('grant shape', () => {
   test.each([[at('ADMIN', 'b1')], [at('PARENT', 'b1')], [at('TEACHER')], [at('BRANCH_MANAGER')]])(
     'refuses %j',

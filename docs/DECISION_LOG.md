@@ -141,7 +141,23 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 ## D-031 — Chi tiết F05
 
-- 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f05-curriculum.md`. Chưa có quét mã độc. CORS của storage khóa về `APP_ORIGIN`. Sau review: Học vụ bỏ được bản chưa công bố; tối đa 10 tệp tải dở mỗi người, hết hạn sau 1 giờ.
+- 2026-12-15 · **Đã xác nhận** (2026-12-15). Bảng tại `superpowers/plans/2026-12-15-f05-curriculum.md`. Chưa có quét mã độc. CORS của storage khóa về `APP_ORIGIN`. Sau review: Học vụ bỏ được bản chưa công bố; tối đa 10 tệp tải dở mỗi người, hết hạn sau 1 giờ.
+
+## D-032 — Ghi danh: sĩ số cứng, tuổi và tiên quyết chỉ cảnh báo
+
+- 2026-12-15 · **Đã xác nhận**. Việc bỏ qua cảnh báo được ghi lại. Q04 (điều kiện ghi danh) vẫn mở cho phần còn lại.
+
+## D-033 — Bảo lưu, chuyển lớp, học bù chỉ ghi nhận
+
+- 2026-12-15 · **Đã xác nhận**. Không tự cộng/trừ số buổi, không hoàn phí: chờ chính sách Q04 và F07.
+
+## D-034 — Giáo viên sửa điểm danh đến hết ngày hôm sau
+
+- 2026-12-15 · **Đã xác nhận**. Sau đó chỉ Học vụ/Admin, có lý do; mọi lần đổi lưu lịch sử.
+
+## D-035 — Chi tiết F06
+
+- 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f06-academic.md`: quyền, giữ chỗ khi bảo lưu, ràng buộc loại trừ trong database, quyền giáo viên theo phân công lớp. Nhắc lịch qua Zalo/email/Google Calendar chưa làm (chưa có tích hợp).
 
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 

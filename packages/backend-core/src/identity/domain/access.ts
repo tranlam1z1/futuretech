@@ -26,6 +26,11 @@ export type Permission =
   | 'curriculum:read'
   | 'curriculum:author'
   | 'curriculum:manage'
+  | 'classes:read'
+  | 'classes:manage'
+  /** Teachers and assistants: the classes they are assigned to, not the whole branch. */
+  | 'schedule:own'
+  | 'attendance:record'
   /** Parent portal: only children with a verified link. */
   | 'children:read'
   /** Student portal: only the own profile. */
@@ -36,6 +41,7 @@ const CURRICULUM: readonly Permission[] = [
   'curriculum:author',
   'curriculum:manage',
 ];
+const CLASSES: readonly Permission[] = ['classes:read', 'classes:manage'];
 const STUDENT_STAFF: readonly Permission[] = ['students:read', 'students:manage'];
 
 export interface Grant {
@@ -54,13 +60,22 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     'audit:read',
     ...STUDENT_STAFF,
     ...CURRICULUM,
+    ...CLASSES,
+    'attendance:record',
   ],
-  DIRECTOR: ['users:read', 'branches:read', 'audit:read', 'students:read', 'curriculum:read'],
-  BRANCH_MANAGER: ['users:read', 'branches:read', ...STUDENT_STAFF],
+  DIRECTOR: [
+    'users:read',
+    'branches:read',
+    'audit:read',
+    'students:read',
+    'curriculum:read',
+    'classes:read',
+  ],
+  BRANCH_MANAGER: ['users:read', 'branches:read', ...STUDENT_STAFF, ...CLASSES],
   ADMISSIONS: ['branches:read', ...STUDENT_STAFF],
-  ACADEMIC: ['branches:read', ...STUDENT_STAFF, ...CURRICULUM],
-  TEACHER: ['curriculum:read', 'curriculum:author'],
-  TEACHING_ASSISTANT: ['curriculum:read'],
+  ACADEMIC: ['branches:read', ...STUDENT_STAFF, ...CURRICULUM, ...CLASSES, 'attendance:record'],
+  TEACHER: ['curriculum:read', 'curriculum:author', 'schedule:own', 'attendance:record'],
+  TEACHING_ASSISTANT: ['curriculum:read', 'schedule:own', 'attendance:record'],
   PARENT: ['children:read'],
   STUDENT: ['self:read'],
 };

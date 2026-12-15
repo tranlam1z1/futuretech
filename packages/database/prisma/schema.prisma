@@ -48,6 +48,37 @@ enum Relationship {
   OTHER
 }
 
+enum SessionStatus {
+  PLANNED
+  CONFIRMED
+  TEACHING
+  COMPLETED
+  CANCELLED
+}
+
+enum EnrollmentStatus {
+  PENDING
+  ACTIVE
+  HOLD
+  TRANSFERRED
+  COMPLETED
+  DROPPED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT_EXCUSED
+  ABSENT_UNEXCUSED
+  /// Booked into a makeup session, not marked yet.
+  EXPECTED
+}
+
+enum AttendanceKind {
+  REGULAR
+  MAKEUP
+}
+
 enum LessonStatus {
   DRAFT
   IN_REVIEW
@@ -77,6 +108,8 @@ model Branch {
   updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   grants    RoleGrant[]
   students  Student[]
+  rooms     Room[]
+  classes   SchoolClass[]
 
   @@map("branches")
 }
@@ -103,6 +136,9 @@ model User {
   guardian           Guardian?
   student            Student?
   teaching           CourseTeacher[]
+  classesTaught      SchoolClass[]   @relation("ClassTeacher")
+  assisting          ClassAssistant[]
+  sessionsTaught     ClassSession[]  @relation("SessionTeacher")
 
   @@index([name])
   @@map("users")
@@ -187,6 +223,8 @@ model Student {
   user      User?          @relation(fields: [userId], references: [id])
   guardians GuardianLink[]
   codes     StudentCode[]
+  enrollments Enrollment[]
+  attendance  Attendance[]
 
   @@index([branchId, name])
   @@map("students")
@@ -269,6 +307,7 @@ model Course {
   teachers       CourseTeacher[]
   chapters       Chapter[]
   resources      Resource[]
+  classes        SchoolClass[]
 
   @@index([programId, level])
   @@map("courses")
@@ -364,4 +403,138 @@ model Resource {
 
   @@index([courseId])
   @@map("resources")
+}
+
+model Room {
+  id       String         @id @default(uuid()) @db.Uuid
+  branchId String         @map("branch_id") @db.Uuid
+  name     String
+  capacity Int?
+  active   Boolean        @default(true)
+  version  Int            @default(1)
+  branch   Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  sessions ClassSession[]
+
+  @@unique([branchId, name])
+  @@map("rooms")
+}
+
+model SchoolClass {
+  id          String           @id @default(uuid()) @db.Uuid
+  branchId    String           @map("branch_id") @db.Uuid
+  courseId    String           @map("course_id") @db.Uuid
+  code        String           @unique
+  name        String
+  /// Main teacher; their access to the class follows this column.
+  teacherId   String           @map("teacher_id") @db.Uuid
+  capacity    Int
+  startDate   DateTime         @map("start_date") @db.Date
+  active      Boolean          @default(true)
+  version     Int              @default(1)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  branch      Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  teacher     User             @relation("ClassTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
+  assistants  ClassAssistant[]
+  sessions    ClassSession[]
+  enrollments Enrollment[]
+
+  @@index([branchId])
+  @@index([teacherId])
+  @@map("classes")
+}
+
+model ClassAssistant {
+  classId String      @map("class_id") @db.Uuid
+  userId  String      @map("user_id") @db.Uuid
+  class   SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([classId, userId])
+  @@index([userId])
+  @@map("class_assistants")
+}
+
+/// No two live sessions share a room or a teacher over time (exclusion constraints).
+model ClassSession {
+  id           String        @id @default(uuid()) @db.Uuid
+  classId      String        @map("class_id") @db.Uuid
+  number       Int
+  startsAt     DateTime      @map("starts_at") @db.Timestamptz(3)
+  endsAt       DateTime      @map("ends_at") @db.Timestamptz(3)
+  roomId       String        @map("room_id") @db.Uuid
+  /// Normally the class teacher; a substitute for one session differs.
+  teacherId    String        @map("teacher_id") @db.Uuid
+  status       SessionStatus @default(PLANNED)
+  cancelReason String?       @map("cancel_reason")
+  version      Int           @default(1)
+  class        SchoolClass   @relation(fields: [classId], references: [id], onDelete: Cascade)
+  room         Room          @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  teacher      User          @relation("SessionTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
+  attendance   Attendance[]
+
+  @@unique([classId, number])
+  @@index([startsAt])
+  @@index([teacherId, startsAt])
+  @@index([roomId, startsAt])
+  @@map("class_sessions")
+}
+
+model Enrollment {
+  id                String           @id @default(uuid()) @db.Uuid
+  studentId         String           @map("student_id") @db.Uuid
+  classId           String           @map("class_id") @db.Uuid
+  status            EnrollmentStatus @default(ACTIVE)
+  /// Warnings the person enrolling chose to ignore.
+  overrides         String[]
+  reason            String?
+  transferredFromId String?          @map("transferred_from_id") @db.Uuid
+  startedAt         DateTime         @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt           DateTime?        @map("ended_at") @db.Timestamptz(3)
+  version           Int              @default(1)
+  student           Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  class             SchoolClass      @relation(fields: [classId], references: [id], onDelete: Restrict)
+  attendance        Attendance[]
+
+  @@unique([studentId, classId])
+  @@index([classId, status])
+  @@map("enrollments")
+}
+
+/// The one attendance record of a student at a session (CRM and LMS share it).
+model Attendance {
+  id                 String            @id @default(uuid()) @db.Uuid
+  sessionId          String            @map("session_id") @db.Uuid
+  studentId          String            @map("student_id") @db.Uuid
+  enrollmentId       String            @map("enrollment_id") @db.Uuid
+  kind               AttendanceKind    @default(REGULAR)
+  status             AttendanceStatus
+  /// For a makeup: the session of the student's own class that was missed.
+  makeupForSessionId String?           @map("makeup_for_session_id") @db.Uuid
+  recordedBy         String            @map("recorded_by") @db.Uuid
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  session            ClassSession      @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  student            Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  enrollment         Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  changes            AttendanceChange[]
+
+  @@unique([sessionId, studentId])
+  @@index([studentId])
+  @@map("attendance")
+}
+
+/// Append-only history of every status a record has had, with the reason.
+model AttendanceChange {
+  id           String            @id @default(uuid()) @db.Uuid
+  attendanceId String            @map("attendance_id") @db.Uuid
+  changedBy    String            @map("changed_by") @db.Uuid
+  fromStatus   AttendanceStatus? @map("from_status")
+  toStatus     AttendanceStatus  @map("to_status")
+  reason       String?
+  at           DateTime          @default(now()) @db.Timestamptz(3)
+  attendance   Attendance        @relation(fields: [attendanceId], references: [id], onDelete: Restrict)
+
+  @@index([attendanceId, at])
+  @@map("attendance_changes")
 }

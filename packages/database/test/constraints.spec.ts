@@ -128,3 +128,123 @@ describe('published lessons', () => {
     ).resolves.toMatchObject({ status: 'ARCHIVED' });
   });
 });
+
+describe('academic constraints', () => {
+  async function setup() {
+    const tag = randomUUID().slice(0, 8);
+    const branch = await prisma.branch.create({ data: { code: `A-${tag}`, name: 'A' } });
+    const program = await prisma.program.create({
+      data: { code: `P-${tag}`, name: 'P', area: 'x' },
+    });
+    const course = await prisma.course.create({
+      data: { programId: program.id, code: `C-${tag}`, name: 'C', level: 1, ageMin: 6, ageMax: 12 },
+    });
+    const user = (n: string) =>
+      prisma.user.create({
+        data: { name: n, email: `${randomUUID()}@example.test`, passwordHash: 'x' },
+      });
+    const [t1, t2] = [await user('t1'), await user('t2')];
+    const [r1, r2] = await Promise.all(
+      ['r1', 'r2'].map((name) => prisma.room.create({ data: { branchId: branch.id, name } })),
+    );
+    const klass = await prisma.schoolClass.create({
+      data: {
+        branchId: branch.id,
+        courseId: course.id,
+        code: `K-${tag}`,
+        name: 'K',
+        teacherId: t1.id,
+        capacity: 10,
+        startDate: new Date('2027-01-04'),
+      },
+    });
+    return { branch, klass, t1, t2, r1: r1!, r2: r2! };
+  }
+  const at = (h: number, m = 0) => new Date(Date.UTC(2027, 0, 4, h, m));
+  const session = (
+    s: Awaited<ReturnType<typeof setup>>,
+    n: number,
+    o: {
+      room?: string;
+      teacher?: string;
+      from?: Date;
+      to?: Date;
+      status?: 'PLANNED' | 'CANCELLED';
+    },
+  ) =>
+    prisma.classSession.create({
+      data: {
+        classId: s.klass.id,
+        number: n,
+        roomId: o.room ?? s.r1.id,
+        teacherId: o.teacher ?? s.t1.id,
+        startsAt: o.from ?? at(10),
+        endsAt: o.to ?? at(12),
+        status: o.status ?? 'PLANNED',
+      },
+    });
+
+  test('a room cannot host two overlapping live sessions', async () => {
+    const s = await setup();
+    await session(s, 1, {});
+    await expect(session(s, 2, { teacher: s.t2.id, from: at(11), to: at(13) })).rejects.toThrow(
+      /room_no_overlap/,
+    );
+    await expect(
+      session(s, 3, { room: s.r2.id, teacher: s.t2.id, from: at(12), to: at(14) }),
+    ).resolves.toBeDefined();
+  });
+
+  test('a teacher cannot teach two overlapping live sessions', async () => {
+    const s = await setup();
+    await session(s, 1, {});
+    await expect(session(s, 2, { room: s.r2.id, from: at(11), to: at(13) })).rejects.toThrow(
+      /teacher_no_overlap/,
+    );
+  });
+
+  test('a cancelled session frees its room and teacher', async () => {
+    const s = await setup();
+    await session(s, 1, { status: 'CANCELLED' });
+    await expect(session(s, 2, {})).resolves.toBeDefined();
+  });
+
+  test('a session cannot end before it starts', async () => {
+    const s = await setup();
+    await expect(session(s, 1, { from: at(12), to: at(10) })).rejects.toThrow(/time_check/);
+  });
+
+  test('attendance matches the enrolment, and its history cannot be rewritten', async () => {
+    const s = await setup();
+    const other = await setup();
+    const student = await prisma.student.create({
+      data: { name: 'S', birthDate: new Date('2016-01-01'), branchId: s.branch.id },
+    });
+    const enrolment = await prisma.enrollment.create({
+      data: { studentId: student.id, classId: s.klass.id },
+    });
+    const mine = await session(s, 1, {});
+    const theirs = await session(other, 1, {});
+    const mark = (sessionId: string, kind: 'REGULAR' | 'MAKEUP') =>
+      prisma.attendance.create({
+        data: {
+          sessionId,
+          studentId: student.id,
+          enrollmentId: enrolment.id,
+          kind,
+          status: kind === 'MAKEUP' ? 'EXPECTED' : 'PRESENT',
+          recordedBy: s.t1.id,
+        },
+      });
+    await expect(mark(theirs.id, 'REGULAR')).rejects.toThrow(/attendance_class_mismatch/);
+    await expect(mark(mine.id, 'MAKEUP')).rejects.toThrow(/attendance_class_mismatch/);
+    const record = await mark(mine.id, 'REGULAR');
+    await expect(mark(mine.id, 'REGULAR')).rejects.toThrow(/Unique constraint/);
+    const change = await prisma.attendanceChange.create({
+      data: { attendanceId: record.id, changedBy: s.t1.id, toStatus: 'PRESENT' },
+    });
+    await expect(
+      prisma.attendanceChange.update({ where: { id: change.id }, data: { reason: 'x' } }),
+    ).rejects.toThrow(/append-only/);
+  });
+});

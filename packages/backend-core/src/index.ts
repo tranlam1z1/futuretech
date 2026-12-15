@@ -24,3 +24,5 @@ export * from './curriculum/application/tree.js';
 export * from './curriculum/application/versions.js';
 export * from './curriculum/application/resources.js';
 export * from './curriculum/application/storage.js';
+export * from './academic/domain/schedule.js';
+export * from './academic/domain/enrollment.js';
