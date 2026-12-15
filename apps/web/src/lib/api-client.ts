@@ -4,7 +4,8 @@ export class ApiRequestError extends Error {
   constructor(
     message: string,
     readonly status: number,
-    readonly requestId?: string,
+    readonly code?: string,
+    readonly details: unknown[] = [],
   ) {
     super(message);
   }
@@ -14,26 +15,50 @@ interface Schema<T> {
   safeParse(input: unknown): { success: true; data: T } | { success: false };
 }
 
-/** Same-origin GET with the response validated against the shared contract. */
-export async function apiGet<T>(path: string, schema: Schema<T>): Promise<T> {
+const UNREACHABLE = 'Không kết nối được máy chủ';
+
+/** Same-origin request; the browser adds the session cookie and Origin itself. */
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(`/api/v1${path}`, { headers: { accept: 'application/json' } });
+    response = await fetch(`/api/v1${path}`, {
+      method,
+      headers: {
+        accept: 'application/json',
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
   } catch {
-    throw new ApiRequestError('Không kết nối được máy chủ', 0);
+    throw new ApiRequestError(UNREACHABLE, 0);
   }
-  const body: unknown = await response.json().catch(() => undefined);
-  if (!response.ok) {
-    const error = apiErrorSchema.safeParse(body);
-    throw new ApiRequestError(
-      error.success ? error.data.message : 'Không kết nối được máy chủ',
-      response.status,
-      error.success ? error.data.requestId : undefined,
-    );
-  }
-  const parsed = schema.safeParse(body);
+  if (response.ok) return response;
+  const error = apiErrorSchema.safeParse(await response.json().catch(() => undefined));
+  throw error.success
+    ? new ApiRequestError(error.data.message, response.status, error.data.code, error.data.details)
+    : new ApiRequestError(UNREACHABLE, response.status);
+}
+
+/** The response is validated against the shared contract before the UI sees it. */
+async function read<T>(response: Response, schema: Schema<T>): Promise<T> {
+  const parsed = schema.safeParse(await response.json().catch(() => undefined));
   if (!parsed.success) {
     throw new ApiRequestError('Máy chủ trả về dữ liệu không hợp lệ', response.status);
   }
   return parsed.data;
 }
+
+export const apiGet = async <T>(path: string, schema: Schema<T>): Promise<T> =>
+  read(await send('GET', path), schema);
+
+export const apiSend = async <T>(
+  method: 'POST' | 'PUT' | 'PATCH',
+  path: string,
+  body: unknown,
+  schema: Schema<T>,
+): Promise<T> => read(await send(method, path, body), schema);
+
+/** For endpoints that answer 204 or whose body the UI does not use. */
+export const apiAction = async (path: string, body?: unknown): Promise<void> => {
+  await send('POST', path, body);
+};

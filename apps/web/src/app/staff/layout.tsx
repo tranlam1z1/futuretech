@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { AreaShell } from '../../components/area-shell';
+import { StaffGate } from '../../features/auth/staff-gate';
 
 export const metadata: Metadata = {
   title: 'Cổng nhân viên',
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <AreaShell area="Cổng nhân viên">{children}</AreaShell>;
+  return <StaffGate>{children}</StaffGate>;
 }
