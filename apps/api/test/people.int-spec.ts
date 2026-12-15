@@ -172,6 +172,7 @@ describe('guardians', () => {
     const a = await addGuardian(first.id, number);
     const res = await post(`/students/${second.id}/guardians`, asAdmin, {
       name: 'Tên khác',
+      useExisting: true,
       phone: `0${number.slice(3)}`,
       relationship: 'MOTHER',
     }).expect(201);
@@ -206,9 +207,9 @@ describe('guardians', () => {
     const refused = await post(`/guardians/${link.guardianId}/account`, asNorth).expect(409);
     expect(refused.body.code).toBe('ACCOUNT_EXISTS');
 
-    await post(`/guardians/${link.guardianId}/account`, asAdmin).expect(200, {
-      temporaryPassword: null,
-    });
+    await post(`/guardians/${link.guardianId}/account`, asAdmin, {
+      attachExisting: true,
+    }).expect(200, { temporaryPassword: null });
     const me = await get('/auth/me', await signIn(h, staff.email)).expect(200);
     expect(me.body.permissions).toContain('children:read');
   });
@@ -338,5 +339,142 @@ describe('student sign-in code', () => {
       email: `${randomUUID()}@example.test`,
       roles: [{ role: 'STUDENT', branchId: null }],
     }).expect(400);
+  });
+});
+
+describe('one family across branches', () => {
+  /** A parent verified at the north branch, without an account yet. */
+  async function northFamily() {
+    const child = await newStudent(north.id);
+    const link = await addGuardian(child.id);
+    await post(`/guardian-links/${link.linkId}/verify`, asNorth).expect(200);
+    return { child, link };
+  }
+  const attach = (studentId: string, number: string, cookie: string, extra: object = {}) =>
+    post(`/students/${studentId}/guardians`, cookie, {
+      name: 'Tên do cơ sở nam nhập',
+      phone: number,
+      relationship: 'OTHER',
+      ...extra,
+    });
+  const rename = (guardianId: string, cookie: string, body: object) =>
+    call(h, 'patch', `/guardians/${guardianId}`, cookie).send({
+      name: 'Phụ huynh giả lập',
+      version: 1,
+      ...body,
+    });
+
+  it('asks before reusing a record under another name, without revealing it', async () => {
+    const { link } = await northFamily();
+    const theirs = await newStudent(south.id);
+    const refused = await attach(theirs.id, link.phone, asSouth).expect(409);
+    expect(refused.body.code).toBe('GUARDIAN_EXISTS');
+    expect(JSON.stringify(refused.body)).not.toContain('Phụ huynh giả lập');
+
+    const res = await attach(theirs.id, link.phone, asSouth, { useExisting: true }).expect(201);
+    expect(res.body.guardians[0]).toMatchObject({ name: '', email: null, hasAccount: false });
+  });
+
+  it('does not let another branch take the account or edit the record', async () => {
+    const { link } = await northFamily();
+    const theirs = await newStudent(south.id);
+    await attach(theirs.id, link.phone, asSouth, { useExisting: true }).expect(201);
+    const account = () => post(`/guardians/${link.guardianId}/account`, asSouth);
+
+    expect((await account().expect(409)).body.code).toBe('NOT_VERIFIED');
+    const own = await h.prisma.guardianLink.findFirstOrThrow({
+      where: { studentId: theirs.id },
+    });
+    await post(`/guardian-links/${own.id}/verify`, asSouth).expect(200);
+    expect((await account().expect(409)).body.code).toBe('OTHER_BRANCH');
+    const edit = await rename(link.guardianId, asSouth, { phone: phone() }).expect(409);
+    expect(edit.body.code).toBe('OTHER_BRANCH');
+    await post(`/guardians/${link.guardianId}/account`, asAdmin).expect(200);
+  });
+
+  it('asks for a new check when the phone or email changes', async () => {
+    const { child, link } = await northFamily();
+    await rename(link.guardianId, asNorth, { phone: phone() }).expect(204);
+    const res = await get(`/students/${child.id}`, asNorth).expect(200);
+    expect(res.body.guardians[0].verified).toBe(false);
+  });
+
+  it('cuts the old login when the number of an account holder changes', async () => {
+    const child = await newStudent();
+    const parent = await parentOf(child.id);
+    const record = await h.prisma.guardian.findUniqueOrThrow({
+      where: { id: parent.guardianId },
+    });
+    await rename(parent.guardianId, asAdmin, { phone: phone(), version: record.version }).expect(
+      204,
+    );
+    await get('/me/children', parent.cookie).expect(401);
+    await login(parent.phone, 'parent-password-123').expect(401);
+    const after = await h.prisma.guardian.findUniqueOrThrow({ where: { id: parent.guardianId } });
+    expect(after.userId).toBeNull();
+  });
+
+  it('never picks an account by email, and attaches one only after a named confirmation', async () => {
+    const staff = await createUser(h, { grants: [{ role: 'TEACHER', branchId: north.id }] });
+    const child = await newStudent();
+    const byEmail = await post(`/students/${child.id}/guardians`, asAdmin, {
+      name: 'Người khác',
+      phone: phone(),
+      email: staff.email,
+      relationship: 'OTHER',
+    }).expect(201);
+    const link = byEmail.body.guardians[0];
+    await post(`/guardian-links/${link.linkId}/verify`, asAdmin).expect(200);
+    const taken = await post(`/guardians/${link.guardianId}/account`, asAdmin).expect(409);
+    expect(taken.body.code).toBe('EMAIL_TAKEN');
+
+    const other = await newStudent();
+    const byPhone = await addGuardian(other.id, staff.phone);
+    await post(`/guardian-links/${byPhone.linkId}/verify`, asAdmin).expect(200);
+    const session = await signIn(h, staff.email);
+    const ask = await post(`/guardians/${byPhone.guardianId}/account`, asAdmin).expect(409);
+    expect(ask.body).toMatchObject({
+      code: 'ATTACH_CONFIRM',
+      details: [{ accountName: 'Người dùng giả lập' }],
+    });
+    await get('/auth/me', session).expect(200);
+    await post(`/guardians/${byPhone.guardianId}/account`, asAdmin, {
+      attachExisting: true,
+    }).expect(200, { temporaryPassword: null });
+    await get('/auth/me', session).expect(401); // gained a role: sign in again
+
+    // The same account cannot silently become a second guardian.
+    const third = await newStudent();
+    const number = phone();
+    const again = await addGuardian(third.id, number);
+    await h.prisma.user.update({ where: { id: staff.id }, data: { phone: number } });
+    await post(`/guardian-links/${again.linkId}/verify`, asAdmin).expect(200);
+    const clash = await post(`/guardians/${again.guardianId}/account`, asAdmin, {
+      attachExisting: true,
+    }).expect(409);
+    expect(clash.body.code).toBe('ACCOUNT_EXISTS');
+  });
+
+  it('keeps only one code alive when two are requested at once', async () => {
+    const student = await newStudent();
+    await post(`/students/${student.id}/sign-in-code`, asNorth).expect(200);
+    await Promise.all(
+      Array.from({ length: 4 }, () =>
+        post(`/students/${student.id}/sign-in-code`, asNorth).expect(200),
+      ),
+    );
+    const live = await h.prisma.studentCode.count({
+      where: { studentId: student.id, revokedAt: null, usedAt: null },
+    });
+    expect(live).toBe(1);
+  });
+
+  it('cuts codes and sessions when a student moves to another branch', async () => {
+    const student = await newStudent();
+    const issued = await post(`/students/${student.id}/sign-in-code`, asNorth).expect(200);
+    await call(h, 'patch', `/students/${student.id}`, asAdmin)
+      .send({ ...studentBody(south.id), active: true, version: 1 })
+      .expect(200);
+    await call(h, 'post', '/auth/student').send({ code: issued.body.code }).expect(401);
   });
 });

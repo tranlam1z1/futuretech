@@ -19,12 +19,23 @@ import {
 } from '@futuretech/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { apiSend } from '../../lib/api-client';
+import { ApiRequestError, apiSend } from '../../lib/api-client';
 
 const RELATION = { FATHER: 'Bố', MOTHER: 'Mẹ', OTHER: 'Người giám hộ' } as const;
 
 type Guardian = StudentDetail['guardians'][number];
 type Action = 'verify' | 'revoke' | 'account';
+
+const codeOf = (error: unknown) => (error instanceof ApiRequestError ? error.code : undefined);
+
+/** A record shared with another branch is nameless until this branch verifies it. */
+const nameOf = (guardian: Guardian) => guardian.name || `Hồ sơ số ${guardian.phone}`;
+
+/** The account the server wants confirmed by name. */
+const accountName = (error: unknown) =>
+  error instanceof ApiRequestError
+    ? String((error.details[0] as { accountName?: string } | undefined)?.accountName ?? '')
+    : '';
 
 const COPY: Record<Action, { title: string; confirm: string; message: (name: string) => string }> =
   {
@@ -60,14 +71,22 @@ export function GuardiansCard({
   const refresh = () => client.invalidateQueries({ queryKey: ['student', student.id] });
 
   const run = useMutation({
-    mutationFn: async ({ action, guardian }: { action: Action; guardian: Guardian }) => {
+    mutationFn: async ({
+      action,
+      guardian,
+      attachExisting,
+    }: {
+      action: Action;
+      guardian: Guardian;
+      attachExisting?: boolean;
+    }) => {
       if (action !== 'account') {
         const path = `/guardian-links/${guardian.linkId}/${action}`;
         await apiSend('POST', path, {}, studentDetailSchema);
         return;
       }
       const path = `/guardians/${guardian.guardianId}/account`;
-      const result = await apiSend('POST', path, {}, issuedAccountSchema);
+      const result = await apiSend('POST', path, { attachExisting }, issuedAccountSchema);
       setPassword(result.temporaryPassword ?? '');
     },
     onSuccess: () => {
@@ -96,7 +115,7 @@ export function GuardiansCard({
         {student.guardians.map((g) => (
           <li key={g.linkId} className="flex flex-wrap items-center justify-between gap-2 py-3">
             <div className="text-sm">
-              <p className="font-medium">{g.name}</p>
+              <p className="font-medium">{nameOf(g)}</p>
               <p className="text-muted-foreground">
                 {RELATION[g.relationship]} · {g.phone}
               </p>
@@ -107,25 +126,37 @@ export function GuardiansCard({
             </div>
             {canManage && (
               <div className="flex flex-wrap gap-1">
-                {!g.verified && button('Xác minh', `Xác minh ${g.name}`, 'verify', g)}
+                {!g.verified && button('Xác minh', `Xác minh ${nameOf(g)}`, 'verify', g)}
                 {g.verified &&
                   !g.hasAccount &&
-                  button('Cấp tài khoản', `Cấp tài khoản cho ${g.name}`, 'account', g)}
-                {button('Gỡ', `Gỡ ${g.name}`, 'revoke', g)}
+                  button('Cấp tài khoản', `Cấp tài khoản cho ${nameOf(g)}`, 'account', g)}
+                {button('Gỡ', `Gỡ ${nameOf(g)}`, 'revoke', g)}
               </div>
             )}
           </li>
         ))}
       </ul>
 
-      {pending && (
+      {pending && codeOf(run.error) !== 'ATTACH_CONFIRM' && (
         <ConfirmDialog
+          key="confirm"
           title={COPY[pending.action].title}
-          message={COPY[pending.action].message(pending.guardian.name)}
+          message={COPY[pending.action].message(nameOf(pending.guardian))}
           confirmLabel={COPY[pending.action].confirm}
           busy={run.isPending}
           error={run.error?.message}
           onConfirm={() => run.mutate(pending)}
+          onClose={() => setPending(undefined)}
+        />
+      )}
+      {pending && codeOf(run.error) === 'ATTACH_CONFIRM' && (
+        <ConfirmDialog
+          key="attach"
+          title="Số này đã có tài khoản"
+          message={`Tài khoản "${accountName(run.error)}" đang dùng số này. Chỉ tiếp tục nếu đó đúng là phụ huynh: tài khoản sẽ xem được hồ sơ học viên.`}
+          confirmLabel={`Thêm quyền cho ${accountName(run.error)}`}
+          busy={run.isPending}
+          onConfirm={() => run.mutate({ ...pending, attachExisting: true })}
           onClose={() => setPending(undefined)}
         />
       )}
@@ -175,13 +206,8 @@ function AddGuardianDialog({
   onSaved: () => void;
 }) {
   const add = useMutation({
-    mutationFn: (form: FormData) =>
-      apiSend(
-        'POST',
-        `/students/${studentId}/guardians`,
-        Object.fromEntries(form),
-        studentDetailSchema,
-      ),
+    mutationFn: (body: Record<string, unknown>) =>
+      apiSend('POST', `/students/${studentId}/guardians`, body, studentDetailSchema),
     onSuccess: onSaved,
   });
   return (
@@ -190,10 +216,18 @@ function AddGuardianDialog({
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          add.mutate(new FormData(event.currentTarget));
+          add.mutate(Object.fromEntries(new FormData(event.currentTarget)));
         }}
       >
         <FormError message={add.error?.message} />
+        {codeOf(add.error) === 'GUARDIAN_EXISTS' && (
+          <Button
+            variant="outline"
+            onClick={() => add.mutate({ ...add.variables, useExisting: true })}
+          >
+            Đúng người này, dùng hồ sơ đã có
+          </Button>
+        )}
         <Field label="Số điện thoại" hint="Số đã có sẽ dùng lại hồ sơ phụ huynh đó">
           <Input name="phone" inputMode="tel" required maxLength={20} />
         </Field>

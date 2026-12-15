@@ -139,24 +139,42 @@ export async function getStudent(
   id: string,
 ): Promise<StudentDetailRecord> {
   const row = await findStudent(ctx.prisma, actor, id, 'students:read');
+  const scope = requireScope(actor, 'students:read');
+  const reaches = (branchId: string) => scope === 'all' || scope.includes(branchId);
   const links = await ctx.prisma.guardianLink.findMany({
     where: { studentId: id, revokedAt: null },
-    include: { guardian: true },
+    include: {
+      guardian: {
+        include: {
+          links: {
+            where: { revokedAt: null },
+            include: { student: { select: { branchId: true } } },
+          },
+        },
+      },
+    },
     orderBy: { createdAt: 'asc' },
   });
   return {
     ...view(row),
-    guardians: links.map(({ guardian, ...link }) => ({
-      linkId: link.id,
-      guardianId: guardian.id,
-      name: guardian.name,
-      phone: guardian.phone,
-      email: guardian.email,
-      relationship: link.relationship,
-      verified: link.verifiedAt !== null,
-      hasAccount: guardian.userId !== null,
-      version: guardian.version,
-    })),
+    guardians: links.map(({ guardian, ...link }) => {
+      // A record shared with another branch stays hidden until this branch has checked it:
+      // otherwise typing a phone number would reveal who it belongs to.
+      const hidden =
+        guardian.links.some((l) => !reaches(l.student.branchId)) &&
+        !guardian.links.some((l) => l.verifiedAt && reaches(l.student.branchId));
+      return {
+        linkId: link.id,
+        guardianId: guardian.id,
+        name: hidden ? '' : guardian.name,
+        phone: guardian.phone,
+        email: hidden ? null : guardian.email,
+        relationship: link.relationship,
+        verified: link.verifiedAt !== null,
+        hasAccount: !hidden && guardian.userId !== null,
+        version: guardian.version,
+      };
+    }),
   };
 }
 
@@ -180,6 +198,10 @@ export async function createStudent(
   });
 }
 
+/** Serialises changes to one student's codes and sessions. */
+export const lockStudent = (db: Db, id: string) =>
+  db.$queryRaw`SELECT id FROM students WHERE id = ${id}::uuid FOR UPDATE`;
+
 /** Ends every way an archived or revoked student could still be signed in. */
 export async function cutStudentAccess(db: Db, studentId: string): Promise<void> {
   await db.studentCode.updateMany({
@@ -198,6 +220,7 @@ export async function updateStudent(
   meta: RequestMeta,
 ) {
   return ctx.prisma.$transaction(async (tx) => {
+    await lockStudent(tx, id);
     const before = await findStudent(tx, actor, id, 'students:manage');
     if (input.branchId !== before.branchId) await checkBranch(tx, actor, input.branchId);
     const { count } = await tx.student.updateMany({
@@ -205,7 +228,8 @@ export async function updateStudent(
       data: { ...data(input), active: input.active, version: { increment: 1 } },
     });
     if (count === 0) throw stale();
-    if (!input.active) await cutStudentAccess(tx, id);
+    // A code or session handed out by the old branch must not follow the student.
+    if (!input.active || input.branchId !== before.branchId) await cutStudentAccess(tx, id);
     await recordAudit(tx, meta, {
       actorId: actor.userId,
       action: input.active ? 'student.updated' : 'student.archived',

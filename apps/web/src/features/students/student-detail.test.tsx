@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { renderWithQuery, stubApi } from '../../test/render';
+import { failure, renderWithQuery, stubApi } from '../../test/render';
 import { StudentDetailView } from './student-detail';
 
 const guardian = {
@@ -81,4 +81,44 @@ test('offers no changes to someone who may only read', async () => {
   renderWithQuery(<StudentDetailView id="s1" canManage={false} />);
   await screen.findByText('Mẹ An');
   expect(screen.queryByRole('button', { name: /Xác minh|Sửa|Thêm|Tạo mã|Gỡ/ })).toBeNull();
+});
+
+test('asks before reusing a guardian record with another name', async () => {
+  const sent: unknown[] = [];
+  stubApi({
+    ...routes([]),
+    'POST /students/s1/guardians': (body) => {
+      sent.push(body);
+      return (body as { useExisting?: boolean }).useExisting
+        ? [201, student()]
+        : [409, failure('GUARDIAN_EXISTS', 'Số điện thoại này đã có hồ sơ phụ huynh.')];
+    },
+  });
+  renderWithQuery(<StudentDetailView id="s1" canManage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Thêm phụ huynh' }));
+  fireEvent.change(screen.getByLabelText('Số điện thoại'), { target: { value: '0912345678' } });
+  fireEvent.change(screen.getByLabelText('Tên phụ huynh'), { target: { value: 'Mẹ An' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Thêm' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Đúng người này, dùng hồ sơ đã có' }));
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toMatchObject({ useExisting: true, phone: '0912345678' });
+});
+
+test('names the existing account before giving it parent access', async () => {
+  const sent: unknown[] = [];
+  stubApi({
+    ...routes([{ ...guardian, verified: true }]),
+    'POST /guardians/g1/account': (body) => {
+      sent.push(body);
+      return (body as { attachExisting?: boolean }).attachExisting
+        ? [200, { temporaryPassword: null }]
+        : [409, failure('ATTACH_CONFIRM', 'Đã có tài khoản.', [{ accountName: 'Thầy Bình' }])];
+    },
+  });
+  renderWithQuery(<StudentDetailView id="s1" canManage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Cấp tài khoản cho Mẹ An' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Cấp tài khoản' }));
+  expect((await screen.findByRole('dialog')).textContent).toBeDefined();
+  fireEvent.click(await screen.findByRole('button', { name: 'Thêm quyền cho Thầy Bình' }));
+  await expect.poll(() => sent.length).toBe(2);
 });

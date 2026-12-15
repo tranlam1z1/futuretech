@@ -8,7 +8,7 @@ import {
 } from '../../identity/application/sessions.js';
 import { DomainError } from '../../identity/domain/errors.js';
 import { generateSignInCode, normalizeSignInCode } from '../domain/sign-in-code.js';
-import { cutStudentAccess, findStudent } from './students.js';
+import { cutStudentAccess, findStudent, lockStudent } from './students.js';
 
 export const CODE_LIFETIME_MS = 10 * 60_000;
 export const STUDENT_SESSION_MS = 2 * 60 * 60_000;
@@ -22,6 +22,7 @@ export async function issueSignInCode(
   const code = generateSignInCode();
   const expiresAt = new Date(Date.now() + CODE_LIFETIME_MS);
   await ctx.prisma.$transaction(async (tx) => {
+    await lockStudent(tx, studentId);
     const student = await findStudent(tx, actor, studentId, 'students:manage');
     if (!student.active) {
       throw new DomainError('conflict', 'STUDENT_ARCHIVED', 'Hồ sơ học viên đã ngừng');
@@ -65,6 +66,7 @@ export async function revokeStudentAccess(
   meta: RequestMeta,
 ): Promise<void> {
   await ctx.prisma.$transaction(async (tx) => {
+    await lockStudent(tx, studentId);
     const student = await findStudent(tx, actor, studentId, 'students:manage');
     await cutStudentAccess(tx, studentId);
     await recordAudit(tx, meta, {

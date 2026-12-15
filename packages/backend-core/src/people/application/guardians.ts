@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { Db, IdentityContext, RequestMeta } from '../../identity/application/context.js';
-import type { Actor } from '../../identity/application/sessions.js';
+import { type Actor, revokeSessions } from '../../identity/application/sessions.js';
 import { permissionsOf } from '../../identity/domain/access.js';
 import { DomainError } from '../../identity/domain/errors.js';
 import { normalizeIdentifier } from '../../identity/domain/identifier.js';
@@ -35,13 +35,22 @@ export async function addGuardian(
   ctx: IdentityContext,
   actor: Actor,
   studentId: string,
-  input: Contact & { relationship: Relationship },
+  input: Contact & { relationship: Relationship; useExisting?: boolean },
   meta: RequestMeta,
 ) {
   const contact = canonical(input);
   await ctx.prisma.$transaction(async (tx) => {
     const student = await findStudent(tx, actor, studentId, 'students:manage');
-    // An existing record keeps its own name and email: one family, one profile.
+    // One family, one record. A different name may be a typo or a recycled number: ask.
+    const known = await tx.guardian.findUnique({ where: { phone: contact.phone } });
+    const sameName = known?.name.trim().toLowerCase() === input.name.trim().toLowerCase();
+    if (known && !sameName && !input.useExisting) {
+      throw new DomainError(
+        'conflict',
+        'GUARDIAN_EXISTS',
+        'Số điện thoại này đã có hồ sơ phụ huynh. Chỉ dùng lại nếu đúng là cùng một người.',
+      );
+    }
     const guardian = await tx.guardian.upsert({
       where: { phone: contact.phone },
       create: { name: input.name, ...contact },
@@ -117,15 +126,38 @@ export async function changeLink(
 
 /** A guardian is reachable through any of their children in the actor's branches. */
 async function findGuardian(db: Db, actor: Actor, id: string) {
+  const mine = { revokedAt: null, student: studentScope(actor, 'students:manage') };
   const guardian = await db.guardian.findFirst({
-    where: {
-      id,
-      links: { some: { revokedAt: null, student: studentScope(actor, 'students:manage') } },
-    },
+    where: { id, links: { some: mine } },
     include: { links: { where: { revokedAt: null } } },
   });
   if (!guardian) throw notFound();
-  return guardian;
+  const own = await db.guardianLink.findMany({ where: { guardianId: id, ...mine } });
+  return {
+    ...guardian,
+    /** The actor has checked this person against one of their own students. */
+    verifiedHere: own.some((link) => link.verifiedAt !== null),
+    /** The record also serves a child the actor does not manage. */
+    sharedElsewhere: guardian.links.length > own.length,
+  };
+}
+
+const otherBranch = () =>
+  new DomainError(
+    'conflict',
+    'OTHER_BRANCH',
+    'Phụ huynh này còn có con ở cơ sở khác. Nhờ quản trị viên thực hiện.',
+  );
+
+/** A changed number or email is a different way to reach the account: cut the old one. */
+async function detachAccount(db: Db, userId: string): Promise<void> {
+  await revokeSessions(db, userId);
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
+  if (user.kind === 'PARENT') {
+    await db.user.update({ where: { id: userId }, data: { disabledAt: new Date() } });
+  } else {
+    await db.roleGrant.deleteMany({ where: { userId, role: 'PARENT' } });
+  }
 }
 
 export async function updateGuardian(
@@ -138,17 +170,32 @@ export async function updateGuardian(
   const contact = canonical(input);
   try {
     await ctx.prisma.$transaction(async (tx) => {
-      await findGuardian(tx, actor, id);
+      const before = await findGuardian(tx, actor, id);
+      if (before.sharedElsewhere) throw otherBranch();
+      const contactChanged = contact.phone !== before.phone || contact.email !== before.email;
       const { count } = await tx.guardian.updateMany({
         where: { id, version: input.version },
-        data: { name: input.name, ...contact, version: { increment: 1 } },
+        data: {
+          name: input.name,
+          ...contact,
+          version: { increment: 1 },
+          ...(contactChanged ? { userId: null } : {}),
+        },
       });
       if (count === 0) throw stale();
+      if (contactChanged) {
+        await tx.guardianLink.updateMany({
+          where: { guardianId: id },
+          data: { verifiedAt: null, verifiedBy: null },
+        });
+        if (before.userId) await detachAccount(tx, before.userId);
+      }
       await recordAudit(tx, meta, {
         actorId: actor.userId,
         action: 'guardian.updated',
         objectType: 'guardian',
         objectId: id,
+        data: { contactChanged },
       });
     });
   } catch (error) {
@@ -157,43 +204,55 @@ export async function updateGuardian(
   }
 }
 
+const accountExists = (message = 'Số điện thoại đã có tài khoản. Nhờ quản trị viên liên kết.') =>
+  new DomainError('conflict', 'ACCOUNT_EXISTS', message);
+
 /** Gives a verified guardian a way to sign in, with the parent role and nothing else. */
 export async function issueParentAccount(
   ctx: IdentityContext,
   actor: Actor,
   guardianId: string,
+  input: { attachExisting?: boolean },
   meta: RequestMeta,
 ): Promise<{ temporaryPassword: string | null }> {
   const password = randomBytes(12).toString('base64url');
   const passwordHash = await hashPassword(password);
-  return ctx.prisma.$transaction(async (tx) => {
+  const issue = ctx.prisma.$transaction(async (tx) => {
     const guardian = await findGuardian(tx, actor, guardianId);
-    if (guardian.userId) {
-      throw new DomainError('conflict', 'ACCOUNT_EXISTS', 'Phụ huynh này đã có tài khoản');
-    }
-    if (!guardian.links.some((link) => link.verifiedAt)) {
+    if (guardian.userId) throw accountExists('Phụ huynh này đã có tài khoản');
+    if (!guardian.verifiedHere) {
       throw new DomainError('conflict', 'NOT_VERIFIED', 'Cần xác minh liên kết trước');
     }
-    const existing = await tx.user.findFirst({
-      where: {
-        OR: [{ phone: guardian.phone }, ...(guardian.email ? [{ email: guardian.email }] : [])],
-      },
-      include: { grants: true },
+    // The password goes to whoever asks for it, and opens every verified child.
+    if (guardian.sharedElsewhere) throw otherBranch();
+
+    // Matched by phone only: that is what staff checked, and what signs in.
+    const existing = await tx.user.findUnique({
+      where: { phone: guardian.phone },
+      include: { grants: true, guardian: true },
     });
-    let userId = existing?.id;
+    let userId: string;
     if (existing) {
       // Only an account administrator may widen what an existing account can see.
-      if (!permissionsOf(actor.grants).includes('users:manage')) {
+      if (!permissionsOf(actor.grants).includes('users:manage')) throw accountExists();
+      if (existing.guardian) throw accountExists('Tài khoản này đã gắn với hồ sơ phụ huynh khác');
+      if (!input.attachExisting) {
         throw new DomainError(
           'conflict',
-          'ACCOUNT_EXISTS',
-          'Số điện thoại hoặc email đã có tài khoản. Nhờ quản trị viên liên kết.',
+          'ATTACH_CONFIRM',
+          'Số điện thoại này đã có tài khoản. Xác nhận thêm quyền phụ huynh cho tài khoản đó.',
+          [{ accountName: existing.name }],
         );
       }
       if (!existing.grants.some((g) => g.role === 'PARENT')) {
         await tx.roleGrant.create({ data: { userId: existing.id, role: 'PARENT' } });
       }
+      await revokeSessions(tx, existing.id);
+      userId = existing.id;
     } else {
+      if (guardian.email && (await tx.user.count({ where: { email: guardian.email } }))) {
+        throw new DomainError('conflict', 'EMAIL_TAKEN', 'Email đã thuộc một tài khoản khác');
+      }
       const created = await tx.user.create({
         data: {
           name: guardian.name,
@@ -212,8 +271,13 @@ export async function issueParentAccount(
       action: 'guardian.account_issued',
       objectType: 'guardian',
       objectId: guardianId,
-      data: { existingAccount: Boolean(existing) },
+      data: { userId, existingAccount: Boolean(existing) },
     });
     return { temporaryPassword: existing ? null : password };
+  });
+  return issue.catch((error: unknown) => {
+    // Two requests at once: the unique constraints let one through.
+    if ((error as { code?: string }).code !== 'P2002') throw error;
+    throw accountExists('Phụ huynh này đã có tài khoản');
   });
 }

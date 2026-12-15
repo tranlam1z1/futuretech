@@ -227,7 +227,12 @@ const guardianContact = {
   phone: z.string().trim().min(1, 'Nhập số điện thoại').max(20),
   email: contact,
 };
-export const addGuardianSchema = z.object({ ...guardianContact, relationship: relationshipSchema });
+export const addGuardianSchema = z.object({
+  ...guardianContact,
+  relationship: relationshipSchema,
+  /** Confirms that a record already using this phone number is the same person. */
+  useExisting: z.boolean().optional(),
+});
 export type AddGuardianInput = z.infer<typeof addGuardianSchema>;
 export const updateGuardianSchema = z.object({ ...guardianContact, version });
 export type UpdateGuardianInput = z.infer<typeof updateGuardianSchema>;
@@ -264,6 +269,12 @@ export const studentDetailSchema = studentSchema.extend({
   ),
 });
 export type StudentDetail = z.infer<typeof studentDetailSchema>;
+
+export const issueAccountSchema = z.object({
+  /** Confirms adding the parent role to the account that already uses this phone number. */
+  attachExisting: z.boolean().optional(),
+});
+export type IssueAccountInput = z.infer<typeof issueAccountSchema>;
 
 /** `null`: the parent role was added to an account that already has a password. */
 export const issuedAccountSchema = z.object({ temporaryPassword: z.string().nullable() });

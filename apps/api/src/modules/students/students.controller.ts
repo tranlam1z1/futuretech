@@ -14,6 +14,8 @@ import {
 } from '@futuretech/backend-core';
 import {
   type AddGuardianInput,
+  type IssueAccountInput,
+  issueAccountSchema,
   addGuardianSchema,
   type PageQuery,
   pageQuerySchema,
@@ -136,8 +138,14 @@ export class StudentsController {
   @Post('guardians/:id/account')
   @Require('students:manage')
   @HttpCode(200)
-  account(@CurrentActor() actor: Actor, @Id() id: string, @Meta() meta: RequestMeta) {
-    return issueParentAccount(this.ctx, actor, id, meta);
+  @ApiZodBody(issueAccountSchema)
+  account(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Body(new ZodPipe(issueAccountSchema)) body: IssueAccountInput,
+    @Meta() meta: RequestMeta,
+  ) {
+    return issueParentAccount(this.ctx, actor, id, body, meta);
   }
 
   @Post('students/:id/sign-in-code')

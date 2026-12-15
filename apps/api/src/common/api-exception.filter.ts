@@ -61,7 +61,10 @@ export class ApiExceptionFilter implements ExceptionFilter {
     if (exception instanceof DomainError) [code, message] = [exception.code, exception.message];
 
     const thrown = exception instanceof HttpException ? exception.getResponse() : undefined;
-    const details = (thrown as { details?: unknown } | undefined)?.details;
+    const details =
+      exception instanceof DomainError
+        ? exception.details
+        : (thrown as { details?: unknown } | undefined)?.details;
 
     if (status >= 500)
       this.logger.error({ err: loggableError(exception), requestId: req.id }, code);

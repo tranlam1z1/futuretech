@@ -7,6 +7,8 @@ export class DomainError extends Error {
     readonly kind: ErrorKind,
     readonly code: string,
     message: string,
+    /** Extra facts the caller is allowed to see. */
+    readonly details: unknown[] = [],
   ) {
     super(message);
   }
