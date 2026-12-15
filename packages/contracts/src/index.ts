@@ -301,3 +301,189 @@ export const studentSignInSchema = z.object({
   code: z.string().trim().min(1, 'Nhập mã').max(20),
 });
 export type StudentSignInInput = z.infer<typeof studentSignInSchema>;
+
+// --- Curriculum -----------------------------------------------------------------
+
+const title = z.string().trim().min(1, 'Nhập tiêu đề').max(150, 'Tối đa 150 ký tự');
+const catalogCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9-]{2,20}$/, 'Mã gồm 2–20 chữ, số hoặc dấu gạch ngang');
+const position = z.number().int().min(1).max(999);
+const tags = z.array(z.string().trim().toLowerCase().min(1).max(30)).max(10);
+
+export const programInputSchema = z.object({ code: catalogCode, name: title, area: title });
+export const updateProgramSchema = z.object({
+  name: title,
+  area: title,
+  active: z.boolean(),
+  version,
+});
+
+const courseFields = {
+  name: title,
+  level: z.number().int().min(1).max(20),
+  ageMin: z.number().int().min(3).max(25),
+  ageMax: z.number().int().min(3).max(25),
+  prerequisiteId: z.uuid().nullish(),
+};
+const ages = (v: { ageMin: number; ageMax: number }) => v.ageMin <= v.ageMax;
+const agesMessage = { path: ['ageMax'], message: 'Tuổi đến phải không nhỏ hơn tuổi từ' };
+export const courseInputSchema = z
+  .object({ programId: z.uuid(), code: catalogCode, ...courseFields })
+  .refine(ages, agesMessage);
+export const updateCourseSchema = z
+  .object({ ...courseFields, active: z.boolean(), version })
+  .refine(ages, agesMessage);
+export const courseTeachersSchema = z.object({ userIds: z.array(z.uuid()).max(100) });
+
+export const chapterInputSchema = z.object({ title });
+export const updateChapterSchema = z.object({ title, position });
+export const lessonInputSchema = z.object({ title, tags: tags.default([]) });
+export const updateLessonSchema = z.object({ title, position, tags });
+
+export const lessonQuerySchema = pageQuerySchema.extend({ tag: z.string().max(30).optional() });
+
+export const itemKindSchema = z.enum(['FILE', 'LINK', 'YOUTUBE']);
+export const lessonItemSchema = z.object({
+  kind: itemKindSchema,
+  title,
+  url: z.string().max(2000).nullish(),
+  resourceId: z.uuid().nullish(),
+});
+export const saveVersionSchema = z.object({
+  title,
+  content: z.string().max(200_000, 'Nội dung quá dài'),
+  items: z.array(lessonItemSchema).max(50),
+  revision: version,
+});
+export const rejectVersionSchema = z.object({ note: z.string().trim().min(1).max(500) });
+
+export const resourceInputSchema = z.object({
+  fileName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .refine((v) => !/[\\/\p{Cc}]/u.test(v), 'Tên tệp không hợp lệ'),
+  mimeType: z.string().max(100),
+  size: z.number().int().positive(),
+});
+
+export const lessonStatusSchema = z.enum(['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'ARCHIVED']);
+export type LessonStatusName = z.infer<typeof lessonStatusSchema>;
+
+export const courseSchema = z.object({
+  id: z.string(),
+  programId: z.string(),
+  code: z.string(),
+  name: z.string(),
+  level: z.number(),
+  ageMin: z.number(),
+  ageMax: z.number(),
+  prerequisiteId: z.string().nullable(),
+  active: z.boolean(),
+  version: z.number(),
+});
+export type CourseView = z.infer<typeof courseSchema>;
+export const programSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  area: z.string(),
+  active: z.boolean(),
+  version: z.number(),
+});
+export const programTreeSchema = z.object({
+  items: z.array(programSchema.extend({ courses: z.array(courseSchema) })),
+});
+export type ProgramTree = z.infer<typeof programTreeSchema>;
+
+const person = z.object({ id: z.string(), name: z.string() });
+export const teachersSchema = z.object({ items: z.array(person) });
+export const courseDetailSchema = courseSchema.extend({
+  programName: z.string(),
+  teachers: z.array(person),
+  chapters: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      position: z.number(),
+      lessons: z.array(
+        z.object({
+          id: z.string(),
+          title: z.string(),
+          position: z.number(),
+          tags: z.array(z.string()),
+          published: z.boolean(),
+          openStatus: lessonStatusSchema.nullable(),
+        }),
+      ),
+    }),
+  ),
+});
+export type CourseDetail = z.infer<typeof courseDetailSchema>;
+
+export const lessonSummaryPageSchema = page(
+  z.object({
+    id: z.string(),
+    title: z.string(),
+    tags: z.array(z.string()),
+    courseId: z.string(),
+    courseName: z.string(),
+  }),
+);
+export const lessonDetailSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  tags: z.array(z.string()),
+  courseId: z.string(),
+  courseName: z.string(),
+  versions: z.array(
+    z.object({
+      id: z.string(),
+      number: z.number(),
+      status: lessonStatusSchema,
+      authorName: z.string(),
+      reviewNote: z.string().nullable(),
+    }),
+  ),
+});
+export type LessonDetail = z.infer<typeof lessonDetailSchema>;
+
+export const versionSchema = z.object({
+  id: z.string(),
+  lessonId: z.string(),
+  number: z.number(),
+  status: lessonStatusSchema,
+  title: z.string(),
+  content: z.string(),
+  revision: z.number(),
+  reviewNote: z.string().nullable(),
+  items: z.array(
+    z.object({
+      kind: itemKindSchema,
+      title: z.string(),
+      url: z.string().nullable(),
+      youtubeId: z.string().nullable(),
+      resourceId: z.string().nullable(),
+      fileName: z.string().nullable(),
+      mimeType: z.string().nullable(),
+    }),
+  ),
+  canEdit: z.boolean(),
+  canReview: z.boolean(),
+  canArchive: z.boolean(),
+});
+export type VersionView = z.infer<typeof versionSchema>;
+
+export const uploadTicketSchema = z.object({ id: z.string(), uploadUrl: z.string() });
+export const downloadSchema = z.object({ url: z.string() });
+export const resourceSchema = z.object({
+  id: z.string(),
+  fileName: z.string(),
+  mimeType: z.string(),
+  size: z.number(),
+  status: z.enum(['PENDING', 'READY']),
+});

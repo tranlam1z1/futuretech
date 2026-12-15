@@ -9,6 +9,7 @@ import { SessionGuard } from './common/session.guard.js';
 import { Dependencies } from './infra/dependencies.js';
 import { AuditController } from './modules/audit/audit.controller.js';
 import { BranchesController } from './modules/branches/branches.controller.js';
+import { CurriculumController } from './modules/curriculum/curriculum.controller.js';
 import { PortalController } from './modules/portal/portal.controller.js';
 import { StudentsController } from './modules/students/students.controller.js';
 import { UsersController } from './modules/users/users.controller.js';
@@ -48,6 +49,7 @@ export class AppModule {
         AuditController,
         StudentsController,
         PortalController,
+        CurriculumController,
       ],
       providers: [
         { provide: ENV, useValue: env },

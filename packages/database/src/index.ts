@@ -11,3 +11,4 @@ export function createPrismaClient(connectionString: string): PrismaClient {
   });
 }
 export * from './test-database.js';
+export type * from './generated/enums.js';
