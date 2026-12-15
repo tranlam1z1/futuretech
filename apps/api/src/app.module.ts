@@ -1,9 +1,14 @@
 import { type ApiEnv, logRedactPaths } from '@futuretech/backend-core';
 import { type DynamicModule, Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
+import { APP_GUARD } from '@nestjs/core';
+import { OriginGuard } from './common/origin.guard.js';
+import { RateLimiter, RateLimitGuard } from './common/rate-limit.js';
 import { requestId } from './common/request-id.js';
+import { SessionGuard } from './common/session.guard.js';
+import { Dependencies } from './infra/dependencies.js';
+import { AuthController } from './modules/auth/auth.controller.js';
 import { ENV } from './env.token.js';
-import { Dependencies } from './modules/health/dependencies.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { HealthService, PROBES } from './modules/health/health.service.js';
 
@@ -30,10 +35,15 @@ export class AppModule {
           },
         }),
       ],
-      controllers: [HealthController],
+      controllers: [HealthController, AuthController],
       providers: [
         { provide: ENV, useValue: env },
         Dependencies,
+        RateLimiter,
+        // Order matters: cheap checks run before any database lookup.
+        { provide: APP_GUARD, useClass: RateLimitGuard },
+        { provide: APP_GUARD, useClass: OriginGuard },
+        { provide: APP_GUARD, useClass: SessionGuard },
         {
           provide: PROBES,
           inject: [Dependencies],

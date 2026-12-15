@@ -1,0 +1,6 @@
+# Verified false positives, pinned to commit, file, rule and line. Never add a real secret here:
+# a leaked credential must be revoked, not ignored.
+# Public sample key for local development; the API refuses it when NODE_ENV=production.
+a2a6c440b9b8a0b8aea5a0a3c6c100c58f3ed94a:.env.example:generic-api-key:25
+# Published test seed from RFC 6238 appendix B.
+a2a6c440b9b8a0b8aea5a0a3c6c100c58f3ed94a:packages/backend-core/src/identity/domain/totp.spec.ts:generic-api-key:5

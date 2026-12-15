@@ -6,3 +6,7 @@ export * from './identity/domain/identifier.js';
 export * from './identity/domain/password.js';
 export * from './identity/domain/secret-box.js';
 export * from './identity/domain/totp.js';
+export * from './identity/application/audit.js';
+export * from './identity/application/auth.js';
+export * from './identity/application/context.js';
+export * from './identity/application/sessions.js';

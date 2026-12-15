@@ -1,3 +1,4 @@
+import { DomainError, type ErrorKind } from '@futuretech/backend-core';
 import type { ApiError } from '@futuretech/contracts';
 import {
   type ArgumentsHost,
@@ -20,7 +21,17 @@ const BY_STATUS: Record<number, [code: string, message: string]> = {
 };
 const INTERNAL: [string, string] = ['INTERNAL_ERROR', 'Đã xảy ra lỗi hệ thống'];
 
+const STATUS_BY_KIND: Record<ErrorKind, number> = {
+  validation: 400,
+  unauthenticated: 401,
+  forbidden: 403,
+  not_found: 404,
+  conflict: 409,
+  rate_limited: 429,
+};
+
 function statusOf(exception: unknown): number {
+  if (exception instanceof DomainError) return STATUS_BY_KIND[exception.kind];
   if (exception instanceof HttpException) return exception.getStatus();
   // body-parser and friends raise plain errors carrying a 4xx status.
   const status = (exception as { status?: unknown } | null)?.status;
@@ -37,8 +48,11 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const req = http.getRequest<Request & { id?: string }>();
     const res = http.getResponse<Response>();
     const status = statusOf(exception);
-    const [code, message] =
+    let [code, message] =
       BY_STATUS[status] ?? (status < 500 ? ['REQUEST_FAILED', 'Yêu cầu không hợp lệ'] : INTERNAL);
+
+    // Domain refusals carry their own code and a message written for the user.
+    if (exception instanceof DomainError) [code, message] = [exception.code, exception.message];
 
     const thrown = exception instanceof HttpException ? exception.getResponse() : undefined;
     const details = (thrown as { details?: unknown } | undefined)?.details;
