@@ -16,6 +16,7 @@ import {
   visibleSessions,
 } from './access.js';
 import { sessionItem } from './classes.js';
+import { pinLesson } from './pin.js';
 import { asScheduleConflict, findConflict, scheduleConflict } from './scheduling.js';
 
 const include = { class: true, room: true, teacher: true } as const;
@@ -219,6 +220,8 @@ export async function moveSession(
         ...(step === 'cancel' ? { cancelReason: reason } : {}),
       },
     });
+    // The version taught is fixed the moment the session starts (or ends without having started).
+    if (step === 'start' || step === 'complete') await pinLesson(tx, id);
     await recordAudit(tx, meta, {
       actorId: actor.userId,
       action: `session.${step === 'cancel' ? 'cancelled' : TO[step].toLowerCase()}`,

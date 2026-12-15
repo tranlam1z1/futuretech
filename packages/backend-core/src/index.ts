@@ -34,3 +34,7 @@ export * from './academic/application/attendance.js';
 export * from './academic/application/portal.js';
 export * from './teaching/domain/windows.js';
 export * from './teaching/domain/hosts.js';
+export * from './teaching/application/hosts.js';
+export * from './teaching/application/lessons.js';
+export * from './teaching/application/dashboard.js';
+export * from './academic/application/pin.js';

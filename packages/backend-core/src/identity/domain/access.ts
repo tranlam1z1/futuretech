@@ -26,6 +26,7 @@ export type Permission =
   | 'curriculum:read'
   | 'curriculum:author'
   | 'curriculum:manage'
+  | 'integrations:manage'
   | 'classes:read'
   | 'classes:manage'
   /** Teachers and assistants: the classes they are assigned to, not the whole branch. */
@@ -62,6 +63,7 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     ...CURRICULUM,
     ...CLASSES,
     'attendance:record',
+    'integrations:manage',
   ],
   DIRECTOR: [
     'users:read',

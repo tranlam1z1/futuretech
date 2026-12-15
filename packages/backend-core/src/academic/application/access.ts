@@ -62,6 +62,28 @@ export function visibleClasses(actor: Actor): Prisma.SchoolClassWhereInput {
   };
 }
 
+/** The sessions the account teaches or assists now, whatever else it may read. */
+export function ownSessions(actor: Actor): Prisma.ClassSessionWhereInput {
+  const own = teachingBranches(actor);
+  if (own.length === 0) return { id: { in: [] } };
+  return {
+    class: { branchId: { in: own } },
+    OR: [
+      { teacherId: actor.userId },
+      { class: { assistants: { some: { userId: actor.userId } } } },
+    ],
+  };
+}
+
+export function ownClasses(actor: Actor): Prisma.SchoolClassWhereInput {
+  const own = teachingBranches(actor);
+  if (own.length === 0) return { id: { in: [] } };
+  return {
+    branchId: { in: own },
+    OR: [{ teacherId: actor.userId }, { assistants: { some: { userId: actor.userId } } }],
+  };
+}
+
 /** Sessions the actor may see: staff by branch; teachers only the sessions they take. */
 export function visibleSessions(actor: Actor): Prisma.ClassSessionWhereInput {
   const scope = branches(actor, 'classes:read');

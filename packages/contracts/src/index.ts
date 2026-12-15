@@ -706,3 +706,99 @@ export const classStaffSchema = z.object({
     z.object({ id: z.string(), name: z.string(), role: z.enum(['TEACHER', 'TEACHING_ASSISTANT']) }),
   ),
 });
+
+// --- Teaching -----------------------------------------------------------------------
+
+export const attachLessonSchema = z.object({ lessonId: z.uuid().nullable() });
+export const progressSchema = z.object({
+  doneSlides: z.array(z.number().int().min(0).max(199)).max(200),
+  totalSlides: z.number().int().min(0).max(200),
+  note: z.string().max(2000, 'Ghi chú tối đa 2000 ký tự').nullish(),
+});
+export type ProgressInput = z.infer<typeof progressSchema>;
+
+export const hostInputSchema = z.object({
+  host: z.string().trim().min(1, 'Nhập tên miền').max(253),
+  name: title,
+  subdomains: z.boolean().default(false),
+});
+export const updateHostSchema = z.object({
+  name: title,
+  subdomains: z.boolean(),
+  active: z.boolean(),
+  version,
+});
+export const hostSchema = z.object({
+  id: z.string(),
+  host: z.string(),
+  name: z.string(),
+  subdomains: z.boolean(),
+  active: z.boolean(),
+  version: z.number(),
+});
+export type HostView = z.infer<typeof hostSchema>;
+export const hostListSchema = z.object({ items: z.array(hostSchema) });
+
+export const attachedSchema = z.object({
+  sessionId: z.string(),
+  lessonId: z.string().nullable(),
+  lessonTitle: z.string().nullable(),
+});
+export const autoAttachSchema = z.object({ assigned: z.number(), skipped: z.number() });
+
+const lessonItemView = z.object({
+  kind: itemKindSchema,
+  title: z.string(),
+  url: z.string().nullable(),
+  youtubeId: z.string().nullable(),
+  resourceId: z.string().nullable(),
+  fileName: z.string().nullable(),
+  mimeType: z.string().nullable(),
+  /** For a link: its host is approved. Videos and files do not need approval. */
+  allowed: z.boolean(),
+});
+export const sessionLessonSchema = z.discriminatedUnion('assigned', [
+  z.object({ assigned: z.literal(false) }),
+  z.object({
+    assigned: z.literal(true),
+    lessonId: z.string(),
+    lessonTitle: z.string(),
+    pinned: z.boolean(),
+    version: z
+      .object({
+        id: z.string(),
+        number: z.number(),
+        title: z.string(),
+        content: z.string(),
+        items: z.array(lessonItemView),
+      })
+      .nullable(),
+    canTeach: z.boolean(),
+    progress: z
+      .object({
+        doneSlides: z.array(z.number()),
+        totalSlides: z.number(),
+        note: z.string().nullable(),
+      })
+      .nullable(),
+  }),
+]);
+export type SessionLesson = z.infer<typeof sessionLessonSchema>;
+export type LessonItemView = z.infer<typeof lessonItemView>;
+
+export const dashboardSchema = z.object({
+  today: z.array(sessionItemSchema),
+  pendingAttendance: z.array(sessionItemSchema),
+  withoutLesson: z.array(sessionItemSchema),
+  classes: z.array(
+    z.object({
+      id: z.string(),
+      code: z.string(),
+      name: z.string(),
+      courseName: z.string(),
+      seatsTaken: z.number(),
+      capacity: z.number(),
+    }),
+  ),
+});
+export type Dashboard = z.infer<typeof dashboardSchema>;

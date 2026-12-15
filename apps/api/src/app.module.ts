@@ -13,6 +13,7 @@ import { BranchesController } from './modules/branches/branches.controller.js';
 import { CurriculumController } from './modules/curriculum/curriculum.controller.js';
 import { PortalController } from './modules/portal/portal.controller.js';
 import { StudentsController } from './modules/students/students.controller.js';
+import { TeachingController } from './modules/teaching/teaching.controller.js';
 import { UsersController } from './modules/users/users.controller.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { ENV } from './env.token.js';
@@ -52,6 +53,7 @@ export class AppModule {
         PortalController,
         CurriculumController,
         AcademicController,
+        TeachingController,
       ],
       providers: [
         { provide: ENV, useValue: env },

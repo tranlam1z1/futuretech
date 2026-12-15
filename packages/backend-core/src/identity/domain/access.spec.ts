@@ -103,6 +103,15 @@ describe('academic (F06)', () => {
   });
 });
 
+describe('integrations (F08)', () => {
+  test('only the administrator approves outside software', () => {
+    for (const role of ['ADMIN', 'DIRECTOR', 'BRANCH_MANAGER', 'ACADEMIC', 'TEACHER'] as const) {
+      const held = permissionsOf([at(role, 'b1')]).includes('integrations:manage');
+      expect(held).toBe(role === 'ADMIN');
+    }
+  });
+});
+
 describe('grant shape', () => {
   test.each([[at('ADMIN', 'b1')], [at('PARENT', 'b1')], [at('TEACHER')], [at('BRANCH_MANAGER')]])(
     'refuses %j',
