@@ -173,9 +173,17 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 ## D-039 — Chi tiết F08
 
-- 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f08-teaching.md`: ghim phiên bản khi buổi bắt đầu, trình chiếu dựng ở trình duyệt, tiến độ và ghi chú riêng của giáo viên, bảng điều khiển chỉ hiện dữ liệu đã có.
+- 2026-12-15 · **Đã xác nhận** (người dùng, 2026-12-15). Bảng tại `superpowers/plans/2026-12-15-f08-teaching.md`: ghim phiên bản khi buổi bắt đầu, trình chiếu dựng ở trình duyệt, tiến độ và ghi chú riêng của giáo viên, bảng điều khiển chỉ hiện dữ liệu đã có.
 - Sau security review: phiên bản được ghim ngay khi giáo viên lưu tiến độ đầu tiên (không chờ bấm bắt đầu); chỉ giáo viên chính của buổi ghi tiến độ và ghi chú, trợ giảng chỉ xem.
 - Không sửa, ghi nhận: server vẫn trả URL của link chưa duyệt kèm `allowed:false` (UI cần tên miền để báo lỗi; link luôn mở ở trình duyệt người dùng, allowlist là chốt UI); `totalSlides` do client gửi (chỉ ảnh hưởng tiến độ của chính giáo viên); chưa giới hạn tốc độ riêng cho lưu tiến độ; gắn bài chưa khóa dòng buổi khi đua với bắt đầu/hoàn thành (trigger database giữ bất biến, lỗi hiện là 500 thay vì 409).
+
+## D-040 — Quyết định F03 (CRM tuyển sinh)
+
+- 2026-12-15 · **Đã xác nhận** (người dùng): phân lead round-robin trong cơ sở, không có hàng chờ xác nhận (GAP-06 chưa dùng); chống trùng theo SĐT/email chuẩn hóa, cảnh báo và người dùng gộp tay; kênh F03 gồm form web công khai, nhập tay, import CSV (Facebook/Zalo/TikTok BLOCKED, Q08/INT-03/04/05); học thử + điểm danh + kết quả, việc cần làm trong ứng dụng; không chấm điểm lead (CRM-07), không test đầu vào (GAP-01).
+
+## D-041 — Chi tiết F03
+
+- 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f03-crm.md`: quyền `leads:read|work|assign` (tuyển sinh thấy cả hàng lead của cơ sở, quản lý cơ sở được giao lại và gộp), bước kanban cố định (tùy chỉnh bước để sau), chi phí mỗi lead chưa làm (chưa có dữ liệu chi phí), bàn giao CSKH chỉ ghi sự kiện (chưa có vai trò CSKH dùng lead).
 
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 
