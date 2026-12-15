@@ -1,5 +1,12 @@
 /** Permissions that belong to the staff area, as opposed to a teacher's or a family's. */
-const STAFF = ['users:read', 'branches:read', 'audit:read', 'students:read', 'classes:read'];
+const STAFF = [
+  'users:read',
+  'branches:read',
+  'audit:read',
+  'students:read',
+  'classes:read',
+  'leads:read',
+];
 
 export const isStaff = (permissions: string[]): boolean =>
   permissions.some((p) => STAFF.includes(p));

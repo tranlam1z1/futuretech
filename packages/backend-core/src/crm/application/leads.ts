@@ -125,7 +125,9 @@ export async function submitPublicLead(
   if (input.website) return; // a person never fills the trap field
   const contact = contactOf(input);
   await ctx.prisma.$transaction(async (tx) => {
-    const branch = await tx.branch.findFirst({ where: { code: input.branchCode, active: true } });
+    const branch = await tx.branch.findFirst({
+      where: { code: { equals: input.branchCode.trim(), mode: 'insensitive' }, active: true },
+    });
     if (!branch) throw invalid('INVALID_BRANCH', 'Không tìm thấy cơ sở');
     await lockContact(tx, branch.id, contact);
     const [known] = await findDuplicates(tx, branch.id, contact);

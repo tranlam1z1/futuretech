@@ -47,7 +47,7 @@ test('keeps a formula as plain text', () => {
 });
 
 test('accepts a file saved with a byte order mark, as Excel does', () => {
-  const result = parseLeadCsv(`﻿${header}\nA,0912345678,,,,,\n`);
+  const result = parseLeadCsv(`\uFEFF${header}\nA,0912345678,,,,,\n`);
   expect(result.problems).toEqual([]);
   expect(result.rows).toHaveLength(1);
 });

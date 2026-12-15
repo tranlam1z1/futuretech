@@ -120,6 +120,14 @@ describe('the public website form', () => {
     await publicLead({}).then((r) => expect(r.status).toBe(400));
   });
 
+  it('finds the branch whatever the case of its code', async () => {
+    const number = phone();
+    await publicLead({ phone: number, branchCode: north.code.toLowerCase() }).expect(202);
+    expect(await h.prisma.lead.count({ where: { phone: canon(number), branchId: north.id } })).toBe(
+      1,
+    );
+  });
+
   it('quietly drops a form whose trap field is filled', async () => {
     const number = phone();
     await publicLead({ phone: number, website: 'http://spam.example' }).expect(202);
