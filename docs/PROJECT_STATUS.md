@@ -55,6 +55,8 @@ Reviewer độc lập (đọc code): 2 medium, 3 low, không critical/high. Đã
 - Phụ huynh chưa xem điểm danh của con (LMS-38, F10).
 - Khi một ghi danh bị cho nghỉ, điểm danh cũ vẫn giữ; chưa có quy tắc hiển thị.
 - Tồn đọng F01/F02/F05: UI đổi mật khẩu/MFA, sửa phụ huynh, quét mã độc tệp, backup tự động, Dockerfile.
+- Danh sách cơ sở trong form chỉ tải 100 cơ sở đầu (sắp theo mã); DB dev đã tích tụ hơn 100 cơ sở do E2E nên E2E local có thể fail ở bước chọn cơ sở. CI dùng DB mới nên không bị. Cần ô chọn có tìm kiếm khi số cơ sở lớn.
+- E2E F08 đã đạt 24/24 trước khi DB dev đầy; sau đó chỉ chạy lại thấy teaching đạt một lần (23/24, lỗi còn lại là people.spec do lý do trên).
 - Repo GitHub đang public.
 
 ## Blocker

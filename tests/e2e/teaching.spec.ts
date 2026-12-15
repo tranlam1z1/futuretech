@@ -22,6 +22,8 @@ test('staff attach a lesson; the teacher teaches it; a link opens only once its 
   const courseName = `Khóa ${run}`;
   const lessonName = `Bài ${run}`;
   const roomName = `Phòng ${run}`;
+  // The allowlist is shared by every run, so each run needs a domain nobody approved before.
+  const host = `e2e-${run}.example.org`;
 
   await becomeAdmin(page, run);
   await createBranch(page, run);
@@ -72,7 +74,7 @@ test('staff attach a lesson; the teacher teaches it; a link opens only once its 
   await teacher.getByRole('textbox', { name: 'Nội dung bài học' }).fill('Mục tiêu của buổi học');
   await teacher.getByRole('button', { name: 'Thêm liên kết' }).click();
   await teacher.getByLabel('Tên mục 1').fill('Scratch');
-  await teacher.getByLabel('Địa chỉ mục 1').fill('https://scratch.mit.edu/');
+  await teacher.getByLabel('Địa chỉ mục 1').fill(`https://${host}/`);
   await teacher.getByRole('button', { name: 'Lưu nháp' }).click();
   await expect(teacher.getByText('Đã lưu')).toBeVisible();
   await teacher.getByRole('button', { name: 'Gửi duyệt' }).click();
@@ -121,23 +123,25 @@ test('staff attach a lesson; the teacher teaches it; a link opens only once its 
   await teacher.getByRole('button', { name: 'Đánh dấu đã dạy' }).click();
   await expect(teacher.getByRole('button', { name: 'Bỏ đánh dấu đã dạy' })).toBeVisible();
   await teacher.getByRole('button', { name: 'Slide sau' }).click();
-  await expect(teacher.getByText(/scratch\.mit\.edu chưa được duyệt/)).toBeVisible();
+  await expect(
+    teacher.getByText(new RegExp(`${host.replaceAll('.', '\\.')} chưa được duyệt`)),
+  ).toBeVisible();
   await expect(teacher.getByRole('link', { name: /Scratch/ })).toHaveCount(0);
   await expectAccessible(teacher);
 
   await page.getByRole('navigation').getByRole('link', { name: 'Cài đặt' }).click();
   await page.getByRole('button', { name: 'Liên kết ngoài' }).click();
   await page.getByRole('button', { name: 'Thêm tên miền' }).click();
-  await page.getByLabel('Tên miền', { exact: true }).fill('scratch.mit.edu');
+  await page.getByLabel('Tên miền', { exact: true }).fill(host);
   await page.getByLabel('Tên phần mềm', { exact: true }).fill('Scratch');
   await page.getByRole('button', { name: 'Lưu' }).click();
-  await expect(page.getByText('scratch.mit.edu', { exact: true })).toBeVisible();
+  await expect(page.getByText(host, { exact: true })).toBeVisible();
 
   await teacher.reload();
   await expect(teacher.getByRole('button', { name: 'Bỏ đánh dấu đã dạy' })).toBeVisible();
   await teacher.getByRole('button', { name: 'Slide sau' }).click();
   const open = teacher.getByRole('link', { name: /Scratch/ });
-  await expect(open).toHaveAttribute('href', 'https://scratch.mit.edu/');
+  await expect(open).toHaveAttribute('href', `https://${host}/`);
   await expect(open).toHaveAttribute('rel', 'noopener noreferrer');
   await expectAccessible(teacher);
 });
