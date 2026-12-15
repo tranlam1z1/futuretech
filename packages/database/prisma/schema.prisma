@@ -344,6 +344,7 @@ model Lesson {
   tags      String[]
   chapter   Chapter         @relation(fields: [chapterId], references: [id], onDelete: Cascade)
   versions  LessonVersion[]
+  sessionUses SessionLesson[]
 
   @@index([chapterId, position])
   @@map("lessons")
@@ -366,6 +367,7 @@ model LessonVersion {
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   items       LessonItem[]
+  sessionUses SessionLesson[]
 
   @@unique([lessonId, number])
   @@map("lesson_versions")
@@ -472,6 +474,8 @@ model ClassSession {
   room         Room          @relation(fields: [roomId], references: [id], onDelete: Restrict)
   teacher      User          @relation("SessionTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
   attendance   Attendance[]
+  lesson       SessionLesson?
+  log          LearningLog?
 
   @@unique([classId, number])
   @@index([startsAt])
@@ -537,4 +541,48 @@ model AttendanceChange {
 
   @@index([attendanceId, at])
   @@map("attendance_changes")
+}
+
+/// Which lesson a session teaches. The version is pinned when the session starts and never changes.
+model SessionLesson {
+  id         String         @id @default(uuid()) @db.Uuid
+  sessionId  String         @unique @map("session_id") @db.Uuid
+  lessonId   String         @map("lesson_id") @db.Uuid
+  versionId  String?        @map("version_id") @db.Uuid
+  assignedBy String         @map("assigned_by") @db.Uuid
+  pinnedAt   DateTime?      @map("pinned_at") @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  session    ClassSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  lesson     Lesson         @relation(fields: [lessonId], references: [id], onDelete: Restrict)
+  version    LessonVersion? @relation(fields: [versionId], references: [id], onDelete: Restrict)
+
+  @@map("session_lessons")
+}
+
+/// The teacher's own record of a session: slides done and a private note. Not attendance.
+model LearningLog {
+  id          String       @id @default(uuid()) @db.Uuid
+  sessionId   String       @unique @map("session_id") @db.Uuid
+  authorId    String       @map("author_id") @db.Uuid
+  doneSlides  Int[]        @map("done_slides")
+  totalSlides Int          @map("total_slides")
+  note        String?
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  session     ClassSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("learning_logs")
+}
+
+/// Domains an administrator approved for links inside lessons. Empty means nothing opens.
+model AllowedHost {
+  id         String   @id @default(uuid()) @db.Uuid
+  host       String   @unique
+  name       String
+  subdomains Boolean  @default(false)
+  active     Boolean  @default(true)
+  createdBy  String   @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  version    Int      @default(1)
+
+  @@map("allowed_hosts")
 }

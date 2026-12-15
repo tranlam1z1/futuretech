@@ -248,3 +248,87 @@ describe('academic constraints', () => {
     ).rejects.toThrow(/append-only/);
   });
 });
+
+describe('taught sessions', () => {
+  async function pinned() {
+    const tag = randomUUID().slice(0, 8);
+    const branch = await prisma.branch.create({ data: { code: `T-${tag}`, name: 'T' } });
+    const program = await prisma.program.create({
+      data: { code: `P-${tag}`, name: 'P', area: 'x' },
+    });
+    const course = await prisma.course.create({
+      data: { programId: program.id, code: `C-${tag}`, name: 'C', level: 1, ageMin: 6, ageMax: 12 },
+    });
+    const chapter = await prisma.chapter.create({
+      data: { courseId: course.id, title: 'c', position: 1 },
+    });
+    const lesson = await prisma.lesson.create({
+      data: { chapterId: chapter.id, title: 'L', position: 1 },
+    });
+    const [v1, v2] = await Promise.all(
+      [1, 2].map((number) =>
+        prisma.lessonVersion.create({
+          data: { lessonId: lesson.id, number, title: 'L', content: '', authorId: randomUUID() },
+        }),
+      ),
+    );
+    const teacher = await prisma.user.create({
+      data: { name: 't', email: `${randomUUID()}@example.test`, passwordHash: 'x' },
+    });
+    const room = await prisma.room.create({ data: { branchId: branch.id, name: 'r' } });
+    const klass = await prisma.schoolClass.create({
+      data: {
+        branchId: branch.id,
+        courseId: course.id,
+        code: `K-${tag}`,
+        name: 'K',
+        teacherId: teacher.id,
+        capacity: 5,
+        startDate: new Date('2027-01-04'),
+      },
+    });
+    const session = await prisma.classSession.create({
+      data: {
+        classId: klass.id,
+        number: 1,
+        roomId: room.id,
+        teacherId: teacher.id,
+        startsAt: new Date('2027-01-04T10:00:00Z'),
+        endsAt: new Date('2027-01-04T11:00:00Z'),
+      },
+    });
+    const link = await prisma.sessionLesson.create({
+      data: { sessionId: session.id, lessonId: lesson.id, assignedBy: teacher.id },
+    });
+    return { link, v1: v1!, v2: v2! };
+  }
+
+  test('an unpinned session can change lesson version; once pinned it cannot', async () => {
+    const { link, v1, v2 } = await pinned();
+    await expect(
+      prisma.sessionLesson.update({
+        where: { id: link.id },
+        data: { versionId: v1.id, pinnedAt: new Date() },
+      }),
+    ).resolves.toBeDefined();
+    await expect(
+      prisma.sessionLesson.update({ where: { id: link.id }, data: { versionId: v2.id } }),
+    ).rejects.toThrow(/pinned/);
+    await expect(
+      prisma.sessionLesson.update({ where: { id: link.id }, data: { versionId: null } }),
+    ).rejects.toThrow(/pinned/);
+    await expect(prisma.sessionLesson.delete({ where: { id: link.id } })).rejects.toThrow(/pinned/);
+  });
+
+  test('a pin always has its time, and approved hosts are unique', async () => {
+    const { link, v1 } = await pinned();
+    await expect(
+      prisma.sessionLesson.update({ where: { id: link.id }, data: { versionId: v1.id } }),
+    ).rejects.toThrow(/pin_check/);
+    const user = await prisma.user.findFirstOrThrow();
+    const host = `h${randomUUID().slice(0, 6)}.example.test`;
+    const add = () => prisma.allowedHost.create({ data: { host, name: 'x', createdBy: user.id } });
+    await add();
+    await expect(add()).rejects.toThrow(/Unique constraint/);
+  });
+});

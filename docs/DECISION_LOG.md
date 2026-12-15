@@ -157,7 +157,23 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 ## D-035 — Chi tiết F06
 
-- 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f06-academic.md`: quyền, giữ chỗ khi bảo lưu, ràng buộc loại trừ trong database, quyền giáo viên theo phân công lớp. Nhắc lịch qua Zalo/email/Google Calendar chưa làm (chưa có tích hợp).
+- 2026-12-15 · **Đã xác nhận** (2026-12-15). Bảng tại `superpowers/plans/2026-12-15-f06-academic.md`: quyền, giữ chỗ khi bảo lưu, ràng buộc loại trừ trong database, quyền giáo viên theo phân công lớp. Nhắc lịch qua Zalo/email/Google Calendar chưa làm (chưa có tích hợp).
+
+## D-036 — Khung giờ mở học liệu của giáo viên
+
+- 2026-12-15 · **Đã xác nhận** (trả lời một phần Q06): xem từ 7 ngày trước đến 1 ngày sau buổi; dạy từ 1 giờ trước đến hết ngày. Không tải offline.
+
+## D-037 — Học vụ gắn bài vào buổi
+
+- 2026-12-15 · **Đã xác nhận**. Có nút gắn theo thứ tự; giáo viên chỉ xem và dạy.
+
+## D-038 — Link ngoài: Admin duyệt tên miền, mặc định chặn
+
+- 2026-12-15 · **Đã xác nhận**. INT-08 vẫn mở: chưa biết phần mềm cụ thể, SSO và ghi nhận học viên truy cập chờ thông tin.
+
+## D-039 — Chi tiết F08
+
+- 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f08-teaching.md`: ghim phiên bản khi buổi bắt đầu, trình chiếu dựng ở trình duyệt, tiến độ và ghi chú riêng của giáo viên, bảng điều khiển chỉ hiện dữ liệu đã có.
 
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 
