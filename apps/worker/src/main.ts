@@ -1,0 +1,37 @@
+import { loadDotEnv, logRedactPaths, parseEnv, workerEnvSchema } from '@futuretech/backend-core';
+import { Worker } from 'bullmq';
+import { pino } from 'pino';
+import { processSmoke } from './processors/smoke.js';
+import { SMOKE_QUEUE } from './queues.js';
+import { createRedis } from './redis.js';
+
+loadDotEnv();
+const env = parseEnv(workerEnvSchema, process.env);
+const log = pino({ level: env.LOG_LEVEL, redact: logRedactPaths, name: 'worker' });
+const connection = createRedis(env.REDIS_URL);
+
+const worker = new Worker(SMOKE_QUEUE, processSmoke, { connection });
+worker.on('ready', () => log.info({ queue: SMOKE_QUEUE }, 'worker ready'));
+worker.on('completed', (job) => log.info({ jobId: job.id }, 'job completed'));
+worker.on('failed', (job, err) =>
+  log.warn({ jobId: job?.id, attemptsMade: job?.attemptsMade, err }, 'job attempt failed'),
+);
+worker.on('error', (err) => log.error({ err }, 'worker error'));
+
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+async function shutdown(signal: string): Promise<void> {
+  log.info({ signal }, 'shutting down');
+  // close() hangs when Redis is unreachable.
+  setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
+  try {
+    await worker.close(); // waits for the active job
+    await connection.quit();
+    process.exit(0);
+  } catch (err) {
+    log.error({ err }, 'shutdown failed');
+    process.exit(1);
+  }
+}
+process.once('SIGTERM', () => void shutdown('SIGTERM'));
+process.once('SIGINT', () => void shutdown('SIGINT'));

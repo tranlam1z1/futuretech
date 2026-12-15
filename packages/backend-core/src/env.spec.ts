@@ -1,0 +1,47 @@
+import { describe, expect, test } from 'vitest';
+import { apiEnvSchema, parseEnv, workerEnvSchema } from './env.js';
+
+const valid = {
+  NODE_ENV: 'development',
+  APP_ORIGIN: 'http://localhost:3000',
+  DATABASE_URL: 'postgresql://u:p@localhost:5433/db',
+  REDIS_URL: 'redis://localhost:6379',
+  S3_ENDPOINT: 'http://localhost:8333',
+  S3_BUCKET: 'bucket',
+  S3_ACCESS_KEY: 'key',
+  S3_SECRET_KEY: 'super-secret-value',
+};
+
+describe('parseEnv', () => {
+  test('applies defaults to a valid environment', () => {
+    expect(parseEnv(apiEnvSchema, valid)).toMatchObject({
+      API_PORT: 3001,
+      NODE_ENV: 'development',
+    });
+  });
+
+  test('requires NODE_ENV so a forgotten one cannot mean development', () => {
+    const rest = { ...valid, NODE_ENV: undefined };
+    expect(() => parseEnv(apiEnvSchema, rest)).toThrow(/NODE_ENV/);
+  });
+
+  test('names the missing variable', () => {
+    expect(() => parseEnv(workerEnvSchema, {})).toThrow(/REDIS_URL/);
+  });
+
+  test('does not echo secret values in the error', () => {
+    const run = () => parseEnv(apiEnvSchema, { ...valid, DATABASE_URL: 'mysql://u:hunter2@h/db' });
+    expect(run).toThrow(/DATABASE_URL/);
+    expect(run).not.toThrow(/hunter2/);
+  });
+
+  test('rejects sample credentials in production', () => {
+    expect(() =>
+      parseEnv(apiEnvSchema, {
+        ...valid,
+        NODE_ENV: 'production',
+        S3_SECRET_KEY: 'local-dev-only-change-me',
+      }),
+    ).toThrow(/S3_SECRET_KEY/);
+  });
+});

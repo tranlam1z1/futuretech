@@ -1,0 +1,11 @@
+{
+  "extends": "@futuretech/config-typescript/base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM"],
+    "noEmit": true
+  },
+  "include": ["src", "test"]
+}

@@ -1,0 +1,51 @@
+{
+  "name": "futuretech",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "npm@11.20.0",
+  "engines": {
+    "node": ">=26 <27",
+    "npm": ">=11 <12"
+  },
+  "scripts": {
+    "dev": "turbo run dev dev:serve",
+    "build": "turbo run build",
+    "lint": "turbo run lint && eslint .",
+    "typecheck": "turbo run typecheck && tsc -p tests/tsconfig.json",
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration --concurrency=1",
+    "test:e2e": "playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "infra:up": "docker compose up -d --wait postgres redis storage",
+    "infra:down": "docker compose down",
+    "db:generate": "npm run db:generate -w @futuretech/database",
+    "db:migrate:dev": "npm run db:migrate:dev -w @futuretech/database --",
+    "db:migrate:deploy": "npm run db:migrate:deploy -w @futuretech/database",
+    "db:seed": "npm run db:seed -w @futuretech/database"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.14",
+    "typescript": "~6.0.3"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "@swc/core@1.16.30": true,
+    "@scarf/scarf": false,
+    "@parcel/watcher": false,
+    "msgpackr-extract": false
+  },
+  "overrides": {
+    "effect": "3.22.6"
+  }
+}

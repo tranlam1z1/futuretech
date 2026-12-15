@@ -1,0 +1,5 @@
+{
+  "extends": "@futuretech/config-typescript/base.json",
+  "compilerOptions": { "noEmit": true, "types": ["node"] },
+  "include": ["src", "test"]
+}

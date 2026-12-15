@@ -1,0 +1,29 @@
+{
+  "name": "@futuretech/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "dev:serve": "node --watch dist/main.js",
+    "start": "node dist/main.js",
+    "smoke": "node dist/smoke.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test:integration": "vitest run"
+  },
+  "dependencies": {
+    "@futuretech/backend-core": "^0.1.0",
+    "bullmq": "^6.7.14",
+    "ioredis": "^6.2.0",
+    "pino": "^10.4.0"
+  },
+  "devDependencies": {
+    "@futuretech/config-eslint": "^0.1.0",
+    "@futuretech/config-typescript": "^0.1.0",
+    "@types/node": "^26.6.12",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

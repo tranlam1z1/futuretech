@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+@import '@futuretech/ui/tokens.css';
+@source '../../../../packages/ui/src';
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-background);
+  color: var(--color-foreground);
+}

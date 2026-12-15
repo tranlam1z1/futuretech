@@ -1,0 +1,11 @@
+docs/PRD_FutureTech_v1.0.md
+docs/PROJECT_ARCHITECTURE_FutureTech.md
+docs/IMPLEMENTATION_PLAN_FutureTech.md
+package-lock.json
+.next
+dist
+.turbo
+packages/database/src/generated
+next-env.d.ts
+playwright-report
+test-results
