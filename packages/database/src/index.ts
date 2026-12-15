@@ -9,3 +9,4 @@ export function createPrismaClient(connectionString: string): PrismaClient {
     adapter: new PrismaPg({ connectionString, connectionTimeoutMillis: 5_000 }),
   });
 }
+export * from './test-database.js';

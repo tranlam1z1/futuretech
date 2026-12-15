@@ -19,3 +19,114 @@ model SystemSetting {
 
   @@map("system_settings")
 }
+
+enum Role {
+  DIRECTOR
+  BRANCH_MANAGER
+  MARKETING
+  ADMISSIONS
+  CUSTOMER_CARE
+  ACADEMIC
+  ACCOUNTANT
+  TEACHER
+  TEACHING_ASSISTANT
+  EDITOR
+  PARENT
+  STUDENT
+  ADMIN
+}
+
+model Branch {
+  id        String      @id @default(uuid()) @db.Uuid
+  code      String      @unique
+  name      String
+  address   String?
+  active    Boolean     @default(true)
+  version   Int         @default(1)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  grants    RoleGrant[]
+
+  @@map("branches")
+}
+
+model User {
+  id                 String         @id @default(uuid()) @db.Uuid
+  email              String?        @unique
+  phone              String?        @unique
+  name               String
+  passwordHash       String         @map("password_hash")
+  mustChangePassword Boolean        @default(true) @map("must_change_password")
+  disabledAt         DateTime?      @map("disabled_at") @db.Timestamptz(3)
+  mfaSecret          String?        @map("mfa_secret")
+  mfaEnabledAt       DateTime?      @map("mfa_enabled_at") @db.Timestamptz(3)
+  mfaLastStep        Int?           @map("mfa_last_step")
+  version            Int            @default(1)
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  grants             RoleGrant[]
+  sessions           Session[]
+  recoveryCodes      RecoveryCode[]
+
+  @@index([name])
+  @@map("users")
+}
+
+model RoleGrant {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      Role
+  branchId  String?  @map("branch_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch    Branch?  @relation(fields: [branchId], references: [id])
+
+  // The migration adds NULLS NOT DISTINCT so org-wide grants are unique too.
+  @@unique([userId, role, branchId])
+  @@index([branchId])
+  @@map("role_grants")
+}
+
+model Session {
+  id            String    @id @default(uuid()) @db.Uuid
+  tokenHash     String    @unique @map("token_hash")
+  userId        String    @map("user_id") @db.Uuid
+  mfaVerifiedAt DateTime? @map("mfa_verified_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(3)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model RecoveryCode {
+  id       String    @id @default(uuid()) @db.Uuid
+  userId   String    @map("user_id") @db.Uuid
+  codeHash String    @map("code_hash")
+  usedAt   DateTime? @map("used_at") @db.Timestamptz(3)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@map("recovery_codes")
+}
+
+/// Append-only (enforced by trigger). No foreign keys: history outlives its subjects.
+model AuditEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  objectType String   @map("object_type")
+  objectId   String?  @map("object_id")
+  branchId   String?  @map("branch_id") @db.Uuid
+  requestId  String?  @map("request_id")
+  ip         String?
+  data       Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([objectType, objectId])
+  @@map("audit_events")
+}

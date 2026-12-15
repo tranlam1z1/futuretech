@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Restores a dump into a throwaway database and compares row counts with the live one.
+# Never writes to the live database. Usage: bash infra/scripts/restore-check.sh <file>
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+file="${1:?usage: restore-check.sh <dump file>}"
+scratch="restore_check_$$"
+run() { docker compose exec -T postgres sh -c "$1"; }
+
+run "createdb -U \"\$POSTGRES_USER\" $scratch"
+trap 'run "dropdb -U \"\$POSTGRES_USER\" --if-exists $scratch"' EXIT
+run "pg_restore --exit-on-error -U \"\$POSTGRES_USER\" -d $scratch" < "$file"
+
+tables="branches users role_grants sessions recovery_codes audit_events system_settings"
+status=0
+for table in $tables; do
+  query="psql -tA -U \"\$POSTGRES_USER\" -c 'SELECT count(*) FROM $table'"
+  live=$(run "$query -d \"\$POSTGRES_DB\"")
+  restored=$(run "$query -d $scratch")
+  echo "$table live=$live restored=$restored"
+  [ "$live" = "$restored" ] || status=1
+done
+[ $status = 0 ] && echo "restore check passed" || echo "restore check FAILED"
+exit $status

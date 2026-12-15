@@ -12,3 +12,4 @@ packages/database/src/generated/
 test-results/
 playwright-report/
 .superpowers/
+backups/

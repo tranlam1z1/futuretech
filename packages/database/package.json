@@ -18,7 +18,7 @@
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "test:integration": "vitest run"
+    "test:integration": "node dist/prepare-test-db.js && vitest run"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
