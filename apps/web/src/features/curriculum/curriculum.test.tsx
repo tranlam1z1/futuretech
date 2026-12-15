@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { renderWithQuery, stubApi } from '../../test/render';
@@ -18,6 +19,7 @@ const version = (extra: object = {}) => ({
   canEdit: false,
   canReview: false,
   canArchive: false,
+  canDiscard: false,
   ...extra,
 });
 const item = (extra: object) => ({
@@ -179,4 +181,39 @@ test('invites academic staff to start the catalogue', async () => {
   fireEvent.change(screen.getByLabelText('Mảng'), { target: { value: 'Robotics' } });
   fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
   await expect.poll(() => onSent.mock.calls.length).toBe(1);
+});
+
+const draft = (extra: object = {}) => version({ status: 'DRAFT', canEdit: true, ...extra });
+
+test('remembers a save, so returning to the version does not show old text', async () => {
+  stubApi({
+    ...serve(draft()),
+    'PUT /versions/v1': () => [200, draft({ revision: 4, title: 'Tên mới' })],
+  });
+  const client = new QueryClient();
+  renderWithQuery(<VersionPanel versionId="v1" courseId="c1" onChanged={() => {}} />, client);
+  fireEvent.click(await screen.findByRole('button', { name: 'Lưu nháp' }));
+  await expect
+    .poll(() => client.getQueryData(['version', 'v1']))
+    .toMatchObject({ revision: 4, title: 'Tên mới' });
+});
+
+test('does not call text typed during a save "saved"', async () => {
+  let finish!: () => void;
+  stubApi({
+    ...serve(draft()),
+    'PUT /versions/v1': () =>
+      new Promise((resolve) => {
+        finish = () => resolve([200, draft({ revision: 4 })]);
+      }),
+  });
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Lưu nháp' }));
+  fireEvent.change(screen.getByLabelText('Tiêu đề bài'), { target: { value: 'Gõ thêm' } });
+  await expect.poll(() => typeof finish).toBe('function');
+  finish();
+  await expect.poll(() => screen.getByRole('button', { name: 'Lưu nháp' })).toBeDefined();
+  await new Promise((done) => setTimeout(done, 50));
+  expect(screen.getByRole('button', { name: 'Gửi duyệt' })).toHaveProperty('disabled', true);
+  expect(screen.getByText('Có thay đổi chưa lưu')).toBeDefined();
 });

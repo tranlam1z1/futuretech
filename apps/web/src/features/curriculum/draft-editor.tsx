@@ -2,8 +2,8 @@
 
 import { versionSchema, type VersionView } from '@futuretech/contracts';
 import { Button, Field, FormError, Input } from '@futuretech/ui';
-import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { apiAction, apiSend } from '../../lib/api-client';
 import type { Item } from './item-list';
 import { RichText } from './rich-text';
@@ -26,9 +26,13 @@ export function DraftEditor({
   const [items, setItems] = useState<Item[]>(version.items);
   const [revision, setRevision] = useState(version.revision);
   const [dirty, setDirty] = useState(false);
+  const client = useQueryClient();
+  // Counts edits, so a save in flight cannot mark newer typing as saved.
+  const edits = useRef(0);
   const change =
     <T,>(set: (value: T) => void) =>
     (value: T) => {
+      edits.current += 1;
       set(value);
       setDirty(true);
     };
@@ -38,28 +42,31 @@ export function DraftEditor({
   const add = (item: Item) => editItems([...items, item]);
 
   const save = useMutation({
-    mutationFn: () =>
-      apiSend(
-        'PUT',
-        `/versions/${version.id}`,
-        {
-          title,
-          content,
-          revision,
-          items: items.map(({ kind, title: name, url, resourceId }) => ({
-            kind,
-            title: name,
-            url,
-            resourceId,
-          })),
-        },
-        versionSchema,
-      ),
-    onSuccess: (saved) => {
+    mutationFn: ({ body }: { body: object; edit: number }) =>
+      apiSend('PUT', `/versions/${version.id}`, body, versionSchema),
+    onSuccess: (saved, sent) => {
       setRevision(saved.revision);
-      setDirty(false);
+      setDirty(edits.current !== sent.edit);
+      // Coming back to this version must start from what was just saved.
+      client.setQueryData(['version', version.id], saved);
     },
   });
+  // Taken at click time: the request starts a tick later, after more typing may have happened.
+  const saveNow = () =>
+    save.mutate({
+      edit: edits.current,
+      body: {
+        title,
+        content,
+        revision,
+        items: items.map(({ kind, title: name, url, resourceId }) => ({
+          kind,
+          title: name,
+          url,
+          resourceId,
+        })),
+      },
+    });
   const upload = useMutation({
     mutationFn: (file: File) => uploadFile(courseId, file),
     onSuccess: (file) =>
@@ -154,7 +161,7 @@ export function DraftEditor({
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={save.isPending || upload.isPending} onClick={() => save.mutate()}>
+        <Button disabled={save.isPending || upload.isPending} onClick={saveNow}>
           Lưu nháp
         </Button>
         <Button

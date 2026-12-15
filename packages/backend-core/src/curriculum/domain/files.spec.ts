@@ -21,6 +21,14 @@ describe('uploads', () => {
     expect(matchesSignature('text/html', bytes('<html>'))).toBe(false);
   });
 
+  test.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+    'does not mistake the object property %s for a file type',
+    (type) => {
+      expect(uploadProblem(type, 10)).not.toBeNull();
+      expect(matchesSignature(type, bytes('<html>'))).toBe(false);
+    },
+  );
+
   test('refuses other types, empty and oversized files', () => {
     expect(uploadProblem('text/html', 10)).not.toBeNull();
     expect(uploadProblem('image/svg+xml', 10)).not.toBeNull();

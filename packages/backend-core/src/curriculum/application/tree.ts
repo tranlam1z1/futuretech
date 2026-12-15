@@ -3,7 +3,16 @@ import { recordAudit } from '../../identity/application/audit.js';
 import type { Db, IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
 import { type Page, paging } from '../../identity/application/users.js';
-import { courseScope, conflict, findCourse, invalid, manages, notFound, stale } from './access.js';
+import {
+  courseScope,
+  conflict,
+  findCourse,
+  invalid,
+  manages,
+  notFound,
+  stale,
+  writeScope,
+} from './access.js';
 
 const audit = (db: Db, meta: RequestMeta, actor: Actor, action: string, objectId: string) =>
   recordAudit(db, meta, {
@@ -295,7 +304,7 @@ export async function createLesson(
 ) {
   return ctx.prisma.$transaction(async (tx) => {
     const chapter = await tx.chapter.findFirst({
-      where: { id: chapterId, course: courseScope(actor) },
+      where: { id: chapterId, course: writeScope(actor) },
     });
     if (!chapter) throw notFound();
     const position = (await tx.lesson.count({ where: { chapterId } })) + 1;

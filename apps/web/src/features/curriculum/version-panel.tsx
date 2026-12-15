@@ -18,6 +18,26 @@ import { apiAction, apiGet } from '../../lib/api-client';
 import { DraftEditor } from './draft-editor';
 import { ItemList } from './item-list';
 
+type Action = 'publish' | 'reject' | 'archive' | 'discard';
+
+const CONFIRM = {
+  publish: {
+    title: 'Công bố bài',
+    message: 'Bản này thay bản đang công bố và không sửa được nữa.',
+    confirmLabel: 'Xác nhận công bố',
+  },
+  archive: {
+    title: 'Lưu trữ bài',
+    message: 'Bài không còn bản công bố cho đến khi công bố bản mới.',
+    confirmLabel: 'Xác nhận lưu trữ',
+  },
+  discard: {
+    title: 'Bỏ bản chưa công bố',
+    message: 'Nội dung của bản này sẽ mất và không khôi phục được.',
+    confirmLabel: 'Xác nhận bỏ',
+  },
+};
+
 export function VersionPanel({
   versionId,
   courseId,
@@ -28,7 +48,7 @@ export function VersionPanel({
   onChanged: () => void;
 }) {
   const client = useQueryClient();
-  const [ask, setAsk] = useState<'publish' | 'reject' | 'archive'>();
+  const [ask, setAsk] = useState<Action>();
   const [note, setNote] = useState('');
   const version = useQuery({
     queryKey: ['version', versionId],
@@ -42,9 +62,19 @@ export function VersionPanel({
     onChanged();
   };
   const move = useMutation({
-    mutationFn: (action: 'publish' | 'reject' | 'archive') =>
-      apiAction(`/versions/${versionId}/${action}`, action === 'reject' ? { note } : undefined),
-    onSuccess: changed,
+    mutationFn: (action: Action) => {
+      const revision = version.data?.revision;
+      const body: Partial<Record<Action, object>> = {
+        publish: { revision },
+        reject: { revision, note },
+      };
+      return apiAction(`/versions/${versionId}/${action}`, body[action]);
+    },
+    onSuccess: (_, action) => {
+      // A discarded version no longer exists: do not ask for it again.
+      if (action === 'discard') client.removeQueries({ queryKey: ['version', versionId] });
+      changed();
+    },
   });
 
   if (version.isPending) return <LoadingState />;
@@ -75,6 +105,11 @@ export function VersionPanel({
             </Button>
           </>
         )}
+        {data.canDiscard && (
+          <Button variant="outline" onClick={() => setAsk('discard')}>
+            Bỏ bản này
+          </Button>
+        )}
         {data.canArchive && (
           <Button variant="outline" onClick={() => setAsk('archive')}>
             Lưu trữ
@@ -82,15 +117,9 @@ export function VersionPanel({
         )}
       </div>
 
-      {(ask === 'publish' || ask === 'archive') && (
+      {ask && ask !== 'reject' && (
         <ConfirmDialog
-          title={ask === 'publish' ? 'Công bố bài' : 'Lưu trữ bài'}
-          message={
-            ask === 'publish'
-              ? 'Bản này thay bản đang công bố và không sửa được nữa.'
-              : 'Bài không còn bản công bố cho đến khi công bố bản mới.'
-          }
-          confirmLabel={ask === 'publish' ? 'Xác nhận công bố' : 'Xác nhận lưu trữ'}
+          {...CONFIRM[ask]}
           busy={move.isPending}
           error={move.error?.message}
           onConfirm={() => move.mutate(ask)}

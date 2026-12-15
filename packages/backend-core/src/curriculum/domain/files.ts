@@ -17,11 +17,12 @@ const SIGNATURES: Record<string, (head: Buffer) => boolean> = {
 };
 
 export function uploadProblem(mimeType: string, size: number): string | null {
-  if (!(mimeType in SIGNATURES)) return 'Chỉ nhận PDF, PNG, JPEG, WebP, PowerPoint và video MP4';
+  if (!Object.hasOwn(SIGNATURES, mimeType))
+    return 'Chỉ nhận PDF, PNG, JPEG, WebP, PowerPoint và video MP4';
   if (!Number.isInteger(size) || size <= 0) return 'Tệp rỗng';
   if (size > MAX_FILE_BYTES) return 'Tệp vượt quá 200 MB';
   return null;
 }
 
 export const matchesSignature = (mimeType: string, head: Buffer): boolean =>
-  SIGNATURES[mimeType]?.(head) ?? false;
+  Object.hasOwn(SIGNATURES, mimeType) && SIGNATURES[mimeType]!(head);

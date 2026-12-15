@@ -94,9 +94,13 @@ async function publish(lessonId: string, extra: object = {}) {
   const draft = await draftOf(lessonId);
   await save(draft.id, draft.revision, extra).expect(200);
   await post(`/versions/${draft.id}/submit`, asTeacher).expect(200);
-  await post(`/versions/${draft.id}/publish`, asAcademic).expect(200);
+  await review(draft.id, 'publish', asAcademic).then((r) => expect(r.status).toBe(200));
   return draft.id;
 }
+const revisionOf = async (id: string) =>
+  (await h.prisma.lessonVersion.findUniqueOrThrow({ where: { id } })).revision;
+const review = async (id: string, action: 'publish' | 'reject', cookie: string, extra = {}) =>
+  post(`/versions/${id}/${action}`, cookie, { revision: await revisionOf(id), ...extra });
 const versionsOf = async (lessonId: string, cookie: string) =>
   (await get(`/lessons/${lessonId}`, cookie).expect(200)).body.versions as {
     id: string;
@@ -192,19 +196,22 @@ describe('lesson versions', () => {
     await post(`/lessons/${lessonId}/versions`, asTeacher).expect(409);
     await save(draft.id, draft.revision).expect(200);
     await save(draft.id, draft.revision).expect(409); // stale
-    await post(`/versions/${draft.id}/publish`, asAcademic).expect(409); // not submitted
+    expect((await review(draft.id, 'publish', asAcademic)).status).toBe(409); // not submitted
     await post(`/versions/${draft.id}/submit`, asTeacher).expect(200);
     await save(draft.id, 3).expect(409); // frozen while in review
     await post(`/versions/${draft.id}/publish`, asTeacher).expect(403);
-    await post(`/versions/${draft.id}/reject`, asAcademic, { note: 'Bổ sung ảnh' }).expect(200);
+    expect((await review(draft.id, 'reject', asAcademic, { note: 'Bổ sung ảnh' })).status).toBe(
+      200,
+    );
     await post(`/versions/${draft.id}/submit`, asTeacher).expect(200);
-    await post(`/versions/${draft.id}/publish`, asAcademic).expect(200);
+    expect((await review(draft.id, 'publish', asAcademic)).status).toBe(200);
 
     const own = await draftOf(lessonId, asAcademic);
     await post(`/versions/${own.id}/submit`, asAcademic).expect(200);
-    const refused = await post(`/versions/${own.id}/publish`, asAcademic).expect(403);
+    const refused = await review(own.id, 'publish', asAcademic);
+    expect(refused.status).toBe(403);
     expect(refused.body.code).toBe('OWN_VERSION');
-    await post(`/versions/${own.id}/publish`, asAdmin).expect(200);
+    expect((await review(own.id, 'publish', asAdmin)).status).toBe(200);
 
     expect((await versionsOf(lessonId, asAcademic)).map((v) => [v.number, v.status])).toEqual([
       [2, 'PUBLISHED'],
@@ -273,9 +280,91 @@ describe('lesson versions', () => {
     const author = drafts[0]!.status === 201 ? asTeacher : asAcademic;
     await post(`/versions/${id}/submit`, author).expect(200);
     const results = await Promise.all([
-      post(`/versions/${id}/publish`, asAdmin),
-      post(`/versions/${id}/publish`, asAdmin),
+      review(id, 'publish', asAdmin),
+      review(id, 'publish', asAdmin),
     ]);
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+  });
+});
+
+describe('review hardening', () => {
+  const PDF = Buffer.from('%PDF-1.7\nshared\n');
+  async function fileIn(courseId: string, cookie: string) {
+    const ticket = await post(`/courses/${courseId}/resources`, cookie, {
+      fileName: 'a.pdf',
+      mimeType: 'application/pdf',
+      size: PDF.length,
+    }).expect(201);
+    await fetch(ticket.body.uploadUrl, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/pdf' },
+      body: new Uint8Array(PDF),
+    });
+    await post(`/resources/${ticket.body.id}/complete`, cookie).expect(200);
+    return ticket.body.id as string;
+  }
+
+  it('publishes only what the reviewer was looking at', async () => {
+    const { lessonId } = await newCourse();
+    const draft = await draftOf(lessonId);
+    await post(`/versions/${draft.id}/submit`, asTeacher).expect(200);
+    const seen = await revisionOf(draft.id);
+    await review(draft.id, 'reject', asAdmin, { note: 'x' });
+    await save(draft.id, await revisionOf(draft.id), { content: '<p>Chưa ai xem</p>' });
+    await post(`/versions/${draft.id}/submit`, asTeacher).expect(200);
+    const res = await post(`/versions/${draft.id}/publish`, asAcademic, { revision: seen });
+    expect([res.status, res.body.code]).toEqual([409, 'STALE_VERSION']);
+  });
+
+  it('lets academic staff discard an abandoned draft', async () => {
+    const { courseId, lessonId } = await newCourse();
+    const draft = await draftOf(lessonId);
+    await put(`/courses/${courseId}/teachers`, asAcademic, { userIds: [] }).expect(200);
+    await post(`/versions/${draft.id}/discard`, asOutsider).expect(404);
+    await post(`/versions/${draft.id}/discard`, asAcademic).expect(204);
+    await draftOf(lessonId, asAcademic);
+    const published = await newCourse();
+    const id = await publish(published.lessonId);
+    await post(`/versions/${id}/discard`, asAcademic).expect(409);
+  });
+
+  it('does not let a director role widen where a teacher may write', async () => {
+    const { courseId, lessonId } = await newCourse();
+    const chapterId = (await get(`/courses/${courseId}`, asAcademic).expect(200)).body.chapters[0]
+      .id;
+    const branch = await h.prisma.branch.create({ data: { code: code(), name: 'B' } });
+    const both = await createUser(h, {
+      grants: [{ role: 'DIRECTOR' }, { role: 'TEACHER', branchId: branch.id }],
+      mfa: true,
+    });
+    const cookie = await signInAs(h, both);
+    await get(`/courses/${courseId}`, cookie).expect(200);
+    await post(`/chapters/${chapterId}/lessons`, cookie, { title: 'x' }).expect(404);
+    await post(`/lessons/${lessonId}/versions`, cookie).expect(404);
+    await post(`/courses/${courseId}/resources`, cookie, {
+      fileName: 'a.pdf',
+      mimeType: 'application/pdf',
+      size: 10,
+    }).expect(404);
+  });
+
+  it('saves a long Vietnamese lesson', async () => {
+    const { lessonId } = await newCourse();
+    const draft = await draftOf(lessonId);
+    const content = `<p>${'Lập trình rô-bốt '.repeat(8000)}</p>`;
+    await save(draft.id, draft.revision, { content }).expect(200);
+  });
+
+  it('keeps a file a draft already carries, even after its source is archived', async () => {
+    const { courseId, lessonId } = await newCourse();
+    const fileId = await fileIn(courseId, asAcademic);
+    const own = await draftOf(lessonId, asAcademic);
+    const items = [{ kind: 'FILE', title: 'Slide', resourceId: fileId }];
+    await save(own.id, own.revision, { items }, asAcademic).expect(200);
+    await post(`/versions/${own.id}/submit`, asAcademic).expect(200);
+    await review(own.id, 'publish', asAdmin);
+    const next = await draftOf(lessonId);
+    await post(`/versions/${own.id}/archive`, asAcademic).expect(200);
+    await save(next.id, next.revision, { items }).expect(200);
   });
 });

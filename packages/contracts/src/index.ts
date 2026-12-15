@@ -358,7 +358,11 @@ export const saveVersionSchema = z.object({
   items: z.array(lessonItemSchema).max(50),
   revision: version,
 });
-export const rejectVersionSchema = z.object({ note: z.string().trim().min(1).max(500) });
+export const publishVersionSchema = z.object({ revision: version });
+export const rejectVersionSchema = z.object({
+  revision: version,
+  note: z.string().trim().min(1).max(500),
+});
 
 export const resourceInputSchema = z.object({
   fileName: z
@@ -475,6 +479,7 @@ export const versionSchema = z.object({
   canEdit: z.boolean(),
   canReview: z.boolean(),
   canArchive: z.boolean(),
+  canDiscard: z.boolean(),
 });
 export type VersionView = z.infer<typeof versionSchema>;
 

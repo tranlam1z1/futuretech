@@ -5,6 +5,7 @@ import {
   createDraft,
   createLesson,
   createProgram,
+  discardDraft,
   completeUpload,
   downloadResource,
   getCourse,
@@ -30,6 +31,7 @@ import {
   lessonInputSchema,
   lessonQuerySchema,
   programInputSchema,
+  publishVersionSchema,
   rejectVersionSchema,
   resourceInputSchema,
   saveVersionSchema,
@@ -250,8 +252,21 @@ export class CurriculumController {
   @Post('versions/:id/publish')
   @Require('curriculum:manage')
   @HttpCode(200)
-  publish(@CurrentActor() actor: Actor, @Id() id: string, @Meta() meta: RequestMeta) {
-    return moveVersion(this.ctx, actor, id, 'publish', meta);
+  @ApiZodBody(publishVersionSchema)
+  publish(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Valid(publishVersionSchema) body: In<typeof publishVersionSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    return moveVersion(this.ctx, actor, id, 'publish', meta, body);
+  }
+
+  @Post('versions/:id/discard')
+  @Require('curriculum:author')
+  @HttpCode(204)
+  discard(@CurrentActor() actor: Actor, @Id() id: string, @Meta() meta: RequestMeta) {
+    return discardDraft(this.ctx, actor, id, meta);
   }
 
   @Post('versions/:id/reject')
@@ -264,7 +279,7 @@ export class CurriculumController {
     @Valid(rejectVersionSchema) body: In<typeof rejectVersionSchema>,
     @Meta() meta: RequestMeta,
   ) {
-    return moveVersion(this.ctx, actor, id, 'reject', meta, body.note);
+    return moveVersion(this.ctx, actor, id, 'reject', meta, body);
   }
 
   @Post('versions/:id/archive')

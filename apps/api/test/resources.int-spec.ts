@@ -146,6 +146,29 @@ describe('private files', () => {
     await get(`/resources/${id}/download`, asTeacher).expect(404);
   });
 
+  it('survive two completions of the same upload at once', async () => {
+    const id = await upload();
+    const results = await Promise.all([complete(id), complete(id)]);
+    expect(results.map((r) => r.status)).toEqual([200, 200]);
+    const { url } = (await get(`/resources/${id}/download`, asTeacher).expect(200)).body;
+    expect(Buffer.from(await (await fetch(url)).arrayBuffer())).toEqual(PDF);
+  });
+
+  it('limit unfinished uploads per account and forget old ones', async () => {
+    await h.prisma.resource.deleteMany({ where: { ownerId: teacherId, status: 'PENDING' } });
+    for (let i = 0; i < 10; i++) await request(asTeacher).expect(201);
+    const res = await request(asTeacher).expect(409);
+    expect(res.body.code).toBe('TOO_MANY_UPLOADS');
+    await h.prisma.resource.updateMany({
+      where: { ownerId: teacherId, status: 'PENDING' },
+      data: { createdAt: new Date(Date.now() - 2 * 60 * 60_000) },
+    });
+    await request(asTeacher).expect(201);
+    expect(
+      await h.prisma.resource.count({ where: { ownerId: teacherId, status: 'PENDING' } }),
+    ).toBe(1);
+  });
+
   it('allow browser uploads from the web origin only', async () => {
     const res = await request(asTeacher).expect(201);
     const preflight = (origin: string) =>

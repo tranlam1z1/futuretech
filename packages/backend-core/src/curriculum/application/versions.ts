@@ -13,6 +13,7 @@ import {
   notFound,
   stale,
   visibleVersions,
+  writeScope,
 } from './access.js';
 import { readableResources } from './resources.js';
 
@@ -92,6 +93,7 @@ function view(actor: Actor, v: Row) {
     canEdit: own && v.status === 'DRAFT',
     canReview: manages(actor) && !own && v.status === 'IN_REVIEW',
     canArchive: manages(actor) && v.status === 'PUBLISHED',
+    canDiscard: (own || manages(actor)) && (v.status === 'DRAFT' || v.status === 'IN_REVIEW'),
   };
 }
 
@@ -115,7 +117,7 @@ export async function createDraft(
 ) {
   return ctx.prisma.$transaction(async (tx) => {
     await lockLesson(tx, lessonId);
-    const lesson = await findLesson(tx, actor, lessonId);
+    const lesson = await findLesson(tx, actor, lessonId, writeScope(actor));
     if (
       await tx.lessonVersion.count({
         where: { lessonId, status: { in: ['DRAFT', 'IN_REVIEW'] } },
@@ -155,19 +157,28 @@ export async function createDraft(
   });
 }
 
-async function checkItems(db: Db, actor: Actor, courseId: string, items: ItemInput[]) {
+async function checkItems(
+  db: Db,
+  actor: Actor,
+  courseId: string,
+  versionId: string,
+  items: ItemInput[],
+) {
   return Promise.all(
     items.map(async (item, index) => {
       const base = { position: index + 1, kind: item.kind, title: item.title };
       if (item.kind === 'FILE') {
-        const usable = await db.resource.count({
-          where: {
-            AND: [
-              { id: item.resourceId ?? '', courseId, status: 'READY' },
-              readableResources(actor),
-            ],
-          },
-        });
+        // A file the draft already carries stays usable after its source is archived.
+        // Two queries, not an OR: Prisma drops an empty relation filter inside OR.
+        const resourceId = item.resourceId ?? '';
+        const carried = await db.lessonItem.count({ where: { versionId, resourceId } });
+        const usable =
+          carried ||
+          (await db.resource.count({
+            where: {
+              AND: [{ id: resourceId, courseId, status: 'READY' }, readableResources(actor)],
+            },
+          }));
         if (!usable) throw invalid('INVALID_FILE', 'Tệp không dùng được cho bài này');
         return { ...base, resourceId: item.resourceId! };
       }
@@ -191,6 +202,7 @@ export async function saveDraft(
 ) {
   return ctx.prisma.$transaction(async (tx) => {
     const current = await findVersion(tx, actor, id);
+    await findLesson(tx, actor, current.lessonId, writeScope(actor));
     if (current.authorId !== actor.userId) {
       throw new DomainError('forbidden', 'FORBIDDEN', 'Chỉ người soạn được sửa bản nháp');
     }
@@ -207,7 +219,7 @@ export async function saveDraft(
       where: { id: current.lessonId },
       include: { chapter: true },
     });
-    const items = await checkItems(tx, actor, chapter.courseId, input.items);
+    const items = await checkItems(tx, actor, chapter.courseId, id, input.items);
     await tx.lessonItem.deleteMany({ where: { versionId: id } });
     await tx.lessonItem.createMany({ data: items.map((item) => ({ ...item, versionId: id })) });
     await audit(tx, meta, actor, 'lesson.draft_saved', id);
@@ -236,13 +248,14 @@ export async function moveVersion(
   id: string,
   change: Transition,
   meta: RequestMeta,
-  note?: string,
+  review: { revision?: number; note?: string } = {},
 ) {
   return ctx.prisma.$transaction(async (tx) => {
     const { lessonId } = await findVersion(tx, actor, id);
     await lockLesson(tx, lessonId);
     const version = await findVersion(tx, actor, id); // re-read under the lock
     const own = version.authorId === actor.userId;
+    if (change === 'submit') await findLesson(tx, actor, lessonId, writeScope(actor));
     if (change === 'submit' && !own) {
       throw new DomainError('forbidden', 'FORBIDDEN', 'Chỉ người soạn được gửi duyệt');
     }
@@ -251,6 +264,10 @@ export async function moveVersion(
     }
     if (version.status !== FROM[change]) {
       throw conflict('INVALID_STATE', 'Trạng thái bài đã thay đổi, vui lòng tải lại');
+    }
+    // A decision applies to the text the reviewer had on screen.
+    if ((change === 'publish' || change === 'reject') && version.revision !== review.revision) {
+      throw stale();
     }
     if (change === 'publish') {
       await tx.lessonVersion.updateMany({
@@ -266,10 +283,33 @@ export async function moveVersion(
         ...(change === 'publish'
           ? { publishedAt: new Date(), reviewedBy: actor.userId, reviewNote: null }
           : {}),
-        ...(change === 'reject' ? { reviewedBy: actor.userId, reviewNote: note } : {}),
+        ...(change === 'reject' ? { reviewedBy: actor.userId, reviewNote: review.note } : {}),
       },
     });
     await audit(tx, meta, actor, `lesson.${change}`, id);
     return { id, status: TO[change] };
+  });
+}
+
+/** Removes an unpublished version, so an abandoned draft cannot block a lesson for good. */
+export async function discardDraft(
+  ctx: IdentityContext,
+  actor: Actor,
+  id: string,
+  meta: RequestMeta,
+): Promise<void> {
+  await ctx.prisma.$transaction(async (tx) => {
+    const { lessonId } = await findVersion(tx, actor, id);
+    await lockLesson(tx, lessonId);
+    const version = await findVersion(tx, actor, id);
+    if (!manages(actor)) {
+      await findLesson(tx, actor, lessonId, writeScope(actor));
+      if (version.authorId !== actor.userId) throw notFound();
+    }
+    if (version.status !== 'DRAFT' && version.status !== 'IN_REVIEW') {
+      throw conflict('INVALID_STATE', 'Chỉ bỏ được bản chưa công bố');
+    }
+    await tx.lessonVersion.delete({ where: { id } });
+    await audit(tx, meta, actor, 'lesson.draft_discarded', id);
   });
 }

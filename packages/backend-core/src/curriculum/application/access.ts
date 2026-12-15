@@ -20,18 +20,32 @@ const seesAll = (actor: Actor) => manages(actor) || actor.grants.some((g) => g.r
 export const courseScope = (actor: Actor): Prisma.CourseWhereInput =>
   seesAll(actor) ? {} : { teachers: { some: { userId: actor.userId } } };
 
-export async function findCourse(db: Db, actor: Actor, id: string) {
+/** Writing needs the assignment itself: a director's wide view does not come with it. */
+export const writeScope = (actor: Actor): Prisma.CourseWhereInput =>
+  manages(actor) ? {} : { teachers: { some: { userId: actor.userId } } };
+
+export async function findCourse(
+  db: Db,
+  actor: Actor,
+  id: string,
+  scope: Prisma.CourseWhereInput = courseScope(actor),
+) {
   const course = await db.course.findFirst({
-    where: { AND: [{ id }, courseScope(actor)] },
+    where: { AND: [{ id }, scope] },
     include: { program: true },
   });
   if (!course) throw notFound();
   return course;
 }
 
-export async function findLesson(db: Db, actor: Actor, id: string) {
+export async function findLesson(
+  db: Db,
+  actor: Actor,
+  id: string,
+  scope: Prisma.CourseWhereInput = courseScope(actor),
+) {
   const lesson = await db.lesson.findFirst({
-    where: { id, chapter: { course: courseScope(actor) } },
+    where: { id, chapter: { course: scope } },
     include: { chapter: { include: { course: true } } },
   });
   if (!lesson) throw notFound();
