@@ -16,6 +16,15 @@ export function authenticatorCode(secret: string): string {
 }
 
 export async function expectAccessible(page: Page) {
+  // Colour transitions in flight make axe read blended colours.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
