@@ -14,13 +14,15 @@ const at = (role: Grant['role'], branchId: string | null = null): Grant => ({ ro
 describe('permissions', () => {
   test('only ADMIN manages accounts and branches', () => {
     for (const role of ROLES) {
-      const manage = permissionsOf([at(role, 'b1')]).filter((p) => p.endsWith(':manage'));
+      const manage = permissionsOf([at(role, 'b1')]).filter((p) =>
+        /^(users|branches):manage$/.test(p),
+      );
       expect(manage).toEqual(role === 'ADMIN' ? ['users:manage', 'branches:manage'] : []);
     }
   });
 
   test('a role without F01 duties gets nothing', () => {
-    expect(permissionsOf([at('TEACHER', 'b1'), at('PARENT')])).toEqual([]);
+    expect(permissionsOf([at('TEACHER', 'b1'), at('CUSTOMER_CARE', 'b1')])).toEqual([]);
   });
 
   test('a branch manager is limited to their branches', () => {
@@ -31,6 +33,28 @@ describe('permissions', () => {
 
   test('an org-wide grant covers every branch', () => {
     expect(branchScope([at('DIRECTOR')], 'users:read')).toBe('all');
+  });
+});
+
+describe('student records (F02)', () => {
+  test('front office and academic staff manage students of their branches', () => {
+    for (const role of ['BRANCH_MANAGER', 'ADMISSIONS', 'ACADEMIC'] as const) {
+      expect(permissionsOf([at(role, 'b1')])).toContain('students:manage');
+      expect(branchScope([at(role, 'b1')], 'students:manage')).toEqual(['b1']);
+    }
+  });
+
+  test('the director only reads; teachers and accountants get nothing yet', () => {
+    expect(permissionsOf([at('DIRECTOR')])).toContain('students:read');
+    expect(permissionsOf([at('DIRECTOR')])).not.toContain('students:manage');
+    for (const role of ['TEACHER', 'ACCOUNTANT', 'CUSTOMER_CARE', 'MARKETING'] as const) {
+      expect(permissionsOf([at(role, 'b1')])).not.toContain('students:read');
+    }
+  });
+
+  test('parents and students get only their own portal', () => {
+    expect(permissionsOf([at('PARENT')])).toEqual(['children:read']);
+    expect(permissionsOf([at('STUDENT')])).toEqual(['self:read']);
   });
 });
 

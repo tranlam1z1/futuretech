@@ -37,3 +37,32 @@ describe('identity constraints', () => {
     await expect(prisma.auditEvent.delete({ where })).rejects.toThrow(/append-only/);
   });
 });
+
+describe('people constraints', () => {
+  test('a student account may have no identifier; other accounts may not', async () => {
+    await expect(
+      prisma.user.create({ data: { name: 'S', passwordHash: '!', kind: 'STUDENT' } }),
+    ).resolves.toMatchObject({ kind: 'STUDENT' });
+    await expect(
+      prisma.user.create({ data: { name: 'P', passwordHash: 'x', kind: 'PARENT' } }),
+    ).rejects.toThrow(/users_identifier_check/);
+  });
+
+  test('a guardian is linked to a student once', async () => {
+    const branch = await prisma.branch.create({
+      data: { code: `T-${randomUUID().slice(0, 8)}`, name: 'Cơ sở giả lập' },
+    });
+    const student = await prisma.student.create({
+      data: { name: 'S', birthDate: new Date('2015-01-01'), branchId: branch.id },
+    });
+    const guardian = await prisma.guardian.create({
+      data: { name: 'G', phone: `+84${Date.now()}` },
+    });
+    const link = () =>
+      prisma.guardianLink.create({
+        data: { studentId: student.id, guardianId: guardian.id, relationship: 'OTHER' },
+      });
+    await link();
+    await expect(link()).rejects.toThrow(/Unique constraint/);
+  });
+});

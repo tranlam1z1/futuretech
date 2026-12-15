@@ -77,7 +77,7 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 ## D-016 — Ma trận quyền và ngưỡng bảo mật F01
 
-- 2026-12-15 · **Chờ xác nhận**. Bảng đầy đủ tại `superpowers/plans/2026-12-15-f01-identity.md`: chỉ ADMIN quản lý tài khoản/cơ sở; DIRECTOR đọc; BRANCH_MANAGER đọc trong cơ sở; mật khẩu 12–128; phiên idle 60 phút, tối đa 12 giờ; 5 lần sai/15 phút theo tài khoản+IP, 20 theo tài khoản; 20 lần thử MFA/ngày; 300 request/phút/IP.
+- 2026-12-15 · **Đã xác nhận** (2026-12-15). Bảng đầy đủ tại `superpowers/plans/2026-12-15-f01-identity.md`: chỉ ADMIN quản lý tài khoản/cơ sở; DIRECTOR đọc; BRANCH_MANAGER đọc trong cơ sở; mật khẩu 12–128; phiên idle 60 phút, tối đa 12 giờ; 5 lần sai/15 phút theo tài khoản+IP, 20 theo tài khoản; 20 lần thử MFA/ngày; 300 request/phút/IP.
 
 ## D-017 — Phiên đăng nhập lưu PostgreSQL
 
@@ -93,7 +93,7 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 ## D-020 — Khóa tạm theo tài khoản có thể bị lợi dụng
 
-- 2026-12-15 · **Mở**. Người biết email có thể gửi 20 lần sai để khóa 15 phút, lặp lại được. Phương án: giữ / CAPTCHA / bỏ giới hạn theo tài khoản và chỉ cảnh báo. Đề xuất: giữ đến khi có CAPTCHA ở F04.
+- 2026-12-15 · **Đã xác nhận: giữ** (2026-12-15). Người biết email có thể gửi 20 lần sai để khóa 15 phút, lặp lại được. Phương án: giữ / CAPTCHA / bỏ giới hạn theo tài khoản và chỉ cảnh báo. Đề xuất: giữ đến khi có CAPTCHA ở F04.
 
 ## D-021 — Use case dùng Prisma trực tiếp
 
@@ -102,6 +102,22 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 ## D-022 — Hai false positive của secret scan
 
 - 2026-12-15 · Đã áp dụng. `.gitleaksignore` ghim theo commit/file/dòng: key mẫu local và seed RFC 6238.
+
+## D-023 — Phạm vi hồ sơ học viên theo cơ sở chính
+
+- 2026-12-15 · **Đã xác nhận**. Tư vấn, Học vụ, Quản lý cơ sở quản lý học viên cơ sở mình; Admin tất cả; Giám đốc chỉ đọc. F06 mở rộng theo ghi danh.
+
+## D-024 — Nhân viên xác minh liên kết phụ huynh
+
+- 2026-12-15 · **Đã xác nhận**. Đối chiếu trực tiếp, rồi cấp tài khoản chỉ có vai trò phụ huynh.
+
+## D-025 — Học viên đăng nhập bằng QR/mã dùng một lần
+
+- 2026-12-15 · **Đã xác nhận**. Hết hạn 10 phút, thu hồi được, không chứa thông tin cá nhân.
+
+## D-026 — Chi tiết F02
+
+- 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f02-people.md`: trường hồ sơ, một phụ huynh một số điện thoại, phiên học viên 2 giờ, tài khoản sẵn có chỉ Admin gắn vai trò phụ huynh.
 
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 

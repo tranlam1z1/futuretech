@@ -16,7 +16,19 @@ export const ROLES = [
 export type Role = (typeof ROLES)[number];
 
 export type Permission =
-  'users:read' | 'users:manage' | 'branches:read' | 'branches:manage' | 'audit:read';
+  | 'users:read'
+  | 'users:manage'
+  | 'branches:read'
+  | 'branches:manage'
+  | 'audit:read'
+  | 'students:read'
+  | 'students:manage'
+  /** Parent portal: only children with a verified link. */
+  | 'children:read'
+  /** Student portal: only the own profile. */
+  | 'self:read';
+
+const STUDENT_STAFF: readonly Permission[] = ['students:read', 'students:manage'];
 
 export interface Grant {
   role: Role;
@@ -26,9 +38,20 @@ export interface Grant {
 
 /** Deny by default: a role that is not listed can do nothing (PRD §5). */
 const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
-  ADMIN: ['users:read', 'users:manage', 'branches:read', 'branches:manage', 'audit:read'],
-  DIRECTOR: ['users:read', 'branches:read', 'audit:read'],
-  BRANCH_MANAGER: ['users:read', 'branches:read'],
+  ADMIN: [
+    'users:read',
+    'users:manage',
+    'branches:read',
+    'branches:manage',
+    'audit:read',
+    ...STUDENT_STAFF,
+  ],
+  DIRECTOR: ['users:read', 'branches:read', 'audit:read', 'students:read'],
+  BRANCH_MANAGER: ['users:read', 'branches:read', ...STUDENT_STAFF],
+  ADMISSIONS: ['branches:read', ...STUDENT_STAFF],
+  ACADEMIC: ['branches:read', ...STUDENT_STAFF],
+  PARENT: ['children:read'],
+  STUDENT: ['self:read'],
 };
 
 const MFA_ROLES: readonly Role[] = ['DIRECTOR', 'ADMIN', 'ACCOUNTANT'];

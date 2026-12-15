@@ -13,3 +13,4 @@ export * from './identity/application/sessions.js';
 export * from './identity/application/audit-log.js';
 export * from './identity/application/branches.js';
 export * from './identity/application/users.js';
+export * from './people/domain/sign-in-code.js';

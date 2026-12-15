@@ -36,6 +36,18 @@ enum Role {
   ADMIN
 }
 
+enum AccountKind {
+  STAFF
+  PARENT
+  STUDENT
+}
+
+enum Relationship {
+  FATHER
+  MOTHER
+  OTHER
+}
+
 model Branch {
   id        String      @id @default(uuid()) @db.Uuid
   code      String      @unique
@@ -46,6 +58,7 @@ model Branch {
   createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   grants    RoleGrant[]
+  students  Student[]
 
   @@map("branches")
 }
@@ -55,6 +68,8 @@ model User {
   email              String?        @unique
   phone              String?        @unique
   name               String
+  /// Student accounts have no identifier and can only use a sign-in code.
+  kind               AccountKind    @default(STAFF)
   passwordHash       String         @map("password_hash")
   mustChangePassword Boolean        @default(true) @map("must_change_password")
   disabledAt         DateTime?      @map("disabled_at") @db.Timestamptz(3)
@@ -67,6 +82,8 @@ model User {
   grants             RoleGrant[]
   sessions           Session[]
   recoveryCodes      RecoveryCode[]
+  guardian           Guardian?
+  student            Student?
 
   @@index([name])
   @@map("users")
@@ -129,4 +146,76 @@ model AuditEvent {
   @@index([createdAt])
   @@index([objectType, objectId])
   @@map("audit_events")
+}
+
+model Student {
+  id        String         @id @default(uuid()) @db.Uuid
+  number    Int            @unique @default(autoincrement())
+  name      String
+  birthDate DateTime       @map("birth_date") @db.Date
+  school    String?
+  grade     String?
+  interests String?
+  abilities String?
+  /// Primary branch: who may manage the profile until enrolments exist (F06).
+  branchId  String         @map("branch_id") @db.Uuid
+  active    Boolean        @default(true)
+  userId    String?        @unique @map("user_id") @db.Uuid
+  version   Int            @default(1)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  branch    Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  user      User?          @relation(fields: [userId], references: [id])
+  guardians GuardianLink[]
+  codes     StudentCode[]
+
+  @@index([branchId, name])
+  @@map("students")
+}
+
+model Guardian {
+  id        String         @id @default(uuid()) @db.Uuid
+  name      String
+  /// One record per family phone number, shared by all their children.
+  phone     String         @unique
+  email     String?
+  userId    String?        @unique @map("user_id") @db.Uuid
+  version   Int            @default(1)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User?          @relation(fields: [userId], references: [id])
+  links     GuardianLink[]
+
+  @@map("guardians")
+}
+
+model GuardianLink {
+  id           String       @id @default(uuid()) @db.Uuid
+  guardianId   String       @map("guardian_id") @db.Uuid
+  studentId    String       @map("student_id") @db.Uuid
+  relationship Relationship
+  verifiedAt   DateTime?    @map("verified_at") @db.Timestamptz(3)
+  verifiedBy   String?      @map("verified_by") @db.Uuid
+  revokedAt    DateTime?    @map("revoked_at") @db.Timestamptz(3)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  guardian     Guardian     @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([guardianId, studentId])
+  @@index([studentId])
+  @@map("guardian_links")
+}
+
+model StudentCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  studentId String    @map("student_id") @db.Uuid
+  codeHash  String    @unique @map("code_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@map("student_codes")
 }

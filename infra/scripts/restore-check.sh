@@ -11,7 +11,7 @@ run "createdb -U \"\$POSTGRES_USER\" $scratch"
 trap 'run "dropdb -U \"\$POSTGRES_USER\" --if-exists $scratch"' EXIT
 run "pg_restore --exit-on-error -U \"\$POSTGRES_USER\" -d $scratch" < "$file"
 
-tables="branches users role_grants sessions recovery_codes audit_events system_settings"
+tables="branches users role_grants sessions recovery_codes students guardians guardian_links student_codes audit_events system_settings"
 status=0
 for table in $tables; do
   query="psql -tA -U \"\$POSTGRES_USER\" -c 'SELECT count(*) FROM $table'"
