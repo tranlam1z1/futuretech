@@ -69,7 +69,22 @@ const view = (row: Row): StudentRecord => ({
 /** Students the actor may reach with this permission. Everything else is "not found". */
 export function studentScope(actor: Actor, permission: Permission): Prisma.StudentWhereInput {
   const scope = requireScope(actor, permission);
-  return scope === 'all' ? {} : { branchId: { in: scope } };
+  if (scope === 'all') return {};
+  // Reading also reaches students enrolled in the branch's own classes (never for changes).
+  if (permission !== 'students:read') return { branchId: { in: scope } };
+  return {
+    OR: [
+      { branchId: { in: scope } },
+      {
+        enrollments: {
+          some: {
+            status: { in: ['PENDING', 'ACTIVE', 'HOLD'] },
+            class: { branchId: { in: scope } },
+          },
+        },
+      },
+    ],
+  };
 }
 
 export async function findStudent(

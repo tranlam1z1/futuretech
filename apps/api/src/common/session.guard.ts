@@ -36,7 +36,10 @@ export class SessionGuard implements CanActivate {
     if (actor.step && !pendingAllowed.includes(actor.step)) {
       throw forbidden('STEP_REQUIRED', 'Cần hoàn tất bước đăng nhập trước');
     }
-    if (rule.kind === 'permission' && !permissionsOf(actor.grants).includes(rule.permission)) {
+    const held = permissionsOf(actor.grants);
+    const wanted =
+      rule.kind === 'permission' ? [rule.permission] : rule.kind === 'any' ? rule.permissions : [];
+    if (rule.kind !== 'authenticated' && !wanted.some((permission) => held.includes(permission))) {
       throw forbidden('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này');
     }
     return true;

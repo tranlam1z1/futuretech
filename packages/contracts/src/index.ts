@@ -492,3 +492,210 @@ export const resourceSchema = z.object({
   size: z.number(),
   status: z.enum(['PENDING', 'READY']),
 });
+
+// --- Academic: rooms, classes, sessions, enrolments, attendance --------------------
+
+export const roomInputSchema = z.object({
+  branchId: z.uuid(),
+  name: title,
+  capacity: z.number().int().min(1).max(500).nullish(),
+});
+export const updateRoomSchema = z.object({
+  name: title,
+  capacity: z.number().int().min(1).max(500).nullish(),
+  active: z.boolean(),
+  version,
+});
+export const roomSchema = z.object({
+  id: z.string(),
+  branchId: z.string(),
+  name: z.string(),
+  capacity: z.number().nullable(),
+  active: z.boolean(),
+  version: z.number(),
+});
+export const roomListSchema = z.object({ items: z.array(roomSchema) });
+
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ dạng HH:MM');
+export const ruleSchema = z.object({
+  weekday: z.number().int().min(1).max(7),
+  start: clock,
+  end: clock,
+  roomId: z.uuid(),
+});
+export type RuleInput = z.infer<typeof ruleSchema>;
+
+export const classInputSchema = z.object({
+  branchId: z.uuid(),
+  courseId: z.uuid(),
+  code: catalogCode,
+  name: title,
+  capacity: z.number().int().min(1, 'Sĩ số từ 1').max(60, 'Sĩ số tối đa 60'),
+  teacherId: z.uuid(),
+  assistantIds: z.array(z.uuid()).max(10).default([]),
+  startDate: z.iso.date(),
+  sessions: z.number().int().min(1).max(200, 'Tối đa 200 buổi'),
+  rules: z.array(ruleSchema).min(1, 'Cần ít nhất một khung giờ').max(14),
+});
+export type ClassInput = z.infer<typeof classInputSchema>;
+export const updateClassSchema = z.object({
+  name: title,
+  capacity: z.number().int().min(1).max(60),
+  active: z.boolean(),
+  version,
+});
+export const classTeachersSchema = z.object({
+  teacherId: z.uuid(),
+  assistantIds: z.array(z.uuid()).max(10).default([]),
+});
+
+export const sessionStatusSchema = z.enum([
+  'PLANNED',
+  'CONFIRMED',
+  'TEACHING',
+  'COMPLETED',
+  'CANCELLED',
+]);
+export const sessionItemSchema = z.object({
+  id: z.string(),
+  classId: z.string(),
+  className: z.string(),
+  classCode: z.string(),
+  number: z.number(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  roomId: z.string(),
+  roomName: z.string(),
+  teacherId: z.string(),
+  teacherName: z.string(),
+  status: sessionStatusSchema,
+  version: z.number(),
+});
+export type SessionItem = z.infer<typeof sessionItemSchema>;
+export const sessionPageSchema = page(sessionItemSchema);
+export const scheduleSchema = z.object({ items: z.array(sessionItemSchema) });
+
+const instant = z.iso.datetime({ offset: true });
+export const sessionQuerySchema = z.object({
+  from: instant,
+  to: instant,
+  classId: z.uuid().optional(),
+  roomId: z.uuid().optional(),
+  teacherId: z.uuid().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(500).default(100),
+});
+export type SessionQuery = z.infer<typeof sessionQuerySchema>;
+export const scheduleQuerySchema = z.object({ from: instant, to: instant });
+
+export const updateSessionSchema = z.object({
+  startsAt: instant,
+  endsAt: instant,
+  roomId: z.uuid(),
+  teacherId: z.uuid(),
+  reason: z.string().trim().min(1, 'Nhập lý do').max(300),
+  version,
+});
+export const reasonSchema = z.object({ reason: z.string().trim().min(1, 'Nhập lý do').max(300) });
+
+export const attendanceStatusSchema = z.enum([
+  'PRESENT',
+  'LATE',
+  'ABSENT_EXCUSED',
+  'ABSENT_UNEXCUSED',
+]);
+export const attendanceInputSchema = z.object({
+  records: z
+    .array(
+      z.object({
+        studentId: z.uuid(),
+        status: attendanceStatusSchema,
+        reason: z.string().trim().max(300).optional(),
+      }),
+    )
+    .max(100),
+});
+export type AttendanceInput = z.infer<typeof attendanceInputSchema>;
+export const makeupSchema = z.object({ studentId: z.uuid(), missedSessionId: z.uuid() });
+
+export const rosterRowSchema = z.object({
+  studentId: z.string(),
+  name: z.string(),
+  code: z.string(),
+  enrollmentId: z.string(),
+  kind: z.enum(['REGULAR', 'MAKEUP']),
+  status: z.enum(['PRESENT', 'LATE', 'ABSENT_EXCUSED', 'ABSENT_UNEXCUSED', 'EXPECTED']).nullable(),
+  history: z.array(
+    z.object({
+      from: z.string().nullable(),
+      to: z.string(),
+      reason: z.string().nullable(),
+      at: z.string(),
+      byName: z.string(),
+    }),
+  ),
+});
+export const sessionDetailSchema = sessionItemSchema.extend({
+  cancelReason: z.string().nullable(),
+  roster: z.array(rosterRowSchema),
+  canRecord: z.boolean(),
+  canManage: z.boolean(),
+});
+export type SessionDetail = z.infer<typeof sessionDetailSchema>;
+
+export const enrollInputSchema = z.object({
+  studentId: z.uuid(),
+  overrideWarnings: z.boolean().optional(),
+});
+export const transferSchema = z.object({
+  toClassId: z.uuid(),
+  reason: z.string().trim().min(1).max(300),
+});
+export const enrollmentStatusSchema = z.enum([
+  'PENDING',
+  'ACTIVE',
+  'HOLD',
+  'TRANSFERRED',
+  'COMPLETED',
+  'DROPPED',
+]);
+export const enrollmentSchema = z.object({
+  id: z.string(),
+  studentId: z.string(),
+  studentName: z.string(),
+  studentCode: z.string(),
+  classId: z.string(),
+  status: enrollmentStatusSchema,
+  overrides: z.array(z.string()),
+  reason: z.string().nullable(),
+});
+export type EnrollmentView = z.infer<typeof enrollmentSchema>;
+export const enrollmentHistorySchema = z.object({
+  items: z.array(
+    z.object({ action: z.string(), at: z.string(), actorName: z.string().nullable() }),
+  ),
+});
+
+export const classSummarySchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  branchId: z.string(),
+  courseName: z.string(),
+  teacherName: z.string(),
+  capacity: z.number(),
+  seatsTaken: z.number(),
+  active: z.boolean(),
+});
+export const classPageSchema = page(classSummarySchema);
+export const classDetailSchema = classSummarySchema.extend({
+  courseId: z.string(),
+  version: z.number(),
+  startDate: z.string(),
+  teacher: person,
+  assistants: z.array(person),
+  sessions: z.array(sessionItemSchema),
+  enrollments: z.array(enrollmentSchema),
+  canManage: z.boolean(),
+});
+export type ClassDetail = z.infer<typeof classDetailSchema>;
