@@ -1,6 +1,6 @@
 # F05 Curriculum and Learning Resources Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** One shared, versioned curriculum: programs, courses, chapters, lessons with private files, written by teachers and published by academic staff.
 
@@ -38,8 +38,8 @@ As F01/F02. Storage is private; no file is reachable without a permission check 
 
 ## Tasks
 
-- [ ] 1. Domain rules (sanitiser, YouTube, file signatures, permissions) and schema with immutability triggers.
-- [ ] 2. API: programs, courses, teachers, chapters, lessons, versions and their lifecycle.
-- [ ] 3. API: resource upload, completion, download.
-- [ ] 4. Web: `/staff/curriculum`, course and lesson pages, editor, upload.
-- [ ] 5. E2E, independent security review, docs, push, CI.
+- [x] 1. Domain rules (sanitiser, YouTube, file signatures, permissions) and schema with immutability triggers.
+- [x] 2. API: programs, courses, teachers, chapters, lessons, versions and their lifecycle.
+- [x] 3. API: resource upload, completion, download.
+- [x] 4. Web: `/staff/curriculum`, course and lesson pages, editor, upload.
+- [x] 5. E2E, independent security review, docs, push, CI.

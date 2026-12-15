@@ -141,7 +141,7 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 ## D-031 — Chi tiết F05
 
-- 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f05-curriculum.md`. Chưa có quét mã độc. CORS của storage khóa về `APP_ORIGIN`.
+- 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f05-curriculum.md`. Chưa có quét mã độc. CORS của storage khóa về `APP_ORIGIN`. Sau review: Học vụ bỏ được bản chưa công bố; tối đa 10 tệp tải dở mỗi người, hết hạn sau 1 giờ.
 
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 

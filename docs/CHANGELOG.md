@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 — chưa phát hành (F05 Chương trình và học liệu)
+
+### Added
+
+- Chương trình, khóa (cấp độ, độ tuổi, tiên quyết), chương, bài, thẻ, tìm kiếm.
+- Phiên bản bài học: nháp, chờ duyệt, công bố, lưu trữ; bản công bố bất biến trong database.
+- Trình soạn thảo, tệp riêng tư qua signed URL, link và video YouTube.
+- Gán giáo viên theo khóa.
+
+### Security
+
+- Sửa 10 phát hiện của security review, gồm lỗi cho phép bỏ qua kiểm tra loại tệp.
+- CORS của object storage khóa về `APP_ORIGIN`.
+
 ## 0.3.0 — chưa phát hành (F02 Hồ sơ học viên và phụ huynh)
 
 ### Added

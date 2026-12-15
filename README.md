@@ -40,6 +40,10 @@ Lệnh in mật khẩu tạm một lần. Đăng nhập tại http://localhost:3
 
 Biến `.env` mới so với F00: `MFA_ENCRYPTION_KEY` (xem `.env.example`). Đổi key sẽ làm mọi thiết lập xác thực hai bước mất hiệu lực.
 
+## Object storage
+
+Trình duyệt upload và tải tệp trực tiếp tới `S3_ENDPOINT` bằng URL có chữ ký: địa chỉ này phải truy cập được từ máy người dùng. Storage chỉ nhận CORS từ `APP_ORIGIN`; đổi `APP_ORIGIN` thì chạy lại `npm run infra:up`.
+
 ## Sao lưu (local)
 
 ```bash

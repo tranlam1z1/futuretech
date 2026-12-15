@@ -4,29 +4,26 @@ Phiên 2026-12-15.
 
 ## Vừa hoàn thành
 
-F02 code xong (REVIEW). Chi tiết: `PROJECT_STATUS.md`.
+F05 code xong (REVIEW). Chi tiết: `PROJECT_STATUS.md`.
 
 ## Git
 
-`feat/F00-bootstrap` → `feat/F01-identity` → `feat/F02-people` (mỗi nhánh tách từ nhánh trước), đã push, chưa merge.
-
-## Lệnh đã chạy
-
-`lint`, `typecheck`, `test`, `test:integration`, `test:e2e`, `build`, `format:check`, `db:migrate:dev` (people), gitleaks.
+`feat/F00-bootstrap` → `feat/F01-identity` → `feat/F02-people` → `feat/F05-curriculum`, đã push, chưa merge.
 
 ## Trạng thái máy local
 
-DB dev có dữ liệu giả do E2E tạo. 3 container `futuretech-*` đang chạy. Sau khi pull: `npm ci`, `npm run db:migrate:deploy`.
+DB dev có dữ liệu giả do E2E tạo; storage có tệp giả. 3 container `futuretech-*` đang chạy. Sau khi pull: `npm ci`, `npm run infra:up`, `npm run db:migrate:deploy`.
 
 ## Quyết định mới
 
-D-023 → D-027. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026, D-027.
+D-028 → D-031. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026, D-031.
 
 ## Lưu ý
 
-- Quy tắc truy cập phụ huynh nằm ở `backend-core/src/people/application/{guardians,portal}.ts`; sửa phải chạy people.int-spec.
-- Tài khoản học viên (`users.kind = STUDENT`) không xuất hiện trong quản trị tài khoản.
+- Prisma bỏ điều kiện quan hệ rỗng (`{ course: {} }`) khi nằm trong `OR`.
+- Component dùng hook trong `packages/ui` cần `'use client'`.
+- URL upload còn hạn 15 phút: tệp đã xác minh phải nằm ở key khác.
 
 ## Task tiếp theo
 
-Chờ người dùng duyệt phase kế (F03 hoặc F05).
+Chờ người dùng duyệt phase kế (F06 hoặc F03).
