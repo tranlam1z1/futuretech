@@ -61,6 +61,9 @@ const view = (user: UserRow): UserRecord => ({
   roles: user.grants,
 });
 
+/** Student accounts are managed through the student profile only. */
+const ADMINISTRABLE: Prisma.UserWhereInput = { kind: { not: 'STUDENT' } };
+
 const visibleTo = (actor: Actor): Prisma.UserWhereInput => {
   const scope = requireScope(actor, 'users:read');
   return scope === 'all' ? {} : { grants: { some: { branchId: { in: scope } } } };
@@ -74,6 +77,7 @@ export async function listUsers(
   const contains = query.search;
   const where: Prisma.UserWhereInput = {
     AND: [
+      ADMINISTRABLE,
       visibleTo(actor),
       contains
         ? {
@@ -99,7 +103,10 @@ export async function listUsers(
 }
 
 async function findUser(db: Db, id: string, scope: Prisma.UserWhereInput = {}) {
-  const user = await db.user.findFirst({ where: { AND: [{ id }, scope] }, include: withGrants });
+  const user = await db.user.findFirst({
+    where: { AND: [{ id }, ADMINISTRABLE, scope] },
+    include: withGrants,
+  });
   if (!user) throw notFound();
   return user;
 }
@@ -125,6 +132,9 @@ function contacts(input: { email?: string; phone?: string }) {
 async function checkGrants(db: Db, grants: Grant[]): Promise<Grant[]> {
   const unique = [...new Map(grants.map((g) => [`${g.role}@${g.branchId}`, g])).values()];
   for (const grant of unique) {
+    if (grant.role === 'STUDENT') {
+      throw invalid('INVALID_GRANT', 'Tài khoản học viên được tạo từ hồ sơ học viên');
+    }
     const problem = grantProblem(grant);
     if (problem) throw invalid('INVALID_GRANT', problem);
   }
@@ -180,7 +190,7 @@ export async function createUser(
 /** Applies a change only if nobody else edited the row since the caller read it. */
 async function claimVersion(db: Db, id: string, version: number): Promise<void> {
   const { count } = await db.user.updateMany({
-    where: { id, version },
+    where: { id, version, ...ADMINISTRABLE },
     data: { version: { increment: 1 } },
   });
   if (count === 0) {

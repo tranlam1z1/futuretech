@@ -196,3 +196,97 @@ export const auditEventSchema = z.object({
 });
 export type AuditEventView = z.infer<typeof auditEventSchema>;
 export const auditPageSchema = page(auditEventSchema);
+
+// --- Students and guardians ----------------------------------------------------
+
+const MAX_AGE_YEARS = 30;
+const birthDate = z.iso.date('Ngày sinh không hợp lệ').refine((value) => {
+  const age = (Date.now() - Date.parse(value)) / (365.25 * 24 * 60 * 60 * 1000);
+  return age >= 0 && age <= MAX_AGE_YEARS;
+}, 'Ngày sinh không hợp lệ');
+const note = z.string().trim().max(500, 'Tối đa 500 ký tự').optional();
+
+export const studentInputSchema = z.object({
+  name: personName,
+  birthDate,
+  school: note,
+  grade: z.string().trim().max(30, 'Tối đa 30 ký tự').optional(),
+  interests: note,
+  abilities: note,
+  branchId: z.uuid('Chọn cơ sở'),
+});
+export type StudentInput = z.infer<typeof studentInputSchema>;
+export const updateStudentSchema = studentInputSchema.extend({ active: z.boolean(), version });
+export type UpdateStudentInput = z.infer<typeof updateStudentSchema>;
+
+export const relationshipSchema = z.enum(['FATHER', 'MOTHER', 'OTHER']);
+export type RelationshipName = z.infer<typeof relationshipSchema>;
+
+const guardianContact = {
+  name: personName,
+  phone: z.string().trim().min(1, 'Nhập số điện thoại').max(20),
+  email: contact,
+};
+export const addGuardianSchema = z.object({ ...guardianContact, relationship: relationshipSchema });
+export type AddGuardianInput = z.infer<typeof addGuardianSchema>;
+export const updateGuardianSchema = z.object({ ...guardianContact, version });
+export type UpdateGuardianInput = z.infer<typeof updateGuardianSchema>;
+
+export const studentSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  birthDate: z.string(),
+  school: z.string().nullable(),
+  grade: z.string().nullable(),
+  interests: z.string().nullable(),
+  abilities: z.string().nullable(),
+  branchId: z.string(),
+  active: z.boolean(),
+  version: z.number(),
+});
+export type StudentView = z.infer<typeof studentSchema>;
+export const studentPageSchema = page(studentSchema);
+
+export const studentDetailSchema = studentSchema.extend({
+  guardians: z.array(
+    z.object({
+      linkId: z.string(),
+      guardianId: z.string(),
+      name: z.string(),
+      phone: z.string(),
+      email: z.string().nullable(),
+      relationship: relationshipSchema,
+      verified: z.boolean(),
+      hasAccount: z.boolean(),
+      version: z.number(),
+    }),
+  ),
+});
+export type StudentDetail = z.infer<typeof studentDetailSchema>;
+
+/** `null`: the parent role was added to an account that already has a password. */
+export const issuedAccountSchema = z.object({ temporaryPassword: z.string().nullable() });
+
+/** What a parent or the student sees: no internal notes. */
+export const childSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  birthDate: z.string(),
+  school: z.string().nullable(),
+  grade: z.string().nullable(),
+  branchName: z.string(),
+});
+export type ChildView = z.infer<typeof childSchema>;
+export const childrenSchema = z.object({ items: z.array(childSchema) });
+
+export const signInCodeSchema = z.object({
+  code: z.string(),
+  qrDataUrl: z.string(),
+  expiresAt: z.string(),
+});
+export const studentSignInSchema = z.object({
+  code: z.string().trim().min(1, 'Nhập mã').max(20),
+});
+export type StudentSignInInput = z.infer<typeof studentSignInSchema>;

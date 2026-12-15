@@ -1,0 +1,342 @@
+import { randomInt, randomUUID } from 'node:crypto';
+import {
+  call,
+  createUser,
+  type Harness,
+  PASSWORD,
+  sessionCookie,
+  signIn,
+  signInAs,
+  startApp,
+} from './support.js';
+
+let h: Harness;
+let north: { id: string };
+let south: { id: string };
+let asAdmin: string;
+let asNorth: string; // academic staff of the north branch
+let asSouth: string;
+
+const newBranch = () =>
+  h.prisma.branch.create({
+    data: { code: `T-${randomUUID().slice(0, 8)}`, name: 'Cơ sở giả lập' },
+  });
+const phone = () => `+849${randomInt(10_000_000, 99_999_999)}`;
+const get = (path: string, cookie: string) => call(h, 'get', path, cookie);
+const post = (path: string, cookie: string, body: object = {}) =>
+  call(h, 'post', path, cookie).send(body);
+const login = (identifier: string, password: string) =>
+  call(h, 'post', '/auth/login').send({ identifier, password });
+
+const studentBody = (branchId: string, extra: object = {}) => ({
+  name: `Học viên ${randomUUID().slice(0, 8)}`,
+  birthDate: '2016-05-20',
+  school: 'Tiểu học giả lập',
+  branchId,
+  ...extra,
+});
+async function newStudent(branchId = north.id, cookie = asAdmin) {
+  const res = await post('/students', cookie, studentBody(branchId)).expect(201);
+  return res.body as { id: string; code: string; name: string; version: number };
+}
+
+/** Adds a guardian to a student and returns the link. */
+async function addGuardian(studentId: string, number = phone(), cookie = asAdmin) {
+  const res = await post(`/students/${studentId}/guardians`, cookie, {
+    name: 'Phụ huynh giả lập',
+    phone: number,
+    relationship: 'MOTHER',
+  }).expect(201);
+  const links = res.body.guardians as {
+    linkId: string;
+    guardianId: string;
+    phone: string;
+    verified: boolean;
+  }[];
+  return links.find((link) => link.phone === number)!;
+}
+
+/** A parent who has signed in and chosen a password, with one verified child. */
+async function parentOf(studentId: string) {
+  const link = await addGuardian(studentId);
+  await post(`/guardian-links/${link.linkId}/verify`, asAdmin).expect(200);
+  const issued = await post(`/guardians/${link.guardianId}/account`, asAdmin).expect(200);
+  const password = 'parent-password-123';
+  const first = await login(link.phone, issued.body.temporaryPassword).expect(200, {
+    nextStep: 'PASSWORD_CHANGE',
+  });
+  const changed = await post('/auth/password', sessionCookie(first), {
+    currentPassword: issued.body.temporaryPassword,
+    newPassword: password,
+  }).expect(200);
+  return { ...link, cookie: sessionCookie(changed) };
+}
+
+beforeAll(async () => {
+  h = await startApp();
+  [north, south] = await Promise.all([newBranch(), newBranch()]);
+  const admin = await createUser(h, { grants: [{ role: 'ADMIN' }], mfa: true });
+  asAdmin = await signInAs(h, admin);
+  const a = await createUser(h, { grants: [{ role: 'ACADEMIC', branchId: north.id }] });
+  const b = await createUser(h, { grants: [{ role: 'ADMISSIONS', branchId: south.id }] });
+  asNorth = await signIn(h, a.email);
+  asSouth = await signIn(h, b.email);
+});
+afterAll(async () => {
+  await h?.stop();
+});
+beforeEach(async () => {
+  await h.clearRateLimits();
+});
+
+describe('student profiles', () => {
+  it('get an internal code and keep the CRM fields', async () => {
+    const res = await post(
+      '/students',
+      asNorth,
+      studentBody(north.id, { grade: '4A', interests: 'Robot', abilities: 'Scratch' }),
+    ).expect(201);
+    expect(res.body.code).toMatch(/^HV-\d{6,}$/);
+    expect(res.body).toMatchObject({ birthDate: '2016-05-20', grade: '4A', active: true });
+
+    const events = await h.prisma.auditEvent.findMany({ where: { objectId: res.body.id } });
+    expect(events.map((e) => e.action)).toEqual(['student.created']);
+    expect(JSON.stringify(events)).not.toContain(res.body.name);
+  });
+
+  it.each([
+    ['a future birth date', { birthDate: '2999-01-01' }],
+    ['an impossible date', { birthDate: '2016-02-30' }],
+    ['no name', { name: ' ' }],
+  ])('are refused with %s', async (_name, extra) => {
+    await post('/students', asAdmin, studentBody(north.id, extra)).expect(400);
+  });
+
+  it('are searchable, paged and editable with a version', async () => {
+    const student = await newStudent();
+    const found = await get(`/students?search=${student.code}`, asNorth).expect(200);
+    expect(found.body.items.map((s: { id: string }) => s.id)).toEqual([student.id]);
+
+    const edit = () =>
+      call(h, 'patch', `/students/${student.id}`, asNorth).send({
+        ...studentBody(north.id),
+        active: true,
+        version: 1,
+      });
+    await edit().expect(200);
+    await edit().expect(409);
+  });
+
+  it('of another branch do not exist for a staff member', async () => {
+    const theirs = await newStudent(south.id);
+    const link = await addGuardian(theirs.id);
+    await get(`/students/${theirs.id}`, asNorth).expect(404);
+    await call(h, 'patch', `/students/${theirs.id}`, asNorth)
+      .send({ ...studentBody(north.id), active: true, version: 1 })
+      .expect(404);
+    await post(`/students/${theirs.id}/guardians`, asNorth, {
+      name: 'A',
+      phone: phone(),
+      relationship: 'OTHER',
+    }).expect(404);
+    await post(`/guardian-links/${link.linkId}/verify`, asNorth).expect(404);
+    await post(`/guardian-links/${link.linkId}/revoke`, asNorth).expect(404);
+    await post(`/guardians/${link.guardianId}/account`, asNorth).expect(404);
+    await call(h, 'patch', `/guardians/${link.guardianId}`, asNorth)
+      .send({ name: 'x', phone: phone(), version: 1 })
+      .expect(404);
+    await post(`/students/${theirs.id}/sign-in-code`, asNorth).expect(404);
+    await post(`/students/${theirs.id}/sign-in-code/revoke`, asNorth).expect(404);
+
+    const list = await get('/students?pageSize=100', asNorth).expect(200);
+    expect(list.body.items.map((s: { id: string }) => s.id)).not.toContain(theirs.id);
+    await post('/students', asNorth, studentBody(south.id)).expect(403);
+    await get(`/students/${theirs.id}`, asSouth).expect(200);
+  });
+
+  it('are closed to roles without the duty', async () => {
+    const teacher = await createUser(h, { grants: [{ role: 'TEACHER', branchId: north.id }] });
+    const director = await createUser(h, { grants: [{ role: 'DIRECTOR' }], mfa: true });
+    const asDirector = await signInAs(h, director);
+    await get('/students', await signIn(h, teacher.email)).expect(403);
+    await get('/students', asDirector).expect(200);
+    await post('/students', asDirector, studentBody(north.id)).expect(403);
+    await call(h, 'get', '/students').expect(401);
+  });
+});
+
+describe('guardians', () => {
+  it('are one record per phone, shared by their children', async () => {
+    const [first, second] = [await newStudent(), await newStudent()];
+    const number = phone();
+    const a = await addGuardian(first.id, number);
+    const res = await post(`/students/${second.id}/guardians`, asAdmin, {
+      name: 'Tên khác',
+      phone: `0${number.slice(3)}`,
+      relationship: 'MOTHER',
+    }).expect(201);
+    expect(res.body.guardians[0]).toMatchObject({ guardianId: a.guardianId, verified: false });
+    expect(res.body.guardians[0].name).toBe('Phụ huynh giả lập');
+  });
+
+  it('get an account only after the link is verified, with the parent role only', async () => {
+    const student = await newStudent();
+    const link = await addGuardian(student.id);
+    const account = () => post(`/guardians/${link.guardianId}/account`, asNorth);
+    expect((await account().expect(409)).body.code).toBe('NOT_VERIFIED');
+    await post(`/guardian-links/${link.linkId}/verify`, asNorth).expect(200);
+    const res = await account().expect(200);
+    expect(res.body.temporaryPassword).toEqual(expect.any(String));
+    await account().expect(409);
+
+    const user = await h.prisma.user.findUniqueOrThrow({
+      where: { phone: link.phone },
+      include: { grants: true },
+    });
+    expect([user.kind, user.grants.map((g) => g.role)]).toEqual(['PARENT', ['PARENT']]);
+    const events = await h.prisma.auditEvent.findMany({ where: { objectId: link.guardianId } });
+    expect(JSON.stringify(events)).not.toContain(link.phone);
+  });
+
+  it('cannot take over an existing staff account unless an admin links it', async () => {
+    const staff = await createUser(h, { grants: [{ role: 'TEACHER', branchId: north.id }] });
+    const student = await newStudent();
+    const link = await addGuardian(student.id, staff.phone);
+    await post(`/guardian-links/${link.linkId}/verify`, asNorth).expect(200);
+    const refused = await post(`/guardians/${link.guardianId}/account`, asNorth).expect(409);
+    expect(refused.body.code).toBe('ACCOUNT_EXISTS');
+
+    await post(`/guardians/${link.guardianId}/account`, asAdmin).expect(200, {
+      temporaryPassword: null,
+    });
+    const me = await get('/auth/me', await signIn(h, staff.email)).expect(200);
+    expect(me.body.permissions).toContain('children:read');
+  });
+});
+
+describe('parent portal', () => {
+  it('shows each parent their own verified children and nothing else', async () => {
+    const [mine, sibling, other] = [await newStudent(), await newStudent(), await newStudent()];
+    const parentA = await parentOf(mine.id);
+    const parentB = await parentOf(other.id);
+    const second = await addGuardian(sibling.id, parentA.phone);
+    const children = async () =>
+      (await get('/me/children', parentA.cookie).expect(200)).body.items.map(
+        (c: { id: string }) => c.id,
+      );
+
+    expect(await children()).toEqual([mine.id]); // the new link is not verified yet
+    await get(`/me/children/${sibling.id}`, parentA.cookie).expect(404);
+    await post(`/guardian-links/${second.linkId}/verify`, asAdmin).expect(200);
+    expect((await children()).sort()).toEqual([mine.id, sibling.id].sort());
+
+    await get(`/me/children/${other.id}`, parentA.cookie).expect(404);
+    await get(`/me/children/${mine.id}`, parentB.cookie).expect(404);
+    await get(`/students/${mine.id}`, parentA.cookie).expect(403);
+
+    await post(`/guardian-links/${second.linkId}/revoke`, asAdmin).expect(200);
+    expect(await children()).toEqual([mine.id]);
+    await get(`/me/children/${sibling.id}`, parentA.cookie).expect(404);
+
+    await call(h, 'patch', `/students/${mine.id}`, asAdmin)
+      .send({ ...studentBody(north.id), active: false, version: 1 })
+      .expect(200);
+    expect(await children()).toEqual([]);
+  });
+
+  it('is not open to staff', async () => {
+    await get('/me/children', asNorth).expect(403);
+    await get('/me/student', asNorth).expect(403);
+  });
+});
+
+describe('student sign-in code', () => {
+  const issue = async (id: string, cookie = asNorth) =>
+    (await post(`/students/${id}/sign-in-code`, cookie).expect(200)).body as {
+      code: string;
+      qrDataUrl: string;
+      expiresAt: string;
+    };
+  const enter = (code: string) => call(h, 'post', '/auth/student').send({ code });
+  const refusal = { code: 'INVALID_CODE', message: 'Mã không đúng hoặc đã hết hạn' };
+
+  it('signs a child in once, to their own profile only', async () => {
+    const student = await newStudent();
+    const issued = await issue(student.id);
+    expect(issued.qrDataUrl).toMatch(/^data:image\/png;base64,/);
+    const minutes = (Date.parse(issued.expiresAt) - Date.now()) / 60_000;
+    expect(minutes).toBeGreaterThan(9);
+    expect(minutes).toBeLessThanOrEqual(10);
+
+    const res = await enter(issued.code.toLowerCase().replace('-', ' ')).expect(200);
+    const cookie = sessionCookie(res);
+    const own = await get('/me/student', cookie).expect(200);
+    expect(own.body.id).toBe(student.id);
+    await get('/students', cookie).expect(403);
+    await get('/me/children', cookie).expect(403);
+    await post('/auth/password', cookie, {
+      currentPassword: PASSWORD,
+      newPassword: 'a-new-password-789',
+    }).expect(401);
+
+    expect((await enter(issued.code).expect(401)).body).toMatchObject(refusal);
+    const session = await h.prisma.session.findFirstOrThrow({
+      where: { user: { student: { id: student.id } } },
+    });
+    expect(session.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(2 * 60 * 60_000);
+    const events = await h.prisma.auditEvent.findMany({ where: { objectId: student.id } });
+    expect(JSON.stringify(events)).not.toContain(issued.code);
+  });
+
+  it('is refused when expired, replaced, revoked or for an archived student', async () => {
+    const student = await newStudent();
+    const expired = await issue(student.id);
+    await h.prisma.studentCode.updateMany({
+      where: { studentId: student.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    await enter(expired.code).expect(401);
+
+    const old = await issue(student.id);
+    const latest = await issue(student.id);
+    await enter(old.code).expect(401);
+    const cookie = sessionCookie(await enter(latest.code).expect(200));
+
+    const unused = await issue(student.id);
+    await post(`/students/${student.id}/sign-in-code/revoke`, asNorth).expect(204);
+    await enter(unused.code).expect(401);
+    await get('/me/student', cookie).expect(401);
+
+    const before = await issue(student.id);
+    await call(h, 'patch', `/students/${student.id}`, asAdmin)
+      .send({ ...studentBody(north.id), active: false, version: 1 })
+      .expect(200);
+    expect((await enter(before.code).expect(401)).body).toMatchObject(refusal);
+    await post(`/students/${student.id}/sign-in-code`, asNorth).expect(409);
+  });
+
+  it('cannot be guessed at speed', async () => {
+    for (let i = 0; i < 20; i++) await enter(`AAAAA-AAA${10 + i}`).expect(401);
+    await enter('AAAAA-AAAAA').expect(429);
+  });
+
+  it('never appears in account administration or gains a role', async () => {
+    const student = await newStudent();
+    await issue(student.id);
+    const { userId } = await h.prisma.student.findUniqueOrThrow({ where: { id: student.id } });
+    await get(`/users/${userId}`, asAdmin).expect(404);
+    await call(h, 'put', `/users/${userId}/roles`, asAdmin)
+      .send({ roles: [{ role: 'ADMIN', branchId: null }], version: 1 })
+      .expect(404);
+    await post(`/users/${userId}/reset-password`, asAdmin).expect(404);
+    const list = await get(`/users?search=${encodeURIComponent(student.name)}`, asAdmin).expect(
+      200,
+    );
+    expect(list.body.total).toBe(0);
+    await post('/users', asAdmin, {
+      name: 'A',
+      email: `${randomUUID()}@example.test`,
+      roles: [{ role: 'STUDENT', branchId: null }],
+    }).expect(400);
+  });
+});

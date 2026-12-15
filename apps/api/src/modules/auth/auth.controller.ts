@@ -12,6 +12,7 @@ import {
   recordAudit,
   type RequestMeta,
   type SignIn,
+  signInWithCode,
   verifyMfa,
 } from '@futuretech/backend-core';
 import {
@@ -22,6 +23,8 @@ import {
   type Me,
   type MfaCodeInput,
   mfaCodeSchema,
+  type StudentSignInInput,
+  studentSignInSchema,
 } from '@futuretech/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Post, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -40,6 +43,7 @@ const PER_IDENTIFIER_AND_IP = 5;
 const PER_IDENTIFIER = 20;
 const DAY_SECONDS = 24 * 60 * 60;
 const MFA_PER_DAY = 20;
+const CODES_PER_IP = 20;
 
 type Limit = [key: string, limit: number, windowSeconds?: number];
 
@@ -99,6 +103,22 @@ export class AuthController {
       () => login(this.dependencies.identity, body, meta),
     );
     return this.signedIn(res, result);
+  }
+
+  @Post('student')
+  @Public()
+  @HttpCode(200)
+  @ApiZodBody(studentSignInSchema)
+  async student(
+    @Body(new ZodPipe(studentSignInSchema)) body: StudentSignInInput,
+    @Meta() meta: RequestMeta,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    // Per address only: a guess does not name an account.
+    const session = await this.guarded('student', meta, [[`code:${meta.ip}`, CODES_PER_IP]], () =>
+      signInWithCode(this.dependencies.identity, body.code, meta),
+    );
+    return this.signedIn(res, { ...session, step: null });
   }
 
   @Get('me')

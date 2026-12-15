@@ -14,3 +14,7 @@ export * from './identity/application/audit-log.js';
 export * from './identity/application/branches.js';
 export * from './identity/application/users.js';
 export * from './people/domain/sign-in-code.js';
+export * from './people/application/students.js';
+export * from './people/application/guardians.js';
+export * from './people/application/portal.js';
+export * from './people/application/student-access.js';
