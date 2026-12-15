@@ -4,6 +4,7 @@ import { Button, Card, ErrorState, LoadingState } from '@futuretech/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { ApiRequestError } from '../../lib/api-client';
+import { landingFor } from '../../lib/landing';
 import { CredentialsForm, MfaVerifyForm, PasswordChangeForm } from './forms';
 import { MfaEnroll } from './mfa-enroll';
 import { useMe } from './use-me';
@@ -20,13 +21,13 @@ export function LoginFlow() {
   const router = useRouter();
   const me = useMe();
   const signOut = useSignOut();
-  const finished = me.data?.nextStep === null;
+  const landing = me.data?.nextStep === null ? landingFor(me.data.permissions) : null;
 
   useEffect(() => {
-    if (finished) router.replace('/staff');
-  }, [finished, router]);
+    if (landing) router.replace(landing);
+  }, [landing, router]);
 
-  if (me.isPending || finished) return <LoadingState />;
+  if (me.isPending || landing) return <LoadingState />;
   if (me.isError) {
     const signedOut = me.error instanceof ApiRequestError && me.error.status === 401;
     return signedOut ? (

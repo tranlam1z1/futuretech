@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { AreaShell } from '../../components/area-shell';
+import { PortalGate } from '../../../features/portal/portal-gate';
 
 export const metadata: Metadata = {
   title: 'Cổng học viên',
@@ -8,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <AreaShell area="Cổng học viên">{children}</AreaShell>;
+  return (
+    <PortalGate area="Cổng học viên" permission="self:read" signInPath="/student/enter">
+      {children}
+    </PortalGate>
+  );
 }

@@ -23,6 +23,21 @@ const ACTIONS: Record<string, string> = {
   'user.mfa_reset': 'Đặt lại xác thực hai bước',
   'branch.created': 'Tạo cơ sở',
   'branch.updated': 'Sửa cơ sở',
+  'student.created': 'Tạo hồ sơ học viên',
+  'student.updated': 'Sửa hồ sơ học viên',
+  'student.archived': 'Ngừng hồ sơ học viên',
+  'student.code_issued': 'Cấp mã đăng nhập',
+  'student.access_revoked': 'Thu hồi đăng nhập học viên',
+  'guardian.linked': 'Liên kết phụ huynh',
+  'guardian.verified': 'Xác minh phụ huynh',
+  'guardian.revoked': 'Gỡ liên kết phụ huynh',
+  'guardian.updated': 'Sửa phụ huynh',
+  'guardian.account_issued': 'Cấp tài khoản phụ huynh',
+  'auth.student_sign_in': 'Học viên đăng nhập',
+  'auth.rate_limited': 'Tạm khóa do thử quá nhiều',
+  'auth.mfa_failed': 'Sai mã xác thực',
+  'auth.password_change_failed': 'Đổi mật khẩu thất bại',
+  'auth.mfa_enrollment_started': 'Bắt đầu thiết lập xác thực',
 };
 
 const HEADERS = ['Thời gian', 'Người thực hiện', 'Hành động', 'Đối tượng'];

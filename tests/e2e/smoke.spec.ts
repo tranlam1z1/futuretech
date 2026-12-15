@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-for (const path of ['/', '/login', '/teacher', '/student', '/parent', '/status']) {
+for (const path of ['/', '/login', '/teacher', '/student/enter', '/status']) {
   test(`${path}: renders, fits the viewport, no serious accessibility violation`, async ({
     page,
   }) => {
@@ -20,7 +20,7 @@ for (const path of ['/', '/login', '/teacher', '/student', '/parent', '/status']
 }
 
 test('every navigation link is fully visible without scrolling', async ({ page }) => {
-  await page.goto('/parent');
+  await page.goto('/teacher');
   for (const link of await page.getByRole('navigation').getByRole('link').all()) {
     await expect(link).toBeInViewport({ ratio: 1 });
   }

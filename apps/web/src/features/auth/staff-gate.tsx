@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { ApiRequestError } from '../../lib/api-client';
+import { landingFor } from '../../lib/landing';
 import { useMe } from './use-me';
 import { useSignOut } from './use-sign-out';
 
 const LINKS = [
   { href: '/staff', label: 'Tổng quan' },
+  { href: '/staff/students', label: 'Học viên', permission: 'students:read' },
   { href: '/staff/settings', label: 'Cài đặt' },
 ];
 
@@ -20,13 +22,16 @@ export function StaffGate({ children }: { children: ReactNode }) {
   const me = useMe();
   const signOut = useSignOut();
   const signedOut = me.isError && me.error instanceof ApiRequestError && me.error.status === 401;
-  const mustFinish = signedOut || Boolean(me.data?.nextStep);
+  // Parents and students have their own portals.
+  const elsewhere = me.data && !me.data.nextStep ? landingFor(me.data.permissions) : '/staff';
+  const target =
+    signedOut || me.data?.nextStep ? '/login' : elsewhere === '/staff' ? null : elsewhere;
 
   useEffect(() => {
-    if (mustFinish) router.replace('/login');
-  }, [mustFinish, router]);
+    if (target) router.replace(target);
+  }, [target, router]);
 
-  if (me.isPending || mustFinish) return <LoadingState />;
+  if (me.isPending || target) return <LoadingState />;
   if (me.isError) {
     return <ErrorState description={me.error.message} onRetry={() => void me.refetch()} />;
   }
@@ -35,7 +40,9 @@ export function StaffGate({ children }: { children: ReactNode }) {
       area="Cổng nhân viên"
       nav={
         <>
-          {LINKS.map(({ href, label }) => (
+          {LINKS.filter(
+            (link) => !link.permission || me.data.permissions.includes(link.permission),
+          ).map(({ href, label }) => (
             <Link
               key={href}
               href={href}

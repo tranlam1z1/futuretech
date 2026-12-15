@@ -73,3 +73,15 @@ test('goes to the staff area once nothing is pending', async () => {
   renderWithQuery(<LoginFlow />);
   await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/staff'));
 });
+
+test.each([
+  [['children:read'], '/parent'],
+  [['self:read'], '/student'],
+  [['students:read', 'children:read'], '/staff'],
+])('lands an account with %j on %s', async (permissions, path) => {
+  stubApi({
+    'GET /auth/me': () => [200, { id: 'u', name: 'A', roles: [], permissions, nextStep: null }],
+  });
+  renderWithQuery(<LoginFlow />);
+  await vi.waitFor(() => expect(replace).toHaveBeenCalledWith(path));
+});
