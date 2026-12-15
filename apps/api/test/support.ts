@@ -60,7 +60,14 @@ export interface UserOptions {
   disabled?: boolean;
 }
 
-export async function createUser(h: Harness, options: UserOptions = {}) {
+export interface TestUser {
+  id: string;
+  email: string;
+  phone: string;
+  secret?: string;
+}
+
+export async function createUser(h: Harness, options: UserOptions = {}): Promise<TestUser> {
   const email = `${randomUUID()}@example.test`;
   const phone = `+849${String(randomInt(10_000_000, 99_999_999))}`;
   const secret = options.mfa ? generateTotpSecret() : undefined;
@@ -76,7 +83,7 @@ export async function createUser(h: Harness, options: UserOptions = {}) {
       grants: { create: options.grants ?? [] },
     },
   });
-  return { ...user, email, phone, secret };
+  return { id: user.id, email, phone, secret };
 }
 
 export const currentCode = (secret: string, offset = 0) =>
