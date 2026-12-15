@@ -4,33 +4,32 @@ Phiên 2026-12-15.
 
 ## Vừa hoàn thành
 
-F00 xong: 8/8 task DONE, Gate G0 đạt. F00-08 đóng theo [CI run 1](https://github.com/tranlam1z1/futuretech/actions/runs/49456550724) trên `2681f80` (`verify`, `security`: success). Chi tiết và số liệu: `PROJECT_STATUS.md`.
+F01 code xong (REVIEW). Chi tiết: `PROJECT_STATUS.md`.
 
-## File
+## Git
 
-Toàn bộ repo ngoài 3 tài liệu nguồn là file mới, commit trên nhánh `feat/F00-bootstrap` (người dùng duyệt). 3 tài liệu nguồn không bị sửa; tiến độ theo dõi ở PROJECT_STATUS thay vì tick checkbox trong plan.
+Nhánh `feat/F01-identity` (tách từ `feat/F00-bootstrap`), đã push. Chưa merge nhánh nào vào `main`.
 
 ## Lệnh đã chạy
 
-`npm install`, `npm ci` (bản sao sạch), `npm run infra:up`, `db:migrate:dev -- --name init_platform`, `db:migrate:deploy`, `db:seed`, `lint`, `typecheck`, `test`, `test:integration`, `build`, `test:e2e`, `dev` + worker `smoke`, gitleaks, `npm audit`.
+`lint`, `typecheck`, `test`, `test:integration`, `test:e2e`, `build`, `format:check`, `db:migrate:dev` (identity, restrict_branch_delete), `backup.sh`, `restore-check.sh`, `nginx -t`, gitleaks, `npm audit`.
 
 ## Trạng thái máy local
 
-- `.env` được tạo từ `.env.example` (giá trị local).
-- 3 container `futuretech-*` đang chạy; dừng bằng `npm run infra:down`.
-- Không còn process dev nào của phiên này.
+- `.env` có thêm `MFA_ENCRYPTION_KEY`.
+- DB dev có tài khoản và cơ sở giả do E2E tạo (`e2e-*@example.test`); DB `futuretech_test` cho integration test.
+- 3 container `futuretech-*` đang chạy (`npm run infra:down` để dừng).
 
 ## Quyết định mới
 
-D-002 → D-011 trong `DECISION_LOG.md`; D-002, D-003, D-004, D-006 chờ xác nhận.
+D-012 → D-022. Chờ xác nhận: D-016 → D-019, D-021. Mở: D-020.
 
 ## Lưu ý
 
-- Trên Windows, dừng `npm run dev` bằng công cụ ngoài terminal có thể để sót process con; kiểm tra port 3000/3001.
-- Jest sandbox `process.env`: integration test đọc `.env` bằng `util.parseEnv`.
-- Git Bash đổi đường dẫn khi mount Docker: dùng `MSYS_NO_PATHCONV=1`.
-- `NODE_ENV` bắt buộc cho API và worker.
+- Máy khác hoặc clone mới: copy `.env.example` thành `.env` (hoặc thêm `MFA_ENCRYPTION_KEY`), chạy `db:migrate:deploy`.
+- Component dùng hook trong `packages/ui` cần `'use client'`: chỉ `build` phát hiện được.
+- Integration test dùng DB `<tên>_test` và xóa key `rl:*` trong Redis local.
 
 ## Task tiếp theo
 
-Người dùng duyệt F01 (và quyết định merge `feat/F00-bootstrap` vào `main`), rồi bắt đầu F01-01. Docs đóng G0 đã commit và push (`f17751d`).
+F02-01 sau khi người dùng duyệt. Cần Q07 trước khi dùng dữ liệu thật.

@@ -1,6 +1,6 @@
 # FutureTech
 
-Nền tảng quản lý và đào tạo công nghệ, lập trình, Robotics. Hiện ở giai đoạn **F00 — Bootstrap**: chưa có chức năng nghiệp vụ, chưa dùng được cho dữ liệu thật.
+Nền tảng quản lý và đào tạo công nghệ, lập trình, Robotics. Đã có **F00 — Bootstrap** và **F01 — đăng nhập, phân quyền, cơ sở, nhật ký**. Chưa dùng được cho dữ liệu thật (chính sách dữ liệu trẻ em chưa được duyệt).
 
 ## Yêu cầu
 
@@ -28,6 +28,25 @@ npm run dev
 
 Kiểm tra worker (khi `npm run dev` đang chạy): `npm run smoke -w @futuretech/worker`.
 
+## Tài khoản quản trị đầu tiên
+
+Sau khi migrate và `npm run build`:
+
+```bash
+npm run admin:create -- --name "Họ tên" --email admin@example.vn
+```
+
+Lệnh in mật khẩu tạm một lần. Đăng nhập tại http://localhost:3000/login, đổi mật khẩu rồi thiết lập ứng dụng xác thực. Lưu mã khôi phục: nếu chỉ có một quản trị viên và mất cả điện thoại lẫn mã, hiện chưa có lệnh đặt lại.
+
+Biến `.env` mới so với F00: `MFA_ENCRYPTION_KEY` (xem `.env.example`). Đổi key sẽ làm mọi thiết lập xác thực hai bước mất hiệu lực.
+
+## Sao lưu (local)
+
+```bash
+bash infra/scripts/backup.sh
+bash infra/scripts/restore-check.sh backups/<file>.dump
+```
+
 ## Kiểm tra
 
 ```bash
@@ -54,4 +73,4 @@ docs/         PRD, architecture, plan, trạng thái, quyết định
 - Migration mới: `npm run db:migrate:dev -- --name <ten>`. Không dùng `db push` cho production.
 - `npm run infra:down` dừng dịch vụ, giữ dữ liệu. Đừng thêm `-v` trừ khi muốn xóa dữ liệu local.
 - Giá trị trong `.env.example` chỉ cho local; API từ chối chúng khi `NODE_ENV=production`.
-- Dockerfile cho app và Nginx chưa có (thuộc giai đoạn release).
+- Production: Nginx theo `infra/nginx/futuretech.conf`, `TRUST_PROXY_HOPS=1`, `APP_ORIGIN` https. Dockerfile cho app chưa có (giai đoạn release).

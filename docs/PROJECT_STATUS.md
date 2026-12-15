@@ -4,57 +4,56 @@ Cập nhật: 2026-12-15
 
 ## Giai đoạn hiện tại
 
-**F00 — Bootstrap: hoàn thành.** 8/8 task DONE. **Gate G0 đã đạt** (CI pass, 2026-12-15). Dừng ở ranh giới Phase, chờ duyệt F01.
-Chưa bắt đầu F01. Chưa có PRD ID nào hoàn thành (0/143).
+**F01 — Identity, organization, security: code xong, ở trạng thái REVIEW** (chờ người dùng demo/UAT). Nhánh `feat/F01-identity`, chưa merge.
+Chưa bắt đầu F02. PRD ID hoàn thành: 0/143 (chi tiết: `traceability/TRACEABILITY.md`).
 
-## Task F00
+## F00 — hoàn thành
 
-Chung: Phase F00 · Priority: bắt buộc trước P1 · Requirement ID: không có (nền tảng kỹ thuật).
-Acceptance criteria: nguyên văn tại Implementation Plan §4.
+8/8 task DONE, Gate G0 đạt ([CI](https://github.com/tranlam1z1/futuretech/actions/runs/49456550724)). Chưa merge vào `main`.
 
-| Task                        | Phụ thuộc | Trạng thái | File chính                                      | Bằng chứng                                                                                                                   | Còn lại / Next                          |
-| --------------------------- | --------- | ---------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| F00-01 Repo, tài liệu       | —         | DONE       | AGENTS.md, CLAUDE.md, docs/*                    | Inventory: repo chỉ có 3 tài liệu nguồn                                                                                      | —                                       |
-| F00-02 Workspaces, Turbo    | 01        | DONE       | package.json, turbo.json, .nvmrc                | `npm ci` trên bản sao sạch: exit 0                                                                                           | —                                       |
-| F00-03 Web, API, worker     | 02        | DONE       | apps/_, packages/config-_                       | lint, typecheck, build: exit 0                                                                                               | —                                       |
-| F00-04 Compose, env         | 02        | DONE       | compose.yaml, .env.example, backend-core/env.ts | 3 service healthy; S3 ẩn danh trả 403                                                                                        | Mới có local; staging/prod chưa tồn tại |
-| F00-05 Prisma, seed         | 04        | DONE       | packages/database                               | migrate deploy + seed trên DB trống; seed 2 lần không trùng; không drift                                                     | —                                       |
-| F00-06 API, health, log     | 05        | DONE       | apps/api, apps/worker, packages/contracts       | integration 9/9; Redis tắt → ready 503, live 200; smoke job ok                                                               | —                                       |
-| F00-07 Design system, shell | 03        | DONE       | packages/ui, apps/web                           | Playwright 18/18 (desktop, mobile, axe)                                                                                      | Màu/thương hiệu chờ Q01; chưa có UAT    |
-| F00-08 CI, scan, README     | 06, 07    | DONE       | .github/workflows/ci.yml, README.md             | [CI run 1](https://github.com/tranlam1z1/futuretech/actions/runs/49456550724) trên `2681f80`: `verify` và `security` success | —                                       |
+## Task F01
 
-## Kết quả kiểm thử gần nhất (2026-12-15, Windows 10, Node 26.13.0, Docker 29.9.3, Compose 5.7.1)
+| Task             | PRD ID                                      | Trạng thái       | File chính                                        | Bằng chứng                                      | Còn lại                   |
+| ---------------- | ------------------------------------------- | ---------------- | ------------------------------------------------- | ----------------------------------------------- | ------------------------- |
+| F01-01 BA        | LMS-06/09/47/50, WEB-30/33, CRM-01/43/44/47 | REVIEW           | docs/superpowers/plans/2026-12-15-f01-identity.md | 4 quyết định đã xác nhận                        | D-016 chờ xác nhận        |
+| F01-02 DB/domain | như trên                                    | BLOCKED một phần | packages/database, backend-core/identity          | domain unit; constraint 5/5; restore-check pass | consent/retention chờ Q07 |
+| F01-03 API       | như trên                                    | REVIEW           | apps/api                                          | integration 68/68                               | Google/OTP chờ credential |
+| F01-04 UI        | như trên                                    | REVIEW           | apps/web, packages/ui                             | web 15/15                                       | UAT                       |
+| F01-05 QA        | như trên                                    | REVIEW           | tests/e2e, *.int-spec                             | E2E 20/20; security review                      | demo cho người dùng       |
 
-| Lệnh                                                    | Kết quả                                    |
-| ------------------------------------------------------- | ------------------------------------------ |
-| `npm run lint` / `typecheck` / `format:check` / `build` | exit 0                                     |
-| `npm run test`                                          | 16/16 (backend-core 5, api 4, ui 3, web 4) |
-| `npm run test:integration`                              | 9/9 (api 6, worker 2, database 1)          |
-| `npm run test:e2e`                                      | 18/18                                      |
-| `npm audit --omit=dev`                                  | 0 vulnerabilities                          |
-| `npm audit` (cả dev)                                    | 18 moderate, từ chuỗi phụ thuộc của Jest   |
+## Gate F01
 
-Bản sao sạch (`npm ci` → lint, format, typecheck, test, build) chạy trước đợt sửa sau review; sau đợt sửa đã chạy lại với toàn bộ build output bị xóa, `package-lock.json` không đổi.
+| Tiêu chí (plan)                         | Kết quả                                    |
+| --------------------------------------- | ------------------------------------------ |
+| Đăng nhập đúng quyền                    | đạt (ma trận vai trò × endpoint)           |
+| Từ chối cross-branch và session bị khóa | đạt                                        |
+| Audit không chứa secret                 | đạt                                        |
+| Restore thử                             | đạt, local, thủ công                       |
+| Blocker Q07/D05                         | **còn mở: không nhập dữ liệu trẻ em thật** |
 
-## Review
+## Kiểm thử gần nhất (2026-12-15, local)
 
-Một reviewer độc lập (read-only): 0 critical/high, 4 medium, 4 low. Đã sửa cả 8.
-Test-first không được áp dụng đầy đủ: phần lớn test F00 viết cùng code, chỉ 4 lỗi sửa sau (nav mobile, NODE_ENV, redaction, response sai định dạng) có RED trước GREEN.
+lint, typecheck, format, build: exit 0 · unit 75/75 · integration 75/75 · E2E 20/20 · `npm audit --omit=dev`: 0 · gitleaks history: no leaks.
+CI: xem `HANDOVER.md`.
+
+## Review bảo mật F01
+
+Reviewer độc lập (đọc code): 2 high, 4 medium, 4 low. Đã sửa cả 10, mỗi lỗi có test fail trước.
 
 ## Tồn đọng
 
-- Branch `feat/F00-bootstrap` chưa merge vào `main`.
-- Repo GitHub đang public, có PRD và tài liệu nghiệp vụ: chủ dự án cần xác nhận.
-- Shutdown khi có request đang chạy và khi mất Redis: chưa test lúc chạy.
-- Chưa có Dockerfile app, Nginx, backup/restore (F01/release).
-- Chưa có kiểm tra tương thích OpenAPI (D-006).
-- Che log chỉ theo tên key, tối đa 2 cấp: thêm key mới khi thêm dữ liệu nhạy cảm.
+- Khóa tạm theo tài khoản có thể bị lợi dụng (D-020, cần quyết định).
+- UI chưa có chỗ tự đổi mật khẩu, tạo lại mã khôi phục, đổi thiết bị xác thực (hiện nhờ admin đặt lại).
+- Chỉ một admin mà mất điện thoại và mã khôi phục: chưa có lệnh cứu.
+- `infra/nginx` mới kiểm cú pháp, chưa chạy với app; chưa có Dockerfile.
+- Backup thủ công, không mã hóa.
+- Trang cài đặt trên điện thoại: bảng phải cuộn ngang.
+- Repo GitHub đang public.
 
 ## Blocker
 
-F00: không. F01: Q07/D05 (chính sách trẻ em) chặn dữ liệu thật; synthetic data vẫn làm được.
+Q07/D05 (dữ liệu trẻ em, consent, retention). Google OAuth và SMS credential (LMS-06).
 
-## Công việc tiếp theo — chờ người dùng duyệt F01
+## Tiếp theo
 
-F01-01 BA/rule → F01-02 DB/domain → F01-03 API → F01-04 UI → F01-05 QA.
-PRD ID: LMS-06, LMS-09, LMS-47, LMS-50, WEB-30, WEB-33, CRM-01, CRM-43, CRM-44, CRM-47.
+Người dùng demo F01 và duyệt F02 (hồ sơ học viên, phụ huynh).

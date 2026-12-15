@@ -1,10 +1,18 @@
 # Requirement Traceability
 
-Chuỗi: PRD ID -> module -> API -> screen -> test -> PR/commit.
+Chuỗi: PRD ID -> module -> API -> screen -> test -> commit. F01 trên nhánh `feat/F01-identity`.
+Chưa PRD ID nào DONE: chưa có UAT, và một phần phạm vi thuộc phase sau hoặc bị chặn.
 
-F00 là nền tảng kỹ thuật, chưa hoàn thành PRD ID nào. Bảng dưới chỉ ghi phần hỗ trợ.
-
-| Task   | Liên quan PRD  | API / Screen                    | Test                                                         | Trạng thái yêu cầu             |
-| ------ | -------------- | ------------------------------- | ------------------------------------------------------------ | ------------------------------ |
-| F00-06 | NFR-04, NFR-06 | `/api/v1/health/*`, `/api/docs` | `apps/api/test/health.int-spec.ts`, `health.service.spec.ts` | TODO                           |
-| F00-07 | WEB-25, NFR-05 | app shell, `/status`            | `tests/e2e/smoke.spec.ts`, `packages/ui/test`                | TODO (WEB-25 nghiệm thu ở F04) |
+| PRD ID          | Đã có                                                   | API / Screen                  | Test                                       | Còn thiếu                                    | Trạng thái  |
+| --------------- | ------------------------------------------------------- | ----------------------------- | ------------------------------------------ | -------------------------------------------- | ----------- |
+| LMS-06          | Đăng nhập email/SĐT + mật khẩu                          | `/auth/*`, `/login`           | auth.int-spec, identity.spec               | Đăng ký, Google, OTP, SSO website            | BLOCKED     |
+| LMS-09          | Vai trò, quyền F01                                      | `/users/:id/roles`            | access.spec, admin.int-spec                | Quyền theo đối tượng học viên/lớp (F02, F06) | IN_PROGRESS |
+| LMS-47          | —                                                       | —                             | —                                          | Chính sách Q07: đồng ý, kiểm duyệt           | BLOCKED     |
+| LMS-50, CRM-47  | Phân quyền, mã hóa TOTP, backup thủ công + thử phục hồi | `infra/scripts`               | constraints.spec, restore-check            | Backup tự động/mã hóa, TLS, rà soát pháp lý  | IN_PROGRESS |
+| WEB-30          | Vai trò Admin/Biên tập/Marketing, nhật ký               | `/staff/settings`             | admin.int-spec                             | Quyền CMS (F04)                              | IN_PROGRESS |
+| WEB-33          | CSRF, rate limit, header bảo mật                        | toàn API                      | auth/hardening.int-spec                    | SSL, backup tự động                          | IN_PROGRESS |
+| CRM-01          | Thêm cơ sở không cần lập trình, phạm vi theo cơ sở      | `/branches`                   | admin.int-spec, identity.spec              | Tách dữ liệu lớp/nhân sự/báo cáo             | IN_PROGRESS |
+| CRM-43          | Phân quyền vai trò + cơ sở                              | guard, `/users`, `/branches`  | admin.int-spec                             | UAT                                          | REVIEW      |
+| CRM-44          | Ai làm gì, khi nào; chỉ ghi thêm                        | `/audit-events`               | constraints.spec, admin/hardening.int-spec | UAT; sự kiện của module sau                  | REVIEW      |
+| NFR-04 (hỗ trợ) | IDOR cross-branch, CSRF, rate limit                     | —                             | admin/hardening.int-spec                   | Upload (F05)                                 | IN_PROGRESS |
+| WEB-25 (hỗ trợ) | Responsive, axe                                         | app shell, `/login`, settings | smoke.spec, identity.spec                  | Nghiệm thu ở F04                             | TODO        |

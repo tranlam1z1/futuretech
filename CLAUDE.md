@@ -25,6 +25,7 @@ npm run dev
 npm run lint && npm run typecheck && npm run test && npm run build
 npm run test:integration   # cần infra
 npm run test:e2e           # cần infra + build
+npm run admin:create -- --name "Admin" --email a@example.test   # cần build
 ```
 
 Migration mới khi dev: `npm run db:migrate:dev -- --name <ten>`.

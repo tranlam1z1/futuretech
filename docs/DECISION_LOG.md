@@ -59,6 +59,50 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 - 2026-12-15 · Đã áp dụng (sau review). Không mặc định `development` để deployment quên biến không bật Swagger hoặc nhận secret mẫu.
 
+## D-012 — Tài khoản do quản trị cấp
+
+- 2026-12-15 · **Đã xác nhận**. Phương án: quản trị cấp / tự đăng ký. Chọn quản trị cấp: từ chối mặc định khi Q07 chưa chốt. Ảnh hưởng: LMS-06 chưa có "đăng ký".
+
+## D-013 — F01 chỉ đăng nhập bằng mật khẩu
+
+- 2026-12-15 · **Đã xác nhận**. Email hoặc SĐT + mật khẩu. Google và OTP **BLOCKED** (thiếu OAuth credential, nhà cung cấp SMS).
+
+## D-014 — TOTP bắt buộc cho Giám đốc, Admin, Kế toán
+
+- 2026-12-15 · **Đã xác nhận**. Kèm 10 mã khôi phục dùng một lần.
+
+## D-015 — Commit và push trên `feat/F01-identity`
+
+- 2026-12-15 · **Đã xác nhận**. Không merge, không mở PR.
+
+## D-016 — Ma trận quyền và ngưỡng bảo mật F01
+
+- 2026-12-15 · **Chờ xác nhận**. Bảng đầy đủ tại `superpowers/plans/2026-12-15-f01-identity.md`: chỉ ADMIN quản lý tài khoản/cơ sở; DIRECTOR đọc; BRANCH_MANAGER đọc trong cơ sở; mật khẩu 12–128; phiên idle 60 phút, tối đa 12 giờ; 5 lần sai/15 phút theo tài khoản+IP, 20 theo tài khoản; 20 lần thử MFA/ngày; 300 request/phút/IP.
+
+## D-017 — Phiên đăng nhập lưu PostgreSQL
+
+- 2026-12-15 · **Chờ xác nhận**. Architecture ghi Redis cho queue/cache/session; PRD có entity Session. Chọn PostgreSQL để thu hồi phiên cùng transaction với thay đổi tài khoản.
+
+## D-018 — Mật mã dùng `node:crypto`
+
+- 2026-12-15 · **Chờ xác nhận**. Argon2id của Node (19 MiB, 2 lượt), AES-256-GCM cho TOTP secret, TOTP tự viết và kiểm theo vector RFC 6238. Không thêm thư viện.
+
+## D-019 — Địa chỉ client và reverse proxy
+
+- 2026-12-15 · **Chờ xác nhận**. Proxy của Next.js chuyển nguyên `X-Forwarded-For` từ client, nên API mặc định không tin header này (`TRUST_PROXY_HOPS=0`). Production: Nginx đưa `/api` thẳng tới API và ghi đè header; API từ chối khởi động production nếu chưa khai báo proxy.
+
+## D-020 — Khóa tạm theo tài khoản có thể bị lợi dụng
+
+- 2026-12-15 · **Mở**. Người biết email có thể gửi 20 lần sai để khóa 15 phút, lặp lại được. Phương án: giữ / CAPTCHA / bỏ giới hạn theo tài khoản và chỉ cảnh báo. Đề xuất: giữ đến khi có CAPTCHA ở F04.
+
+## D-021 — Use case dùng Prisma trực tiếp
+
+- 2026-12-15 · **Chờ xác nhận**. `backend-core/identity` không có repository port (CRUD đơn giản, architecture §4.1 cho phép gộp). Domain vẫn thuần.
+
+## D-022 — Hai false positive của secret scan
+
+- 2026-12-15 · Đã áp dụng. `.gitleaksignore` ghim theo commit/file/dòng: key mẫu local và seed RFC 6238.
+
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 
 | ID   | Nội dung                                                                        | Ảnh hưởng           | Đề xuất                                                |
