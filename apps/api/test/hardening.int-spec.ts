@@ -190,3 +190,20 @@ describe('recovery codes and branches', () => {
     await expect(h.prisma.branch.delete({ where: { id: branch.id } })).rejects.toThrow();
   });
 });
+
+describe('flood protection', () => {
+  it('refuses requests beyond the per-address limit, except health checks', async () => {
+    const limited = await startApp({ RATE_LIMIT_PER_MINUTE: 3 });
+    try {
+      await limited.clearRateLimits();
+      const hit = () => call(limited, 'get', '/auth/me');
+      for (let i = 0; i < 3; i++) await hit().expect(401);
+      const refused = await hit().expect(429);
+      expect(refused.body.code).toBe('RATE_LIMITED');
+      await call(limited, 'get', '/health/live').expect(200);
+    } finally {
+      await limited.clearRateLimits();
+      await limited.stop();
+    }
+  });
+});

@@ -30,8 +30,8 @@ export const PASSWORD = 'synthetic-password-123';
 export const ORIGIN = new URL(env.APP_ORIGIN).origin;
 export const COOKIE = 'ft_session';
 
-export async function startApp() {
-  const app: INestApplication = await createApp(env);
+export async function startApp(overrides: Partial<typeof env> = {}) {
+  const app: INestApplication = await createApp({ ...env, ...overrides });
   await app.init();
   const prisma = createPrismaClient(env.DATABASE_URL);
   const redis = new Redis(env.REDIS_URL);

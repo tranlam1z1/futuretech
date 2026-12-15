@@ -14,7 +14,8 @@
     "MFA_ENCRYPTION_KEY",
     "TRUST_PROXY_HOPS",
     "LOG_LEVEL",
-    "NODE_ENV"
+    "NODE_ENV",
+    "RATE_LIMIT_PER_MINUTE"
   ],
   "tasks": {
     "build": {

@@ -59,6 +59,16 @@ describe('parseEnv', () => {
     expect(run).toThrow(/TRUST_PROXY_HOPS/);
   });
 
+  test('limits requests per address, 300 a minute by default', () => {
+    expect(parseEnv(apiEnvSchema, valid).RATE_LIMIT_PER_MINUTE).toBe(300);
+    expect(
+      parseEnv(apiEnvSchema, { ...valid, RATE_LIMIT_PER_MINUTE: '5000' }).RATE_LIMIT_PER_MINUTE,
+    ).toBe(5000);
+    expect(() => parseEnv(apiEnvSchema, { ...valid, RATE_LIMIT_PER_MINUTE: '0' })).toThrow(
+      /RATE_LIMIT_PER_MINUTE/,
+    );
+  });
+
   test('names the missing variable', () => {
     expect(() => parseEnv(workerEnvSchema, {})).toThrow(/REDIS_URL/);
   });

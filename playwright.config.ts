@@ -14,6 +14,8 @@ export default defineConfig({
   webServer: [
     {
       command: 'npm run start -w @futuretech/api',
+      // Every browser request reaches the API through the web proxy, i.e. from one address.
+      env: { RATE_LIMIT_PER_MINUTE: '5000' },
       url: 'http://localhost:3001/api/v1/health/live',
       reuseExistingServer: !process.env.CI,
     },

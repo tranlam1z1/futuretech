@@ -18,6 +18,8 @@ export const apiEnvSchema = z.object({
    * Number of reverse proxies in front of the API that overwrite X-Forwarded-For (Nginx).
    * 0 trusts no header: the client address is the socket peer.
    */
+  /** Flood protection per client address; the end-to-end suite shares one address, so it raises it. */
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(100_000).default(300),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   DATABASE_URL: url(/^postgres(ql)?$/),

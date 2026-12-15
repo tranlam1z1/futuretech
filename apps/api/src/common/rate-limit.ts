@@ -1,4 +1,4 @@
-import { DomainError } from '@futuretech/backend-core';
+import { type ApiEnv, DomainError } from '@futuretech/backend-core';
 import {
   type CanActivate,
   type ExecutionContext,
@@ -6,6 +6,7 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
+import { ENV } from '../env.token.js';
 import { Dependencies } from '../infra/dependencies.js';
 import type { ApiRequest } from './request-context.js';
 
@@ -40,20 +41,21 @@ export class RateLimiter {
   }
 }
 
-const REQUESTS_PER_MINUTE = 300;
-
 /** Flood protection for every route. Fails open: credential checks fail closed on their own. */
 @Injectable()
 export class RateLimitGuard implements CanActivate {
   private readonly logger = new Logger(RateLimitGuard.name);
 
-  constructor(@Inject(RateLimiter) private readonly limiter: RateLimiter) {}
+  constructor(
+    @Inject(RateLimiter) private readonly limiter: RateLimiter,
+    @Inject(ENV) private readonly env: ApiEnv,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<ApiRequest>();
     if (req.path.startsWith('/api/v1/health')) return true;
     try {
-      await this.limiter.hit(`all:${req.ip}`, REQUESTS_PER_MINUTE, 60);
+      await this.limiter.hit(`all:${req.ip}`, this.env.RATE_LIMIT_PER_MINUTE, 60);
     } catch (error) {
       if (error instanceof DomainError) throw error;
       this.logger.warn({ err: error }, 'rate limiter unavailable');
