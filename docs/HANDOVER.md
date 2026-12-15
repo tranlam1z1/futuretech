@@ -4,7 +4,7 @@ Phiên 2026-12-15.
 
 ## Vừa hoàn thành
 
-F00-01 → F00-07 DONE. F00-08 UNVERIFIED (CI chưa chạy). Chi tiết và số liệu: `PROJECT_STATUS.md`.
+F00 xong: 8/8 task DONE, Gate G0 đạt. F00-08 đóng theo [CI run 1](https://github.com/tranlam1z1/futuretech/actions/runs/49456550724) trên `2681f80` (`verify`, `security`: success). Chi tiết và số liệu: `PROJECT_STATUS.md`.
 
 ## File
 
@@ -33,4 +33,4 @@ D-002 → D-011 trong `DECISION_LOG.md`; D-002, D-003, D-004, D-006 chờ xác n
 
 ## Task tiếp theo
 
-Đọc kết quả CI của nhánh để đóng F00-08 và G0, rồi người dùng duyệt F01.
+Người dùng duyệt F01 (và quyết định merge `feat/F00-bootstrap` vào `main`), rồi bắt đầu F01-01. Thay đổi docs đóng G0 chưa commit.

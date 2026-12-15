@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — chưa phát hành (F00 Bootstrap)
+## 0.1.0 — chưa phát hành (F00 Bootstrap, Gate G0 đạt 2026-12-15)
 
 ### Added
 
