@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { use } from 'react';
 import { AttendanceSheet } from '../../../../features/academic/attendance-sheet';
+import { LessonPanel } from '../../../../features/teaching/lesson-panel';
 
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -10,12 +11,15 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
     <>
       <nav aria-label="Đường dẫn" className="mb-2 text-sm">
         <Link href="/teacher" className="text-primary underline">
-          Lịch dạy
+          Tổng quan
         </Link>{' '}
-        / Điểm danh
+        / Buổi dạy
       </nav>
-      <h1 className="mb-4 text-2xl font-semibold">Điểm danh</h1>
-      <AttendanceSheet id={id} />
+      <h1 className="mb-4 text-2xl font-semibold">Buổi dạy</h1>
+      <div className="space-y-4">
+        <LessonPanel sessionId={id} />
+        <AttendanceSheet id={id} />
+      </div>
     </>
   );
 }

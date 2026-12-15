@@ -15,7 +15,7 @@ const LINKS = [
   { href: '/staff/calendar', label: 'Lịch', permission: 'classes:read' },
   { href: '/staff/students', label: 'Học viên', permission: 'students:read' },
   { href: '/staff/curriculum', label: 'Chương trình', permission: 'curriculum:read' },
-  { href: '/teacher', label: 'Lịch dạy', permission: 'schedule:own' },
+  { href: '/teacher', label: 'Giảng dạy', permission: 'schedule:own' },
   { href: '/staff/settings', label: 'Cài đặt' },
 ];
 

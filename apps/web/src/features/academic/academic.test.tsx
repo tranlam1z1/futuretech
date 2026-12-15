@@ -23,6 +23,7 @@ const session = (extra: object = {}) => ({
   teacherName: 'Thầy Bình',
   status: 'PLANNED' as SessionItem['status'],
   version: 1,
+  lessonTitle: null,
   ...extra,
 });
 

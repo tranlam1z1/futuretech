@@ -695,7 +695,7 @@ export const classDetailSchema = classSummarySchema.extend({
   startDate: z.string(),
   teacher: person,
   assistants: z.array(person),
-  sessions: z.array(sessionItemSchema),
+  sessions: z.array(sessionItemSchema.extend({ lessonTitle: z.string().nullable() })),
   enrollments: z.array(enrollmentSchema),
   canManage: z.boolean(),
 });

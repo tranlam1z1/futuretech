@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { AuditPanel } from '../audit/audit-panel';
 import { useMe } from '../auth/use-me';
 import { BranchesPanel } from '../branches/branches-panel';
+import { HostsPanel } from '../teaching/hosts-panel';
 import { UsersPanel } from '../users/users-panel';
 
 /** Hiding a section is a convenience; the API checks every request. */
@@ -28,6 +29,12 @@ export function SettingsView() {
       label: 'Cơ sở',
       allowed: can('branches:read'),
       render: () => <BranchesPanel canManage={can('branches:manage')} />,
+    },
+    {
+      id: 'hosts',
+      label: 'Liên kết ngoài',
+      allowed: can('integrations:manage'),
+      render: () => <HostsPanel />,
     },
     { id: 'audit', label: 'Nhật ký', allowed: can('audit:read'), render: () => <AuditPanel /> },
   ].filter((section) => section.allowed);

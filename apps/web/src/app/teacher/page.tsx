@@ -1,12 +1,12 @@
 'use client';
 
-import { WeekSchedule } from '../../features/academic/week-schedule';
+import { TeacherDashboard } from '../../features/teaching/teacher-dashboard';
 
 export default function Page() {
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">Lịch dạy</h1>
-      <WeekSchedule href={(s) => `/teacher/sessions/${s.id}`} />
+      <h1 className="mb-4 text-2xl font-semibold">Tổng quan giảng dạy</h1>
+      <TeacherDashboard />
     </>
   );
 }

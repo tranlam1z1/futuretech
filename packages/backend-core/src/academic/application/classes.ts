@@ -205,7 +205,10 @@ export async function getClass(ctx: IdentityContext, actor: Actor, id: string) {
       course: true,
       teacher: true,
       assistants: { include: { user: true } },
-      sessions: { orderBy: { number: 'asc' }, include: { room: true, teacher: true } },
+      sessions: {
+        orderBy: { number: 'asc' },
+        include: { room: true, teacher: true, lesson: { include: { lesson: true } } },
+      },
       enrollments: { include: { student: true }, orderBy: { startedAt: 'asc' } },
     },
   });
@@ -226,7 +229,10 @@ export async function getClass(ctx: IdentityContext, actor: Actor, id: string) {
     startDate: klass.startDate.toISOString().slice(0, 10),
     teacher: { id: klass.teacher.id, name: klass.teacher.name },
     assistants: klass.assistants.map((a) => ({ id: a.user.id, name: a.user.name })),
-    sessions: klass.sessions.map((s) => sessionItem(klass, s)),
+    sessions: klass.sessions.map((s) => ({
+      ...sessionItem(klass, s),
+      lessonTitle: s.lesson?.lesson.title ?? null,
+    })),
     // A teacher needs the students in the room, not why others left or what was overridden.
     enrollments: klass.enrollments
       .filter((e) => manages || e.status === 'ACTIVE')

@@ -5,12 +5,22 @@ import {
   type ClassDetail,
   enrollmentHistorySchema,
 } from '@futuretech/contracts';
-import { Button, Card, Dialog, EmptyState, ErrorState, LoadingState } from '@futuretech/ui';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Button,
+  Card,
+  Dialog,
+  EmptyState,
+  ErrorState,
+  FormError,
+  LoadingState,
+} from '@futuretech/ui';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
+import { z } from 'zod';
 import { apiAction, apiGet, apiSend } from '../../lib/api-client';
 import { dayKey, timeOf } from '../../lib/time';
+import { AttachDialog } from './attach-dialog';
 import { EnrollDialog, ReasonDialog, RescheduleDialog, TransferDialog } from './dialogs';
 import { ENROLLMENT_STATUS, SESSION_STATUS } from './status';
 
@@ -18,11 +28,12 @@ type Session = ClassDetail['sessions'][number];
 type Enrollment = ClassDetail['enrollments'][number];
 type Open =
   | { kind: 'enroll' }
-  | { kind: 'reschedule' | 'cancel'; session: Session }
+  | { kind: 'reschedule' | 'cancel' | 'attach'; session: Session }
   | { kind: 'hold' | 'drop' | 'transfer' | 'history'; enrollment: Enrollment }
   | null;
 
 const anything = { safeParse: (data: unknown) => ({ success: true as const, data }) };
+const autoResult = z.object({ assigned: z.number(), skipped: z.number() });
 
 export function ClassView({ id }: { id: string }) {
   const client = useQueryClient();
@@ -32,6 +43,10 @@ export function ClassView({ id }: { id: string }) {
     queryFn: () => apiGet(`/classes/${id}`, classDetailSchema),
   });
   const refresh = () => client.invalidateQueries({ queryKey: ['class', id] });
+  const inOrder = useMutation({
+    mutationFn: () => apiSend('POST', `/classes/${id}/lessons/auto`, {}, autoResult),
+    onSuccess: () => void refresh(),
+  });
   if (klass.isPending) return <LoadingState />;
   if (klass.isError) {
     return <ErrorState description={klass.error.message} onRetry={() => void klass.refetch()} />;
@@ -60,7 +75,20 @@ export function ClassView({ id }: { id: string }) {
       </Card>
 
       <Card>
-        <h2 className="mb-2 text-lg font-semibold">Buổi học</h2>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Buổi học</h2>
+          {data.canManage && (
+            <Button variant="outline" disabled={inOrder.isPending} onClick={() => inOrder.mutate()}>
+              Gắn bài theo thứ tự
+            </Button>
+          )}
+        </div>
+        <FormError message={inOrder.error?.message} />
+        {inOrder.data && (
+          <p role="status" className="mb-2 text-sm">
+            Đã gắn {inOrder.data.assigned} buổi, bỏ qua {inOrder.data.skipped} buổi
+          </p>
+        )}
         <ul className="divide-y divide-border">
           {data.sessions.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
@@ -75,6 +103,9 @@ export function ClassView({ id }: { id: string }) {
               <span className={s.status === 'CANCELLED' ? 'font-medium text-destructive' : ''}>
                 {SESSION_STATUS[s.status]}
               </span>
+              <span className="text-muted-foreground">
+                {s.lessonTitle ? `Bài: ${s.lessonTitle}` : 'Chưa gắn bài'}
+              </span>
               <Link
                 href={`/staff/sessions/${s.id}`}
                 className="inline-flex min-h-11 items-center text-primary underline"
@@ -83,6 +114,13 @@ export function ClassView({ id }: { id: string }) {
               </Link>
               {data.canManage && (s.status === 'PLANNED' || s.status === 'CONFIRMED') && (
                 <span className="flex flex-wrap gap-1">
+                  <Button
+                    variant="outline"
+                    aria-label={`Gắn bài buổi ${s.number}`}
+                    onClick={() => setOpen({ kind: 'attach', session: s })}
+                  >
+                    Gắn bài
+                  </Button>
                   {s.status === 'PLANNED' && (
                     <Button
                       variant="outline"
@@ -137,6 +175,14 @@ export function ClassView({ id }: { id: string }) {
       </Card>
 
       {open?.kind === 'enroll' && <EnrollDialog classId={id} onClose={close} onSaved={done} />}
+      {open?.kind === 'attach' && (
+        <AttachDialog
+          courseId={data.courseId}
+          session={open.session}
+          onClose={close}
+          onSaved={done}
+        />
+      )}
       {open?.kind === 'reschedule' && (
         <RescheduleDialog
           session={open.session}

@@ -167,6 +167,17 @@ describe('attaching a lesson to a session', () => {
     await attach(sessions[0]!.id, null).expect(200); // detach
   });
 
+  it('shows on the class page which lesson each session has', async () => {
+    const t = await newTeacher();
+    const { classId, sessions } = await newClass(t);
+    const { lessonId } = await publishedLesson('Bài hiển thị', '<p>x</p>');
+    await attach(sessions[0]!.id, lessonId).expect(200);
+
+    const detail = await get(`/classes/${classId}`, asAcademic).expect(200);
+    const titles = detail.body.sessions.map((s: { lessonTitle: string | null }) => s.lessonTitle);
+    expect(titles).toEqual(['Bài hiển thị', null, null]);
+  });
+
   it('refuses a session that is over or cancelled', async () => {
     const t = await newTeacher();
     const { sessions } = await newClass(t);

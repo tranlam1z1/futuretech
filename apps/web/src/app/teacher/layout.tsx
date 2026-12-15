@@ -8,7 +8,8 @@ export const metadata: Metadata = {
 };
 
 const LINKS = [
-  { href: '/teacher', label: 'Lịch dạy' },
+  { href: '/teacher', label: 'Tổng quan' },
+  { href: '/teacher/schedule', label: 'Lịch dạy' },
   { href: '/staff/curriculum', label: 'Chương trình' },
 ];
 
