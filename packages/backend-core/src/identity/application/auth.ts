@@ -10,6 +10,7 @@ import type { Db, IdentityContext, RequestMeta } from './context.js';
 import {
   type Actor,
   createSession,
+  endOwnSession,
   type IssuedSession,
   revokeSessions,
   rotateSession,
@@ -49,6 +50,12 @@ export async function login(
     throw badCredentials();
   }
   return ctx.prisma.$transaction(async (tx) => {
+    // A password change or lock-out that ran during the slow hash check must win.
+    const [current] = await tx.$queryRaw<{ password_hash: string; disabled_at: Date | null }[]>`
+      SELECT password_hash, disabled_at FROM users WHERE id = ${user.id}::uuid FOR UPDATE`;
+    if (!current || current.disabled_at || current.password_hash !== user.passwordHash) {
+      throw badCredentials();
+    }
     const session = await createSession(tx, user.id);
     await recordAudit(tx, meta, {
       actorId: user.id,
@@ -78,6 +85,15 @@ export async function logout(ctx: IdentityContext, actor: Actor, meta: RequestMe
   });
 }
 
+/** Written outside any transaction, so the refusal cannot roll it back. */
+const recordFailure = (ctx: IdentityContext, actor: Actor, action: string, meta: RequestMeta) =>
+  recordAudit(ctx.prisma, meta, {
+    actorId: actor.userId,
+    action,
+    objectType: 'user',
+    objectId: actor.userId,
+  });
+
 /** After a change, the step is recomputed from the stored account. */
 async function stepAfter(db: Db, userId: string, mfaVerified: boolean): Promise<Step | null> {
   const user = await db.user.findUniqueOrThrow({
@@ -99,7 +115,10 @@ export async function changePassword(
   meta: RequestMeta,
 ): Promise<SignIn> {
   const user = await ctx.prisma.user.findUniqueOrThrow({ where: { id: actor.userId } });
-  if (!(await verifyPassword(input.currentPassword, user.passwordHash))) throw badCredentials();
+  if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
+    await recordFailure(ctx, actor, 'auth.password_change_failed', meta);
+    throw badCredentials();
+  }
 
   const asIdentifier = normalizeIdentifier(input.newPassword);
   const reusesIdentifier =
@@ -116,10 +135,13 @@ export async function changePassword(
   const passwordHash = await hashPassword(input.newPassword);
 
   return ctx.prisma.$transaction(async (tx) => {
-    await tx.user.update({
-      where: { id: user.id },
+    // Conditional on the hash just verified: an admin reset in between must not be overwritten.
+    const { count } = await tx.user.updateMany({
+      where: { id: user.id, passwordHash: user.passwordHash, disabledAt: null },
       data: { passwordHash, mustChangePassword: false },
     });
+    if (count !== 1) throw badCredentials();
+    await endOwnSession(tx, actor);
     await revokeSessions(tx, user.id);
     const session = await createSession(tx, user.id, {
       mfaVerifiedAt: actor.mfaVerifiedAt,
@@ -138,11 +160,25 @@ export async function changePassword(
 export async function enrollMfa(
   ctx: IdentityContext,
   actor: Actor,
+  meta: RequestMeta = {},
 ): Promise<{ secret: string; otpauthUrl: string }> {
   const secret = generateTotpSecret();
-  const user = await ctx.prisma.user.update({
-    where: { id: actor.userId },
-    data: { mfaSecret: seal(secret, ctx.mfaKey), mfaLastStep: null },
+  const user = await ctx.prisma.$transaction(async (tx) => {
+    // Never overwrite a factor that became active after the request was authorised.
+    const { count } = await tx.user.updateMany({
+      where: { id: actor.userId, mfaEnabledAt: null },
+      data: { mfaSecret: seal(secret, ctx.mfaKey), mfaLastStep: null },
+    });
+    if (count !== 1) {
+      throw new DomainError('conflict', 'MFA_ALREADY_ENABLED', 'Xác thực hai bước đã được bật');
+    }
+    await recordAudit(tx, meta, {
+      actorId: actor.userId,
+      action: 'auth.mfa_enrollment_started',
+      objectType: 'user',
+      objectId: actor.userId,
+    });
+    return tx.user.findUniqueOrThrow({ where: { id: actor.userId } });
   });
   const label = encodeURIComponent(`FutureTech:${user.email ?? user.phone}`);
   return { secret, otpauthUrl: `otpauth://totp/${label}?secret=${secret}&issuer=FutureTech` };
@@ -173,10 +209,10 @@ export async function confirmMfa(
   meta: RequestMeta,
 ): Promise<SignIn & { recoveryCodes: string[] }> {
   const recoveryCodes = Array.from({ length: RECOVERY_CODES }, () => {
-    const hex = randomBytes(5).toString('hex');
-    return `${hex.slice(0, 5)}-${hex.slice(5)}`;
+    // 80 bits: the stored hash cannot be brute-forced from a leaked backup.
+    return randomBytes(10).toString('hex').match(/.{5}/g)!.join('-');
   });
-  return ctx.prisma.$transaction(async (tx) => {
+  const attempt = ctx.prisma.$transaction(async (tx) => {
     if (!(await consumeTotp(ctx, tx, actor.userId, code))) throw badCode();
     const now = new Date();
     await tx.user.update({ where: { id: actor.userId }, data: { mfaEnabledAt: now } });
@@ -184,7 +220,7 @@ export async function confirmMfa(
     await tx.recoveryCode.createMany({
       data: recoveryCodes.map((value) => ({
         userId: actor.userId,
-        codeHash: sha256(value.replace('-', '')),
+        codeHash: sha256(value.replaceAll('-', '')),
       })),
     });
     const session = await rotateSession(tx, actor, now);
@@ -196,6 +232,12 @@ export async function confirmMfa(
     });
     return { ...session, recoveryCodes, step: await stepAfter(tx, actor.userId, true) };
   });
+  return attempt.catch(async (error: unknown) => {
+    if (error instanceof DomainError && error.code === 'INVALID_CODE') {
+      await recordFailure(ctx, actor, 'auth.mfa_failed', meta);
+    }
+    throw error;
+  });
 }
 
 /** Accepts a current TOTP code or an unused recovery code. */
@@ -205,7 +247,7 @@ export async function verifyMfa(
   code: string,
   meta: RequestMeta,
 ): Promise<SignIn> {
-  return ctx.prisma.$transaction(async (tx) => {
+  const attempt = ctx.prisma.$transaction(async (tx) => {
     const recovery = /^\d{6}$/.test(code) ? null : code.toLowerCase().replace(/[\s-]/g, '');
     const accepted = recovery
       ? (
@@ -225,5 +267,11 @@ export async function verifyMfa(
       objectId: actor.userId,
     });
     return { ...session, step: await stepAfter(tx, actor.userId, true) };
+  });
+  return attempt.catch(async (error: unknown) => {
+    if (error instanceof DomainError && error.code === 'INVALID_CODE') {
+      await recordFailure(ctx, actor, 'auth.mfa_failed', meta);
+    }
+    throw error;
   });
 }

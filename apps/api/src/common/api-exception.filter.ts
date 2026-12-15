@@ -38,6 +38,12 @@ function statusOf(exception: unknown): number {
   return typeof status === 'number' && status >= 400 && status < 500 ? status : 500;
 }
 
+/** Database error messages quote query values (email, phone, hashes): log their type only. */
+export function loggableError(error: unknown): unknown {
+  const { name, code } = (error ?? {}) as { name?: string; code?: string };
+  return name?.startsWith('PrismaClient') ? { name, code } : error;
+}
+
 /** Every failure leaves as `{ code, message, requestId, details }`; no stack, no internals. */
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
@@ -57,7 +63,8 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const thrown = exception instanceof HttpException ? exception.getResponse() : undefined;
     const details = (thrown as { details?: unknown } | undefined)?.details;
 
-    if (status >= 500) this.logger.error({ err: exception, requestId: req.id }, code);
+    if (status >= 500)
+      this.logger.error({ err: loggableError(exception), requestId: req.id }, code);
 
     const body: ApiError = {
       code,

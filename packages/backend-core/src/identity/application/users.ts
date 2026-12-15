@@ -255,6 +255,8 @@ export async function setRoles(
     if (before.grants.some((g) => g.role === 'ADMIN') && !grants.some((g) => g.role === 'ADMIN')) {
       await keepAnAdmin(tx, id);
     }
+    // A cookie taken before a promotion must not inherit the new role.
+    await revokeSessions(tx, id);
     await tx.roleGrant.deleteMany({ where: { userId: id } });
     await tx.roleGrant.createMany({ data: grants.map((g) => ({ ...g, userId: id })) });
     await recordAudit(tx, meta, {

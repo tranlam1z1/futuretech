@@ -17,7 +17,13 @@ const tooMany = () =>
 export class RateLimiter {
   constructor(@Inject(Dependencies) private readonly dependencies: Dependencies) {}
 
-  async hit(key: string, limit: number, windowSeconds: number): Promise<void> {
+  /** `onFirstRefusal` runs once per window, so an attack cannot flood the audit log. */
+  async hit(
+    key: string,
+    limit: number,
+    windowSeconds: number,
+    onFirstRefusal?: () => Promise<void>,
+  ): Promise<void> {
     const results = await this.dependencies.redis
       .multi()
       .incr(`rl:${key}`)
@@ -25,6 +31,7 @@ export class RateLimiter {
       .exec();
     const count = results?.[0]?.[1];
     if (typeof count !== 'number') throw new Error('Rate limit counter unavailable');
+    if (count === limit + 1) await onFirstRefusal?.();
     if (count > limit) throw tooMany();
   }
 

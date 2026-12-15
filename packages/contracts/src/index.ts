@@ -32,7 +32,7 @@ export const mfaCodeSchema = z.object({
   code: z
     .string()
     .trim()
-    .regex(/^(\d{6}|[0-9a-fA-F]{5}-?[0-9a-fA-F]{5})$/, 'Mã gồm 6 chữ số hoặc mã khôi phục'),
+    .regex(/^(\d{6}|[0-9a-fA-F]{5}(-?[0-9a-fA-F]{5}){3})$/, 'Mã gồm 6 chữ số hoặc mã khôi phục'),
 });
 export type MfaCodeInput = z.infer<typeof mfaCodeSchema>;
 

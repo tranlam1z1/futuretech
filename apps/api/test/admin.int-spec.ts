@@ -206,9 +206,9 @@ describe('accounts', () => {
       call(h, 'put', `/users/${user.id}/roles`, asAdmin).send({ roles, version });
 
     await setRoles([], 1).expect(200);
-    await get('/users', cookie).expect(403);
+    await get('/users', cookie).expect(401);
     await setRoles([{ role: 'ADMIN', branchId: null }], 2).expect(200);
-    const res = await get('/users', cookie).expect(403);
+    const res = await get('/users', await signIn(h, user.email)).expect(403);
     expect(res.body.code).toBe('STEP_REQUIRED');
     await setRoles([], 2).expect(409);
   });

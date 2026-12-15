@@ -13,8 +13,8 @@ export async function createApp(env: ApiEnv): Promise<INestApplication> {
   const app = await NestFactory.create(AppModule.register(env), { bufferLogs: true });
   app.useLogger(app.get(Logger));
   app.use(helmet());
-  // The web proxy and Nginx sit on private addresses; trust their X-Forwarded-For only.
-  app.getHttpAdapter().getInstance().set('trust proxy', 'loopback, linklocal, uniquelocal');
+  // Only a configured proxy may name the client; the Next.js dev proxy passes headers through.
+  app.getHttpAdapter().getInstance().set('trust proxy', env.TRUST_PROXY_HOPS);
   app.use((_req: unknown, res: ServerResponse, next: () => void) => {
     res.setHeader('Cache-Control', 'no-store');
     next();

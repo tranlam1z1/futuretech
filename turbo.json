@@ -12,6 +12,7 @@
     "S3_ACCESS_KEY",
     "S3_SECRET_KEY",
     "MFA_ENCRYPTION_KEY",
+    "TRUST_PROXY_HOPS",
     "LOG_LEVEL",
     "NODE_ENV"
   ],

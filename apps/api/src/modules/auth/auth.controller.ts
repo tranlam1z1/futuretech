@@ -9,6 +9,7 @@ import {
   logout,
   normalizeIdentifier,
   permissionsOf,
+  recordAudit,
   type RequestMeta,
   type SignIn,
   verifyMfa,
@@ -37,6 +38,10 @@ import { Dependencies } from '../../infra/dependencies.js';
 const WINDOW_SECONDS = 15 * 60;
 const PER_IDENTIFIER_AND_IP = 5;
 const PER_IDENTIFIER = 20;
+const DAY_SECONDS = 24 * 60 * 60;
+const MFA_PER_DAY = 20;
+
+type Limit = [key: string, limit: number, windowSeconds?: number];
 
 @ApiTags('auth')
 @Controller('auth')
@@ -54,10 +59,20 @@ export class AuthController {
 
   /** Counts the attempt first; a success clears the counters. */
   private async guarded<T>(
-    keys: [key: string, limit: number][],
+    scope: string,
+    meta: RequestMeta,
+    keys: Limit[],
     attempt: () => Promise<T>,
   ): Promise<T> {
-    for (const [key, limit] of keys) await this.limiter.hit(key, limit, WINDOW_SECONDS);
+    const refused = () =>
+      recordAudit(this.dependencies.prisma, meta, {
+        action: 'auth.rate_limited',
+        objectType: 'rate_limit',
+        data: { scope },
+      });
+    for (const [key, limit, windowSeconds = WINDOW_SECONDS] of keys) {
+      await this.limiter.hit(key, limit, windowSeconds, refused);
+    }
     const result = await attempt();
     await this.limiter.reset(...keys.map(([key]) => key));
     return result;
@@ -75,6 +90,8 @@ export class AuthController {
     const identifier = normalizeIdentifier(body.identifier);
     const who = identifier ? Object.values(identifier)[0] : 'invalid';
     const result = await this.guarded(
+      'login',
+      meta,
       [
         [`login:${who}:${meta.ip}`, PER_IDENTIFIER_AND_IP],
         [`login:${who}`, PER_IDENTIFIER],
@@ -119,8 +136,11 @@ export class AuthController {
     @Meta() meta: RequestMeta,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.guarded([[`password:${actor.userId}`, PER_IDENTIFIER_AND_IP]], () =>
-      changePassword(this.dependencies.identity, actor, body, meta),
+    const result = await this.guarded(
+      'password',
+      meta,
+      [[`password:${actor.userId}`, PER_IDENTIFIER_AND_IP]],
+      () => changePassword(this.dependencies.identity, actor, body, meta),
     );
     return this.signedIn(res, result);
   }
@@ -136,7 +156,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     if (actor.step !== 'MFA_VERIFY') this.wrongStep();
-    const result = await this.guarded([[`mfa:${actor.userId}`, PER_IDENTIFIER_AND_IP]], () =>
+    const result = await this.guarded('mfa', meta, this.mfaLimits(actor), () =>
       verifyMfa(this.dependencies.identity, actor, body.code, meta),
     );
     return this.signedIn(res, result);
@@ -145,9 +165,9 @@ export class AuthController {
   @Post('mfa/enroll')
   @Authenticated({ pending: ['MFA_ENROLL'] })
   @HttpCode(200)
-  async enroll(@CurrentActor() actor: Actor) {
+  async enroll(@CurrentActor() actor: Actor, @Meta() meta: RequestMeta) {
     if (actor.step !== 'MFA_ENROLL') this.wrongStep();
-    const enrollment = await enrollMfa(this.dependencies.identity, actor);
+    const enrollment = await enrollMfa(this.dependencies.identity, actor, meta);
     return { ...enrollment, qrDataUrl: await QRCode.toDataURL(enrollment.otpauthUrl) };
   }
 
@@ -162,10 +182,17 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     if (actor.step !== 'MFA_ENROLL') this.wrongStep();
-    const result = await this.guarded([[`mfa:${actor.userId}`, PER_IDENTIFIER_AND_IP]], () =>
+    const result = await this.guarded('mfa', meta, this.mfaLimits(actor), () =>
       confirmMfa(this.dependencies.identity, actor, body.code, meta),
     );
     return { ...this.signedIn(res, result), recoveryCodes: result.recoveryCodes };
+  }
+
+  private mfaLimits(actor: Actor): Limit[] {
+    return [
+      [`mfa:${actor.userId}`, PER_IDENTIFIER_AND_IP],
+      [`mfa-day:${actor.userId}`, MFA_PER_DAY, DAY_SECONDS],
+    ];
   }
 
   private wrongStep(): never {

@@ -220,12 +220,12 @@ describe('second factor', () => {
     await h.prisma.recoveryCode.create({
       data: {
         userId: user.id,
-        codeHash: createHash('sha256').update('abcde12345').digest('hex'),
+        codeHash: createHash('sha256').update('abcde12345abcde12345').digest('hex'),
       },
     });
     const use = async () =>
       call(h, 'post', '/auth/mfa/verify', await signIn(h, user.email)).send({
-        code: 'ABCDE-12345',
+        code: 'ABCDE-12345-ABCDE-12345',
       });
     expect((await use()).status).toBe(200);
     expect((await use()).status).toBe(401);

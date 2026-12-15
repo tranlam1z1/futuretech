@@ -38,6 +38,27 @@ describe('parseEnv', () => {
     ).toThrow(/MFA_ENCRYPTION_KEY/);
   });
 
+  const production = {
+    ...valid,
+    NODE_ENV: 'production',
+    APP_ORIGIN: 'https://example.vn',
+    TRUST_PROXY_HOPS: '1',
+  };
+
+  test('accepts a complete production environment', () => {
+    expect(parseEnv(apiEnvSchema, production).TRUST_PROXY_HOPS).toBe(1);
+  });
+
+  test('requires https in production, or the session cookie loses Secure', () => {
+    const run = () => parseEnv(apiEnvSchema, { ...production, APP_ORIGIN: 'http://example.vn' });
+    expect(run).toThrow(/APP_ORIGIN/);
+  });
+
+  test('requires the reverse proxy to be declared in production', () => {
+    const run = () => parseEnv(apiEnvSchema, { ...production, TRUST_PROXY_HOPS: undefined });
+    expect(run).toThrow(/TRUST_PROXY_HOPS/);
+  });
+
   test('names the missing variable', () => {
     expect(() => parseEnv(workerEnvSchema, {})).toThrow(/REDIS_URL/);
   });

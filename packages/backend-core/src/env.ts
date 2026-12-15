@@ -14,6 +14,11 @@ export const workerEnvSchema = z.object(base);
 export const apiEnvSchema = z.object({
   ...base,
   APP_ORIGIN: url(/^https?$/),
+  /**
+   * Number of reverse proxies in front of the API that overwrite X-Forwarded-For (Nginx).
+   * 0 trusts no header: the client address is the socket peer.
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   DATABASE_URL: url(/^postgres(ql)?$/),
   S3_ENDPOINT: url(/^https?$/),
@@ -52,6 +57,13 @@ export function parseEnv<T extends z.ZodType>(
       .map(([name]) => name);
     if (leaked.length > 0) {
       throw new Error(`Placeholder values are not allowed in production: ${leaked.join(', ')}`);
+    }
+    const data = result.data as { APP_ORIGIN?: string; TRUST_PROXY_HOPS?: number };
+    if (data.APP_ORIGIN?.startsWith('http://')) {
+      throw new Error('APP_ORIGIN must use https in production');
+    }
+    if (data.TRUST_PROXY_HOPS === 0) {
+      throw new Error('TRUST_PROXY_HOPS must name the reverse proxy in production');
     }
   }
   return result.data;

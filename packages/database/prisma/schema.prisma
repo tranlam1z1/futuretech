@@ -79,7 +79,7 @@ model RoleGrant {
   branchId  String?  @map("branch_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  branch    Branch?  @relation(fields: [branchId], references: [id])
+  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
 
   // The migration adds NULLS NOT DISTINCT so org-wide grants are unique too.
   @@unique([userId, role, branchId])

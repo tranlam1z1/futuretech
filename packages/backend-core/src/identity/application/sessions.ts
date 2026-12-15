@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { type Grant, nextStep, type Step } from '../domain/access.js';
+import { DomainError } from '../domain/errors.js';
 import type { Db, IdentityContext } from './context.js';
 
 export const IDLE_TIMEOUT_MS = 60 * 60_000;
@@ -44,13 +45,24 @@ export async function createSession(
   return { token, expiresAt };
 }
 
+/** Fails when the session was revoked after the request started: nothing new may come of it. */
+export async function endOwnSession(db: Db, actor: Actor): Promise<void> {
+  const { count } = await db.session.updateMany({
+    where: { id: actor.sessionId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  if (count !== 1) {
+    throw new DomainError('unauthenticated', 'UNAUTHENTICATED', 'Vui lòng đăng nhập');
+  }
+}
+
 /** Replaces the current session after a privilege change; the lifetime is not extended. */
 export async function rotateSession(
   db: Db,
   actor: Actor,
   mfaVerifiedAt: Date | null,
 ): Promise<IssuedSession> {
-  await db.session.update({ where: { id: actor.sessionId }, data: { revokedAt: new Date() } });
+  await endOwnSession(db, actor);
   return createSession(db, actor.userId, { mfaVerifiedAt, expiresAt: actor.expiresAt });
 }
 
