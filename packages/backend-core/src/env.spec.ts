@@ -10,6 +10,7 @@ const valid = {
   S3_BUCKET: 'bucket',
   S3_ACCESS_KEY: 'key',
   S3_SECRET_KEY: 'super-secret-value',
+  MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
 };
 
 describe('parseEnv', () => {
@@ -23,6 +24,18 @@ describe('parseEnv', () => {
   test('requires NODE_ENV so a forgotten one cannot mean development', () => {
     const rest = { ...valid, NODE_ENV: undefined };
     expect(() => parseEnv(apiEnvSchema, rest)).toThrow(/NODE_ENV/);
+  });
+
+  test('requires a 256-bit MFA key', () => {
+    const run = () => parseEnv(apiEnvSchema, { ...valid, MFA_ENCRYPTION_KEY: 'c2hvcnQ=' });
+    expect(run).toThrow(/MFA_ENCRYPTION_KEY/);
+  });
+
+  test('rejects the sample MFA key in production', () => {
+    const sample = Buffer.from('local-dev-only-change-me-32bytes').toString('base64');
+    expect(() =>
+      parseEnv(apiEnvSchema, { ...valid, NODE_ENV: 'production', MFA_ENCRYPTION_KEY: sample }),
+    ).toThrow(/MFA_ENCRYPTION_KEY/);
   });
 
   test('names the missing variable', () => {

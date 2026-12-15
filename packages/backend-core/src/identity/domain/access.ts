@@ -1,0 +1,77 @@
+export const ROLES = [
+  'DIRECTOR',
+  'BRANCH_MANAGER',
+  'MARKETING',
+  'ADMISSIONS',
+  'CUSTOMER_CARE',
+  'ACADEMIC',
+  'ACCOUNTANT',
+  'TEACHER',
+  'TEACHING_ASSISTANT',
+  'EDITOR',
+  'PARENT',
+  'STUDENT',
+  'ADMIN',
+] as const;
+export type Role = (typeof ROLES)[number];
+
+export type Permission =
+  'users:read' | 'users:manage' | 'branches:read' | 'branches:manage' | 'audit:read';
+
+export interface Grant {
+  role: Role;
+  /** `null` means the whole organisation. */
+  branchId: string | null;
+}
+
+/** Deny by default: a role that is not listed can do nothing (PRD §5). */
+const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
+  ADMIN: ['users:read', 'users:manage', 'branches:read', 'branches:manage', 'audit:read'],
+  DIRECTOR: ['users:read', 'branches:read', 'audit:read'],
+  BRANCH_MANAGER: ['users:read', 'branches:read'],
+};
+
+const MFA_ROLES: readonly Role[] = ['DIRECTOR', 'ADMIN', 'ACCOUNTANT'];
+const ORG_ONLY: readonly Role[] = ['DIRECTOR', 'ADMIN', 'PARENT', 'STUDENT'];
+const BRANCH_OPTIONAL: readonly Role[] = ['MARKETING', 'EDITOR'];
+
+export function permissionsOf(grants: readonly Grant[]): Permission[] {
+  return [...new Set(grants.flatMap((grant) => ROLE_PERMISSIONS[grant.role] ?? []))];
+}
+
+/** Which branches a permission reaches: every one, a list, or none at all. */
+export function branchScope(
+  grants: readonly Grant[],
+  permission: Permission,
+): 'all' | string[] | null {
+  const holders = grants.filter((g) => ROLE_PERMISSIONS[g.role]?.includes(permission));
+  if (holders.length === 0) return null;
+  if (holders.some((g) => g.branchId === null)) return 'all';
+  return [...new Set(holders.map((g) => g.branchId as string))];
+}
+
+export function grantProblem({ role, branchId }: Grant): string | null {
+  if (ORG_ONLY.includes(role) && branchId !== null) return 'Vai trò này không gắn với cơ sở';
+  if (!ORG_ONLY.includes(role) && !BRANCH_OPTIONAL.includes(role) && branchId === null) {
+    return 'Vai trò này cần chọn cơ sở';
+  }
+  return null;
+}
+
+export const requiresMfa = (grants: readonly Grant[]): boolean =>
+  grants.some((grant) => MFA_ROLES.includes(grant.role));
+
+export type Step = 'MFA_VERIFY' | 'PASSWORD_CHANGE' | 'MFA_ENROLL';
+
+/** What a signed-in session still has to do before it is allowed to work. */
+export function nextStep(state: {
+  mfaEnabled: boolean;
+  mfaVerified: boolean;
+  mustChangePassword: boolean;
+  grants: readonly Grant[];
+}): Step | null {
+  if (state.mfaEnabled && !state.mfaVerified) return 'MFA_VERIFY';
+  if (state.mustChangePassword) return 'PASSWORD_CHANGE';
+  if (!state.mfaEnabled && requiresMfa(state.grants)) return 'MFA_ENROLL';
+  return null;
+}
