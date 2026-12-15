@@ -5,7 +5,7 @@ import type { Actor } from '../../identity/application/sessions.js';
 import { findStudent, studentCode } from '../../people/application/students.js';
 import { day } from '../../people/application/students.js';
 import { enrollmentWarnings } from '../domain/enrollment.js';
-import { conflict, invalid, notFound, requireManage } from './access.js';
+import { conflict, invalid, lockClasses, notFound, requireManage } from './access.js';
 import { findClass } from './classes.js';
 
 const SEATS = ['PENDING', 'ACTIVE'] as const;
@@ -22,11 +22,6 @@ const view = (e: Row) => ({
   overrides: e.overrides,
   reason: e.reason,
 });
-
-/** Serialises seat changes of one class, so the last seat cannot be given twice. */
-async function lockClass(db: Db, id: string) {
-  await db.$queryRaw`SELECT id FROM classes WHERE id = ${id}::uuid FOR UPDATE`;
-}
 
 async function requireSeat(db: Db, classId: string, capacity: number) {
   const taken = await db.enrollment.count({ where: { classId, status: { in: [...SEATS] } } });
@@ -60,7 +55,7 @@ async function enrollInto(
   studentId: string,
   options: { overrideWarnings?: boolean; transferredFromId?: string; reason?: string },
 ) {
-  await lockClass(tx, classId);
+  await lockClasses(tx, classId);
   const klass = await findClass(tx, actor, classId);
   requireManage(actor, klass.branchId);
   const student = await findStudent(tx, actor, studentId, 'students:manage');
@@ -159,7 +154,7 @@ export async function changeEnrollment(
 ) {
   return ctx.prisma.$transaction(async (tx) => {
     const first = await findEnrollment(tx, actor, id);
-    await lockClass(tx, first.classId);
+    await lockClasses(tx, first.classId);
     const row = await findEnrollment(tx, actor, id);
     if (!FROM[change].includes(row.status)) {
       throw conflict('INVALID_STATE', 'Trạng thái ghi danh không cho phép thao tác này');
@@ -193,12 +188,16 @@ export async function transferEnrollment(
   meta: RequestMeta,
 ) {
   return ctx.prisma.$transaction(async (tx) => {
+    const first = await findEnrollment(tx, actor, id);
+    // Both classes, in a fixed order, then read again: two transfers of one enrolment cannot both win.
+    await lockClasses(tx, first.classId, input.toClassId);
     const row = await findEnrollment(tx, actor, id);
     if (row.status !== 'ACTIVE' && row.status !== 'HOLD') {
       throw conflict('INVALID_STATE', 'Trạng thái ghi danh không cho phép thao tác này');
     }
-    const target = await tx.schoolClass.findUnique({ where: { id: input.toClassId } });
-    if (!target) throw notFound();
+    // A class of another branch does not exist for this person, so it cannot be probed.
+    const target = await findClass(tx, actor, input.toClassId);
+    requireManage(actor, target.branchId);
     if (target.courseId !== row.class.courseId || target.id === row.classId) {
       throw invalid('DIFFERENT_COURSE', 'Chỉ chuyển sang lớp khác của cùng khóa học');
     }

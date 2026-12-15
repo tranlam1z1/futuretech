@@ -182,7 +182,8 @@ export async function getStudent(
         linkId: link.id,
         guardianId: guardian.id,
         name: hidden ? '' : guardian.name,
-        phone: guardian.phone,
+        // Only the student's own branch sees the number; reading through a class does not.
+        phone: reaches(row.branchId) ? guardian.phone : '',
         email: hidden ? null : guardian.email,
         relationship: link.relationship,
         verified: link.verifiedAt !== null,

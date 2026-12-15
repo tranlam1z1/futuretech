@@ -9,12 +9,13 @@ import {
   conflict,
   forbidden,
   invalid,
-  notFound,
+  isAssigned,
+  isOffice,
+  mayRecordAttendance,
   requireManage,
 } from './access.js';
 import { findSession } from './sessions.js';
 import { sessionItem } from './classes.js';
-import { permissionsOf } from '../../identity/domain/access.js';
 
 export type Status = 'PRESENT' | 'LATE' | 'ABSENT_EXCUSED' | 'ABSENT_UNEXCUSED';
 const EARLY_MS = 60 * 60_000;
@@ -74,7 +75,11 @@ async function roster(db: Db, sessionId: string, classId: string) {
 export async function getSession(ctx: IdentityContext, actor: Actor, id: string) {
   const session = await findSession(ctx.prisma, actor, id);
   const manages = canManageBranch(actor, session.class.branchId);
-  const records = permissionsOf(actor.grants).includes('attendance:record');
+  const records = mayRecordAttendance(
+    actor,
+    session.class.branchId,
+    await isAssigned(ctx.prisma, actor, session),
+  );
   return {
     ...sessionItem(session.class, session),
     cancelReason: session.cancelReason,
@@ -98,7 +103,7 @@ export async function recordAttendance(
   await ctx.prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM class_sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;
     const session = await findSession(tx, actor, sessionId);
-    if (!permissionsOf(actor.grants).includes('attendance:record')) {
+    if (!mayRecordAttendance(actor, session.class.branchId, await isAssigned(tx, actor, session))) {
       throw forbidden('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này');
     }
     if (session.status === 'CANCELLED') {
@@ -108,8 +113,9 @@ export async function recordAttendance(
     if (now < session.startsAt.getTime() - EARLY_MS) {
       throw conflict('TOO_EARLY', 'Chưa đến giờ điểm danh');
     }
-    const manages = canManageBranch(actor, session.class.branchId);
-    if (!manages && now > attendanceWindowEnd(session.startsAt).getTime()) {
+    // Only the academic office corrects late: a branch manager or a teacher elsewhere does not.
+    const office = isOffice(actor, session.class.branchId);
+    if (!office && now > attendanceWindowEnd(session.startsAt).getTime()) {
       throw forbidden('WINDOW_CLOSED', 'Đã quá thời hạn điểm danh, hãy nhờ bộ phận học vụ');
     }
 
@@ -179,14 +185,12 @@ export async function bookMakeup(
   meta: RequestMeta,
 ) {
   await ctx.prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM class_sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;
     const target = await findSession(tx, actor, sessionId);
     requireManage(actor, target.class.branchId);
     await findStudent(tx, actor, input.studentId, 'students:manage');
-    const missed = await tx.classSession.findUnique({
-      where: { id: input.missedSessionId },
-      include: { class: true },
-    });
-    if (!missed) throw notFound();
+    // A session of another branch does not exist for this person.
+    const missed = await findSession(tx, actor, input.missedSessionId);
     const enrollment = await tx.enrollment.findFirst({
       where: { studentId: input.studentId, classId: missed.classId, status: 'ACTIVE' },
     });

@@ -8,6 +8,8 @@ import {
   conflict,
   forbidden,
   invalid,
+  isAssigned,
+  mayRecordAttendance,
   notFound,
   requireManage,
   stale,
@@ -68,6 +70,7 @@ export async function listSessions(
 }
 
 const OPEN = ['PLANNED', 'CONFIRMED'] as const;
+const START_EARLY_MS = 60 * 60_000;
 
 /** Moves a session, changes its room, or puts a substitute in. The session keeps its identity. */
 export async function updateSession(
@@ -185,8 +188,23 @@ export async function moveSession(
     if ((step === 'confirm' || step === 'cancel') && !manages) {
       throw forbidden('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này');
     }
+    if (step === 'start' || step === 'complete') {
+      const assigned = await isAssigned(tx, actor, session);
+      if (!mayRecordAttendance(actor, session.class.branchId, assigned)) {
+        throw forbidden('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này');
+      }
+    }
     if (!(FROM[step] as readonly string[]).includes(session.status)) {
       throw conflict('INVALID_STATE', 'Trạng thái buổi học không cho phép thao tác này');
+    }
+    if (step === 'start') {
+      const now = Date.now();
+      if (now < session.startsAt.getTime() - START_EARLY_MS) {
+        throw conflict('TOO_EARLY', 'Chưa đến giờ bắt đầu buổi học');
+      }
+      if (now > session.endsAt.getTime()) {
+        throw conflict('TOO_LATE', 'Buổi học đã kết thúc');
+      }
     }
     if (step === 'cancel') {
       if (await tx.attendance.count({ where: { sessionId: id } })) {

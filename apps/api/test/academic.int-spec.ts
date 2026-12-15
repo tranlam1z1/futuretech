@@ -346,8 +346,15 @@ describe('changing and cancelling sessions', () => {
 
   it('goes planned, confirmed, teaching, completed in order', async () => {
     const t = await newTeacher();
-    const { res } = await createClass({ teacherId: t.id, startDay: 130 });
+    const { res } = await createClass({ teacherId: t.id, startDay: 130, sessions: 1 });
     const [s] = (await classDetail(res.body.id)).sessions;
+    await h.prisma.classSession.update({
+      where: { id: s.id },
+      data: {
+        startsAt: new Date(Date.now() - 10 * 60_000),
+        endsAt: new Date(Date.now() + 20 * 60_000),
+      },
+    });
     await post(`/sessions/${s.id}/start`, asNorth).expect(409);
     await post(`/sessions/${s.id}/confirm`, t.cookie).expect(403);
     await post(`/sessions/${s.id}/confirm`, asNorth).expect(200);
@@ -677,5 +684,184 @@ describe('staff for a class', () => {
     );
     await get(`/class-staff?branchId=${south.id}`, asNorth).expect(404);
     await get(`/class-staff?branchId=${north.id}`, teacher.cookie).expect(403);
+  });
+});
+
+describe('review hardening', () => {
+  /** A class whose first session started 10 minutes ago and ends in 20 minutes. */
+  async function runningClass(extra: ClassOptions = {}) {
+    const made = await createClass({ startDay: 5, sessions: 1, ...extra });
+    const [s] = (await classDetail(made.res.body.id)).sessions;
+    await h.prisma.classSession.update({
+      where: { id: s.id },
+      data: {
+        startsAt: new Date(Date.now() - 10 * 60_000),
+        endsAt: new Date(Date.now() + 20 * 60_000),
+      },
+    });
+    return { ...made, classId: made.res.body.id as string, sessionId: s.id as string };
+  }
+
+  it('lets a teacher start a session only around its time', async () => {
+    const t = await newTeacher();
+    const { res } = await createClass({ teacherId: t.id, startDay: 140, sessions: 1 });
+    const [far] = (await classDetail(res.body.id)).sessions;
+    await post(`/sessions/${far.id}/confirm`, asNorth).expect(200);
+    const early = await post(`/sessions/${far.id}/start`, t.cookie);
+    expect([early.status, early.body.code]).toEqual([409, 'TOO_EARLY']);
+
+    const now = await runningClass({ teacherId: t.id });
+    await post(`/sessions/${now.sessionId}/confirm`, asNorth).expect(200);
+    await post(`/sessions/${now.sessionId}/start`, t.cookie).expect(200);
+    await post(`/sessions/${now.sessionId}/complete`, t.cookie).expect(200);
+  });
+
+  it('hands a session already started early to the new teacher', async () => {
+    const [t1, t2] = [await newTeacher(), await newTeacher()];
+    const { res } = await createClass({ teacherId: t1.id, startDay: 150, sessions: 1 });
+    const [s] = (await classDetail(res.body.id)).sessions;
+    await h.prisma.classSession.update({ where: { id: s.id }, data: { status: 'TEACHING' } });
+    await put(`/classes/${res.body.id}/teachers`, asNorth, {
+      teacherId: t2.id,
+      assistantIds: [],
+    }).expect(200);
+    await get(`/sessions/${s.id}`, t1.cookie).expect(404);
+    await get(`/sessions/${s.id}`, t2.cookie).expect(200);
+  });
+
+  it('ends a teacher’s access when their grant moves to another branch', async () => {
+    const t = await newTeacher();
+    const { res } = await createClass({ teacherId: t.id, startDay: 160, sessions: 1 });
+    const [s] = (await classDetail(res.body.id)).sessions;
+    await get(`/classes/${res.body.id}`, t.cookie).expect(200);
+    await h.prisma.roleGrant.deleteMany({ where: { userId: t.id } });
+    await h.prisma.roleGrant.create({
+      data: { userId: t.id, role: 'TEACHER', branchId: south.id },
+    });
+    await get(`/classes/${res.body.id}`, t.cookie).expect(404);
+    await get(`/sessions/${s.id}`, t.cookie).expect(404);
+    expect((await get('/classes?pageSize=100', t.cookie)).body.items).toEqual([]);
+  });
+
+  it('does not let a manager who teaches elsewhere record or start here', async () => {
+    const both = await createUser(h, {
+      grants: [
+        { role: 'BRANCH_MANAGER', branchId: north.id },
+        { role: 'TEACHER', branchId: south.id },
+      ],
+    });
+    const cookie = await signIn(h, both.email);
+    const old = await createClass({ startDay: -4, sessions: 1 });
+    const [s] = (await classDetail(old.res.body.id)).sessions;
+    const kid = await newStudent();
+    await enroll(old.res.body.id, kid.id).expect(201);
+    await get(`/sessions/${s.id}`, cookie).expect(200);
+    await put(`/sessions/${s.id}/attendance`, cookie, {
+      records: [{ studentId: kid.id, status: 'PRESENT' }],
+    }).expect(403);
+    await post(`/sessions/${s.id}/start`, cookie).expect(403);
+    const sheet = await get(`/sessions/${s.id}`, cookie).expect(200);
+    expect(sheet.body.canRecord).toBe(false);
+  });
+
+  it('shows a teacher only the active students, without reasons or overridden warnings', async () => {
+    const t = await newTeacher();
+    const { res } = await createClass({ teacherId: t.id, startDay: 170 });
+    const [active, held, dropped] = [await newStudent(), await newStudent(), await newStudent()];
+    await enroll(res.body.id, active.id).expect(201);
+    const h1 = (await enroll(res.body.id, held.id).expect(201)).body.id;
+    const d1 = (await enroll(res.body.id, dropped.id).expect(201)).body.id;
+    await post(`/enrollments/${h1}/hold`, asNorth, { reason: 'Việc riêng của gia đình' });
+    await post(`/enrollments/${d1}/drop`, asNorth, { reason: 'Chuyển nhà' });
+
+    const own = await classDetail(res.body.id, t.cookie);
+    expect(own.enrollments.map((e: { studentId: string }) => e.studentId)).toEqual([active.id]);
+    expect(JSON.stringify(own)).not.toMatch(/Việc riêng|Chuyển nhà/);
+    expect(own.enrollments[0]).toMatchObject({ reason: null, overrides: [] });
+    const office = await classDetail(res.body.id, asNorth);
+    expect(office.enrollments).toHaveLength(3);
+  });
+
+  it('does not reveal a guardian phone of a student from another branch', async () => {
+    const { res } = await createClass({ startDay: 180 });
+    const kid = await newStudent(south.id);
+    await post(`/students/${kid.id}/guardians`, asAdmin, {
+      name: 'Phụ huynh',
+      phone: `+849${randomInt(10_000_000, 99_999_999)}`,
+      relationship: 'MOTHER',
+    }).expect(201);
+    await enroll(res.body.id, kid.id).expect(201);
+    const seen = await get(`/students/${kid.id}`, asNorth).expect(200);
+    expect(seen.body.guardians[0]).toMatchObject({ phone: '', name: '', email: null });
+    const owner = await get(`/students/${kid.id}`, asSouth).expect(200);
+    expect(owner.body.guardians[0].phone).toMatch(/^\+84/);
+  });
+
+  it('moves a student to only one class when two transfers race', async () => {
+    const from = await createClass({ startDay: 190 });
+    const [a, b] = [await createClass({ startDay: 191 }), await createClass({ startDay: 192 })];
+    const kid = await newStudent();
+    const e = (await enroll(from.res.body.id, kid.id).expect(201)).body.id;
+    const go = (to: string) =>
+      post(`/enrollments/${e}/transfer`, asNorth, { toClassId: to, reason: 'Đổi ca' });
+    const results = await Promise.all([go(a.res.body.id), go(b.res.body.id)]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    const live = await h.prisma.enrollment.count({
+      where: { studentId: kid.id, status: 'ACTIVE' },
+    });
+    expect(live).toBe(1);
+  });
+
+  it('answers 404 for a class or session in another branch, not a hint about it', async () => {
+    const mine = await createClass({ startDay: 200 });
+    const theirs = await createClass({ branchId: south.id, startDay: 201 });
+    const kid = await newStudent();
+    const e = (await enroll(mine.res.body.id, kid.id).expect(201)).body.id;
+    await post(`/enrollments/${e}/transfer`, asNorth, {
+      toClassId: theirs.res.body.id,
+      reason: 'x',
+    }).expect(404);
+    const [target] = (await classDetail(mine.res.body.id)).sessions;
+    const [foreign] = (await classDetail(theirs.res.body.id)).sessions;
+    await post(`/sessions/${target.id}/makeup`, asNorth, {
+      studentId: kid.id,
+      missedSessionId: foreign.id,
+    }).expect(404);
+  });
+
+  it('books a makeup once even when two requests arrive together', async () => {
+    const own = await createClass({ startDay: 210 });
+    const other = await createClass({ startDay: 211 });
+    const kid = await newStudent();
+    await enroll(own.res.body.id, kid.id).expect(201);
+    const [missed] = (await classDetail(own.res.body.id)).sessions;
+    const [target] = (await classDetail(other.res.body.id)).sessions;
+    const book = () =>
+      post(`/sessions/${target.id}/makeup`, asNorth, {
+        studentId: kid.id,
+        missedSessionId: missed.id,
+      });
+    const results = await Promise.all([book(), book()]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+  });
+
+  it('keeps a substitute set at the same time as a teacher change', async () => {
+    const [t1, t2, sub] = [await newTeacher(), await newTeacher(), await newTeacher()];
+    const { res } = await createClass({ teacherId: t1.id, startDay: 220, sessions: 2 });
+    const [first, second] = (await classDetail(res.body.id)).sessions;
+    await patch(`/sessions/${first.id}`, asNorth, {
+      startsAt: first.startsAt,
+      endsAt: first.endsAt,
+      roomId: first.roomId,
+      teacherId: sub.id,
+      reason: 'Dạy thay',
+      version: first.version,
+    }).expect(200);
+    await put(`/classes/${res.body.id}/teachers`, asNorth, {
+      teacherId: t2.id,
+      assistantIds: [],
+    }).expect(200);
+    await get(`/sessions/${first.id}`, sub.cookie).expect(200); // the substitute stays
+    await get(`/sessions/${second.id}`, t2.cookie).expect(200);
   });
 });

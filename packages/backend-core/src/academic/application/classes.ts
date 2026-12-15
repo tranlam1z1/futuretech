@@ -6,6 +6,7 @@ import { type Page, paging } from '../../identity/application/users.js';
 import { generateSessions, type Rule, rulesProblem, sessionTimes } from '../domain/schedule.js';
 import {
   canManageBranch,
+  lockClasses,
   conflict,
   forbidden,
   invalid,
@@ -208,6 +209,7 @@ export async function getClass(ctx: IdentityContext, actor: Actor, id: string) {
       enrollments: { include: { student: true }, orderBy: { startedAt: 'asc' } },
     },
   });
+  const manages = canManageBranch(actor, klass.branchId);
   const seats = klass.enrollments.filter((e) => e.status === 'PENDING' || e.status === 'ACTIVE');
   return {
     id: klass.id,
@@ -225,17 +227,20 @@ export async function getClass(ctx: IdentityContext, actor: Actor, id: string) {
     teacher: { id: klass.teacher.id, name: klass.teacher.name },
     assistants: klass.assistants.map((a) => ({ id: a.user.id, name: a.user.name })),
     sessions: klass.sessions.map((s) => sessionItem(klass, s)),
-    enrollments: klass.enrollments.map((e) => ({
-      id: e.id,
-      studentId: e.studentId,
-      studentName: e.student.name,
-      studentCode: `HV-${String(e.student.number).padStart(6, '0')}`,
-      classId: e.classId,
-      status: e.status,
-      overrides: e.overrides,
-      reason: e.reason,
-    })),
-    canManage: canManageBranch(actor, klass.branchId),
+    // A teacher needs the students in the room, not why others left or what was overridden.
+    enrollments: klass.enrollments
+      .filter((e) => manages || e.status === 'ACTIVE')
+      .map((e) => ({
+        id: e.id,
+        studentId: e.studentId,
+        studentName: e.student.name,
+        studentCode: `HV-${String(e.student.number).padStart(6, '0')}`,
+        classId: e.classId,
+        status: e.status,
+        overrides: manages ? e.overrides : [],
+        reason: manages ? e.reason : null,
+      })),
+    canManage: manages,
   };
 }
 
@@ -279,6 +284,7 @@ export async function updateClass(
   meta: RequestMeta,
 ) {
   await ctx.prisma.$transaction(async (tx) => {
+    await lockClasses(tx, id); // an enrolment in flight has read the old capacity
     const klass = await findClass(tx, actor, id);
     requireManage(actor, klass.branchId);
     // Shrinking below the seats already taken would strand enrolled students.
@@ -312,7 +318,7 @@ export async function setClassTeachers(
 ) {
   try {
     await ctx.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM classes WHERE id = ${id}::uuid FOR UPDATE`;
+      await lockClasses(tx, id);
       const klass = await findClass(tx, actor, id);
       requireManage(actor, klass.branchId);
       await checkStaff(tx, klass.branchId, input.teacherId, input.assistantIds);
@@ -323,7 +329,8 @@ export async function setClassTeachers(
             classId: id,
             teacherId: klass.teacherId,
             startsAt: { gt: new Date() },
-            status: { in: ['PLANNED', 'CONFIRMED'] },
+            // A session started early is still ahead: its teacher is being replaced too.
+            status: { in: ['PLANNED', 'CONFIRMED', 'TEACHING'] },
           },
         });
         const found = await findConflict(
@@ -332,10 +339,13 @@ export async function setClassTeachers(
           ahead.map((s) => s.id), // moving a session does not clash with itself
         );
         if (found) throw scheduleConflict([found]);
-        await tx.classSession.updateMany({
-          where: { id: { in: ahead.map((s) => s.id) } },
+        // Only the sessions read above and still with the old teacher: a substitute set
+        // meanwhile stays.
+        const { count } = await tx.classSession.updateMany({
+          where: { id: { in: ahead.map((s) => s.id) }, teacherId: klass.teacherId },
           data: { teacherId: input.teacherId, version: { increment: 1 } },
         });
+        if (count !== ahead.length) throw stale();
       }
       await tx.schoolClass.update({
         where: { id },
