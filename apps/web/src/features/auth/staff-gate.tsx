@@ -12,6 +12,7 @@ import { useSignOut } from './use-sign-out';
 const LINKS = [
   { href: '/staff', label: 'Tổng quan' },
   { href: '/staff/students', label: 'Học viên', permission: 'students:read' },
+  { href: '/staff/curriculum', label: 'Chương trình', permission: 'curriculum:read' },
   { href: '/staff/settings', label: 'Cài đặt' },
 ];
 

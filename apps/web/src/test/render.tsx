@@ -11,7 +11,9 @@ export function stubApi(
     const key = `${init?.method ?? 'GET'} ${url.replace('/api/v1', '').split('?')[0]}`;
     const route = routes[key];
     if (!route) throw new Error(`Unexpected request: ${key}`);
-    const [status, body] = route(init?.body ? JSON.parse(String(init.body)) : undefined);
+    const [status, body] = route(
+      typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+    );
     return status === 204 ? new Response(null, { status }) : Response.json(body, { status });
   });
   vi.stubGlobal('fetch', fetch);
