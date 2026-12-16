@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ConsentTracking } from '../../features/site/consent-tracking';
+import { ConsentTracking, CookieSettings } from '../../features/site/consent-tracking';
 import { getSite } from '../../lib/public-api';
 
 export const dynamic = 'force-dynamic';
@@ -61,6 +61,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
           {site.phone && <p>Điện thoại: {site.phone}</p>}
           {site.email && <p>Email: {site.email}</p>}
           {site.footerText && <p className="text-muted-foreground">{site.footerText}</p>}
+          <CookieSettings tracking={site.tracking} />
           {social.length > 0 && (
             <p className="flex flex-wrap gap-x-4">
               {social.map(([name, url]) => (

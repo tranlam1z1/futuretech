@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0 — chưa phát hành (F04 Website và CMS)
+
+### Added
+
+- Website công khai: trang chủ, giới thiệu, khóa học (từ danh mục F05), lịch khai giảng, tin tức, liên hệ và form đăng ký tư vấn vào CRM (giữ UTM).
+- CMS: trang/bài viết/trang khóa học, bản nháp tách khỏi bản đăng, EDITOR/MARKETING soạn, ADMIN đăng, SEO, `sitemap.xml`, `robots.txt`.
+- Cấu hình thương hiệu, liên hệ, menu, footer, mã theo dõi; thanh đồng ý cookie, chỉ nạp GA4/GTM/Meta Pixel sau khi đồng ý; đổi lựa chọn được.
+
+### Security
+
+- Sửa 6 phát hiện của security review (giới hạn tốc độ theo khách, lọc HTML khi đọc, chống ghi đè đồng thời, rút lại đồng ý cookie).
+
 ## 0.7.0 — chưa phát hành (F03 CRM tuyển sinh)
 
 ### Added

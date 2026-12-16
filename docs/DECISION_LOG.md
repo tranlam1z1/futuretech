@@ -197,6 +197,9 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 - 2026-12-16 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-16-f04-website.md`: quyền `cms:read|author|publish`; trang khóa học là trang CMS gắn với khóa ở F05 (chỉ trang đã đăng mới hiện); bản nháp tách khỏi bản đăng; chưa thư viện media/ảnh (WEB-29), nội dung chỉ chữ có định dạng; lịch khai giảng lấy từ lớp đang mở, không hiện giáo viên hay học viên.
 
+- Sau security review F04: website gửi địa chỉ khách khi đọc API (cần `TRUST_PROXY_HOPS` ≥ 1 ở production để giới hạn tốc độ theo khách thay vì theo máy chủ web); HTML công khai được lọc lại khi đọc; đăng/gỡ và lưu cấu hình lần đầu chống ghi đè đồng thời; có nút "Cài đặt cookie" để đổi lựa chọn; sitemap chỉ ánh xạ `home` cho trang loại PAGE.
+- Không sửa, ghi nhận: chưa có Content-Security-Policy (cần kế hoạch nonce cho script theo dõi); chưa kiểm thử tự động việc chuyển địa chỉ khách; sitemap cắt ở 2000 trang; xóa `app/loading.tsx` gốc để trang không tồn tại trả 404 thật.
+
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 
 | ID   | Nội dung                                                                        | Ảnh hưởng           | Đề xuất                                                |

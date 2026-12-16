@@ -1,3 +1,4 @@
+import { sanitizeLessonHtml } from '../../curriculum/domain/content.js';
 import type { IdentityContext } from '../../identity/application/context.js';
 import { DomainError } from '../../identity/domain/errors.js';
 import { type Snapshot } from './pages.js';
@@ -26,7 +27,8 @@ function shape(row: Row & { published: object; publishedAt: Date }) {
     kind: row.kind,
     title: live.title,
     summary: live.summary,
-    body: live.body,
+    // Cleaned again on the way out: a row written by anything but the CMS stays harmless.
+    body: sanitizeLessonHtml(live.body),
     seoTitle: live.seoTitle,
     seoDescription: live.seoDescription,
     publishedAt: row.publishedAt.toISOString(),

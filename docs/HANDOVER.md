@@ -4,11 +4,11 @@ Phiên 2026-12-15.
 
 ## Vừa hoàn thành
 
-F03 code xong (REVIEW). Chi tiết: `PROJECT_STATUS.md`.
+F04 code xong (REVIEW). Chi tiết: `PROJECT_STATUS.md`.
 
 ## Git
 
-`feat/F00-bootstrap` → `F01-identity` → `F02-people` → `F05-curriculum` → `F06-academic` → `F08-teaching` → `F03-crm`, đã push, chưa merge.
+`feat/F00-bootstrap` → `F01-identity` → `F02-people` → `F05-curriculum` → `F06-academic` → `F08-teaching` → `F03-crm` → `F04-website`, đã push, chưa merge.
 
 ## Trạng thái máy local
 
@@ -16,7 +16,7 @@ DB dev có dữ liệu giả do E2E tạo. 3 container `futuretech-*` đang ch�
 
 ## Quyết định mới
 
-D-040, D-041. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026, D-041.
+D-042, D-043. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026, D-041, D-043.
 
 ## Lưu ý
 
@@ -25,6 +25,7 @@ D-040, D-041. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026, D-041.
 - Test dùng ngày tương đối so với hôm nay (giờ Việt Nam); đừng đóng cứng ngày.
 - Quyền giảng dạy: `teaching/application/lessons.ts`; cửa sổ ở `teaching/domain/windows.ts`; allowlist ở `hosts.ts`. Ghim phiên bản: `academic/application/pin.ts` (bắt đầu, hoàn thành, lưu tiến độ).
 - CRM: `backend-core/src/crm`; khóa liên hệ qua `lockContacts` (đã sắp xếp), phân lead qua `nextAssignee`. Form công khai `POST /public/leads`, giới hạn 30 lần/giờ/IP. DB dev có thể đầy cơ sở do E2E; chạy E2E trên DB mới (`CREATE DATABASE`, `db:migrate:deploy`, `db:seed`, đặt `DATABASE_URL`).
+- Website: `backend-core/src/cms`, trang công khai `apps/web/src/app/(site)`; API công khai `/public/*`; bản đăng là snapshot `published` của `site_pages`. Trang công khai luôn `force-dynamic`, không dùng `loading.tsx` gốc (làm trang không tồn tại trả 200). Cấu hình site là một bản ghi chung: E2E sửa nó chỉ ở project desktop.
 - Prisma bỏ điều kiện quan hệ rỗng trong `OR`.
 
 ## Task tiếp theo

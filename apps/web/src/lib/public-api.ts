@@ -1,3 +1,5 @@
+import { headers } from 'next/headers';
+import { cache } from 'react';
 import {
   type SiteSettings,
   publicBranchesSchema,
@@ -16,9 +18,11 @@ interface Schema<T> {
 }
 
 async function read<T>(path: string, schema: Schema<T>): Promise<T | null> {
+  // Without the visitor's address every page view would count against one shared limit.
+  const forwarded = (await headers()).get('x-forwarded-for');
   const response = await fetch(`${base()}${path}`, {
     cache: 'no-store',
-    headers: { accept: 'application/json' },
+    headers: { accept: 'application/json', ...(forwarded ? { 'x-forwarded-for': forwarded } : {}) },
   });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Public API ${response.status}`);
@@ -35,13 +39,13 @@ const FALLBACK_SITE: SiteSettings = {
 };
 
 /** The site must still open when the settings cannot be read. */
-export async function getSite() {
+export const getSite = cache(async () => {
   try {
     return (await read('/site', siteSettingsViewSchema))?.settings ?? FALLBACK_SITE;
   } catch {
     return FALLBACK_SITE;
   }
-}
+});
 
 export const getPage = (slug: string) =>
   read(`/pages/${encodeURIComponent(slug)}`, publicPageSchema);

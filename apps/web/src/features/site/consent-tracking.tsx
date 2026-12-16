@@ -87,3 +87,20 @@ export function ConsentTracking({ tracking }: { tracking: Tracking }) {
     </section>
   );
 }
+
+/** Withdraws or changes the choice: the page reloads so loaded tools are gone, then asks again. */
+export function CookieSettings({ tracking }: { tracking: Tracking }) {
+  if (!tracking.ga4 && !tracking.gtm && !tracking.metaPixel) return null;
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        localStorage.removeItem(KEY);
+        window.dispatchEvent(new Event(EVENT));
+        window.location.reload();
+      }}
+    >
+      Cài đặt cookie
+    </Button>
+  );
+}

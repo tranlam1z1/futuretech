@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { failure, renderWithQuery, stubApi } from '../../test/render';
-import { ConsentTracking } from './consent-tracking';
+import { ConsentTracking, CookieSettings } from './consent-tracking';
 import { LeadForm } from './lead-form';
 
 beforeEach(() => {
@@ -48,6 +48,29 @@ test('remembers an earlier choice', () => {
       .map((s) => s.textContent)
       .join(''),
   ).toContain('GTM-ABC123');
+});
+
+test('lets a visitor change their mind, and asks again', () => {
+  localStorage.setItem('ft_cookie_consent', 'denied');
+  const reload = vi.fn();
+  vi.stubGlobal('location', { ...window.location, reload });
+  const tracking = { ga4: 'G-ABCD1234' };
+  renderWithQuery(
+    <>
+      <ConsentTracking tracking={tracking} />
+      <CookieSettings tracking={tracking} />
+    </>,
+  );
+  expect(screen.queryByRole('region', { name: 'Cookie' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Cài đặt cookie' }));
+  expect(localStorage.getItem('ft_cookie_consent')).toBeNull();
+  expect(screen.getByRole('region', { name: 'Cookie' })).toBeDefined();
+  expect(reload).toHaveBeenCalledOnce();
+});
+
+test('offers no cookie settings when nothing is tracked', () => {
+  renderWithQuery(<CookieSettings tracking={{}} />);
+  expect(screen.queryByRole('button', { name: 'Cài đặt cookie' })).toBeNull();
 });
 
 const branches = [

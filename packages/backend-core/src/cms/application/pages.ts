@@ -216,8 +216,8 @@ async function setStatus(
     if (publish && row.kind === 'COURSE' && !row.course?.active) {
       throw conflict('COURSE_INACTIVE', 'Khóa học đã tắt, không đăng trang được');
     }
-    await tx.sitePage.update({
-      where: { id },
+    const { count } = await tx.sitePage.updateMany({
+      where: { id, version },
       data: publish
         ? {
             status: 'PUBLISHED',
@@ -228,6 +228,7 @@ async function setStatus(
           }
         : { status: 'DRAFT', version: { increment: 1 } },
     });
+    if (count === 0) throw stale();
     await recordAudit(tx, meta, {
       actorId: actor.userId,
       action: publish ? 'cms.page_published' : 'cms.page_unpublished',

@@ -37,11 +37,27 @@ export async function updateSite(
       );
     }
     const version = input.version + 1;
-    await tx.siteSetting.upsert({
-      where: { key: KEY },
-      create: { key: KEY, data: input.settings, version, updatedBy: actor.userId },
-      update: { data: input.settings, version, updatedBy: actor.userId },
-    });
+    const data = { data: input.settings, version, updatedBy: actor.userId };
+    const lost = () =>
+      new DomainError(
+        'conflict',
+        'STALE_VERSION',
+        'Cấu hình đã được người khác sửa. Vui lòng tải lại.',
+      );
+    if (current) {
+      const { count } = await tx.siteSetting.updateMany({
+        where: { key: KEY, version: input.version },
+        data,
+      });
+      if (count === 0) throw lost();
+    } else {
+      // Two first saves at once: the primary key lets only one through.
+      await tx.siteSetting
+        .create({ data: { key: KEY, ...data } })
+        .catch((error: { code?: string }) => {
+          throw error.code === 'P2002' ? lost() : error;
+        });
+    }
     await recordAudit(tx, meta, {
       actorId: actor.userId,
       action: 'cms.site_updated',

@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...fixed,
     ...pages.map((p) => ({
-      url: `${base}${p.slug === 'home' ? '' : `${PATH[p.kind]}${p.slug}`}`,
+      url: `${base}${p.slug === 'home' && p.kind === 'PAGE' ? '' : `${PATH[p.kind]}${p.slug}`}`,
       lastModified: p.publishedAt,
     })),
   ];

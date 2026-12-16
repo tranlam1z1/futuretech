@@ -69,3 +69,24 @@ Chưa PRD ID nào DONE: chưa có UAT, và một phần phạm vi thuộc phase 
 | CRM-13 | Dòng thời gian cuộc gọi, tin nhắn, ghi chú, bước, học thử | `/leads/:id`                               | crm.int-spec, crm.spec           | Lịch học chính thức, thanh toán, khiếu nại (F06/F07)     | IN_PROGRESS |
 | CRM-14 | Thẻ phân nhóm                                             | `/leads/:id/tags`                          | crm.int-spec                     | Phân khúc tự động                                        | IN_PROGRESS |
 | CRM-21 | Việc có hạn giao cho nhân viên                            | `/tasks`, `/staff/tasks`                   | crm.int-spec, crm.test, crm.spec | Thông báo email/trong app (F10)                          | IN_PROGRESS |
+
+## F04 (nhánh `feat/F04-website`)
+
+| PRD ID | Đã có                                            | API / Screen                    | Test                       | Còn thiếu                                 | Trạng thái  |
+| ------ | ------------------------------------------------ | ------------------------------- | -------------------------- | ----------------------------------------- | ----------- |
+| WEB-01 | Trang chủ từ CMS (slug `home`) + khóa nổi bật    | `/`, `/public/pages`            | cms.int-spec, website.spec | Nội dung thật (Q01/Q12)                   | IN_PROGRESS |
+| WEB-02 | Trang giới thiệu bằng CMS                        | `/p/:slug`                      | cms.int-spec, website.spec | Nội dung thật                             | IN_PROGRESS |
+| WEB-03 | Danh mục khóa học đã đăng                        | `/programs`                     | cms.int-spec               | Lọc theo độ tuổi/mảng                     | IN_PROGRESS |
+| WEB-04 | Chi tiết khóa học (trang CMS + dữ kiện khóa F05) | `/programs/:slug`               | cms.int-spec               | Lộ trình, học phí (F07)                   | IN_PROGRESS |
+| WEB-05 | Lịch khai giảng từ lớp đang mở                   | `/schedule`, `/public/schedule` | cms.int-spec               | Lọc theo cơ sở trên giao diện             | IN_PROGRESS |
+| WEB-06 | Tin tức/blog                                     | `/blog`, `/blog/:slug`          | cms.int-spec               | Danh mục, thẻ, chia sẻ                    | IN_PROGRESS |
+| WEB-12 | Liên hệ, địa chỉ, liên kết bản đồ                | `/contact`                      | website.spec               | Bản đồ nhúng                              | IN_PROGRESS |
+| WEB-13 | Form tư vấn vào CRM, đồng ý, chống bot           | `/contact`, `/public/leads`     | crm.int-spec, website.spec | Đặt lịch học thử trực tuyến (WEB-14, F23) | REVIEW      |
+| WEB-21 | Tiêu đề/mô tả SEO, sitemap, robots, 404 thật     | `/sitemap.xml`, `/robots.txt`   | cms.int-spec               | Dữ liệu có cấu trúc, OG ảnh               | IN_PROGRESS |
+| WEB-22 | Tracking sau đồng ý cookie, rút lại được         | `ConsentTracking`               | site.test, website.spec    | INT-09 (tài khoản thật)                   | BLOCKED     |
+| WEB-24 | Liên kết mạng xã hội ở footer                    | layout website                  | cms.int-spec               | Nút chia sẻ                               | IN_PROGRESS |
+| WEB-25 | Responsive desktop/mobile, axe                   | mọi trang công khai             | website.spec, smoke.spec   | Nghiệm thu                                | REVIEW      |
+| WEB-28 | Quản lý trang, bài viết (banner chưa có)         | `/staff/cms`                    | cms.int-spec, cms.test     | Banner                                    | IN_PROGRESS |
+| WEB-29 | —                                                | —                               | —                          | Thư viện media                            | TODO        |
+| WEB-31 | Menu, footer, cấu hình chung                     | `/staff/cms/site`               | cms.int-spec, cms.test     | —                                         | REVIEW      |
+| WEB-32 | Dữ liệu form gửi về nằm trong CRM (lead)         | `/staff/leads`                  | website.spec               | Xuất dữ liệu                              | REVIEW      |
