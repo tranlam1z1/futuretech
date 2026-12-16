@@ -188,6 +188,15 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 - Sau security review F03: gộp lead và nhập CSV khóa theo thứ tự; nhập CSV có thời hạn giao dịch 120 giây; form công khai không phân biệt mã cơ sở đúng/sai, mỗi lead chỉ nhận 1 dòng "gửi lại" mỗi ngày và bỏ ghi chú tự do; nhập học hỏi lại khi SĐT đã có phụ huynh tên khác; đổi SĐT/email kiểm tra trùng; chuyển TRIAL_BOOKED → CONTACTED hủy lịch học thử; việc cần làm chỉ hiện cho người còn thuộc cơ sở đó.
 - Không sửa, ghi nhận: gộp hai lần liên tiếp chỉ hiện lịch sử một cấp; mỗi lần gửi form công khai ghi một dòng audit (chưa lấy mẫu); lịch học thử chuyển theo lead gộp có thể lệch bước.
 
+## D-042 — Quyết định F04 (Website và CMS)
+
+- 2026-12-16 · **Đã xác nhận** (người dùng): thương hiệu cấu hình được, mặc định "FutureTech" (Q01 còn mở); phạm vi gồm trang cơ bản, khóa học, lịch khai giảng, liên hệ, form tư vấn vào CRM, tin tức, menu/footer/cấu hình, SEO cơ bản (thư viện ảnh/video, cảm nhận, chat, popup để sau); tracking chỉ nạp khi có ID và người dùng đồng ý cookie, INT-09 BLOCKED tới khi có tài khoản; EDITOR/MARKETING soạn, ADMIN đăng.
+- 2026-12-16 · Người dùng yêu cầu "tự tạo phiên mới và làm tiếp": agent không mở được phiên mới nên làm tiếp trong phiên này; D-041 (F03) vẫn **chờ xác nhận**.
+
+## D-043 — Chi tiết F04
+
+- 2026-12-16 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-16-f04-website.md`: quyền `cms:read|author|publish`; trang khóa học là trang CMS gắn với khóa ở F05 (chỉ trang đã đăng mới hiện); bản nháp tách khỏi bản đăng; chưa thư viện media/ảnh (WEB-29), nội dung chỉ chữ có định dạng; lịch khai giảng lấy từ lớp đang mở, không hiện giáo viên hay học viên.
+
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 
 | ID   | Nội dung                                                                        | Ảnh hưởng           | Đề xuất                                                |
