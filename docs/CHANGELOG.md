@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.13.0 — chưa phát hành (F07 Học phí và hợp đồng)
+
+### Added
+
+- Bảng giá theo khóa (trọn khóa hoặc theo buổi, hiệu lực theo ngày, theo cơ sở hoặc toàn hệ thống) và ưu đãi cố định/phần trăm chọn tay (CRM-25).
+- Hợp đồng gắn ghi danh: nháp → xác nhận với các đợt thu → hủy; ảnh chụp giá và ưu đãi lúc lập; một hợp đồng còn hiệu lực mỗi ghi danh (CRM-24).
+- Phiếu thu và hoàn phí bất biến, chặn thu trùng bằng khóa idempotency, không thu vượt số phải thu kể cả khi gửi đồng thời; công nợ và quá hạn (CRM-26).
+- Báo cáo tài chính theo cơ sở và khóa (CRM-41, API); dashboard hiện "đã ký" và "đã thu" khi có quyền tài chính.
+- Quyền `finance:read`, `finance:manage`, `finance:refund`; vai trò ACCOUNTANT có quyền tài chính; migration `billing`, `billing_constraints`; màn `/staff/pricing`, `/staff/contracts`, `/staff/receivables`.
+
+### Not added
+
+- Combo, tự áp ưu đãi, hóa đơn điện tử, thanh toán online, ký số, nhắc nợ qua kênh ngoài, cổng phụ huynh xem học phí.
+
 ## 0.12.0 — chưa phát hành (F12 Báo cáo, phần không phụ thuộc F07)
 
 ### Added

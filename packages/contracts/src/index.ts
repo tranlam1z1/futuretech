@@ -1746,7 +1746,8 @@ export const executiveDashboardSchema = z.object({
     fillRate: maybe,
   }),
   renewal: z.object({ base: z.number(), renewed: z.number(), rate: maybe }),
-  revenue: z.null(),
+  /** Signed vs collected; `null` when the account may not read finance. */
+  revenue: z.object({ contracted: z.number(), collected: z.number() }).nullable(),
 });
 export const consultantReportSchema = z.object({
   period: periodSchema,
@@ -1774,4 +1775,204 @@ export const channelReportSchema = z.object({
   period: periodSchema,
   bySource: z.array(channelRow),
   byCampaign: z.array(channelRow),
+});
+
+// --- F07: tuition, contracts, receipts ---------------------------------------------------
+
+const dong = (label: string) =>
+  z
+    .number()
+    .int(`${label} là số nguyên đồng`)
+    .min(0, `${label} không âm`)
+    .max(2_000_000_000, `${label} quá lớn`);
+const positiveDong = z
+  .number()
+  .int('Số tiền là số nguyên đồng')
+  .min(1, 'Số tiền phải lớn hơn 0')
+  .max(2_000_000_000, 'Số tiền quá lớn');
+const billingDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
+const feeUnit = z.enum(['COURSE', 'SESSION']);
+
+export const feePlanInputSchema = z.object({
+  branchId: z.uuid().nullable(),
+  courseId: z.uuid('Chọn khóa học'),
+  name: z.string().trim().min(1, 'Nhập tên gói').max(100),
+  unit: feeUnit,
+  amount: dong('Học phí'),
+  validFrom: billingDay,
+  validTo: billingDay.nullable(),
+  active: z.boolean(),
+});
+export const updateFeePlanSchema = feePlanInputSchema.extend({ version });
+export const feePlanSchema = z.object({
+  id: z.string(),
+  branchId: z.string().nullable(),
+  courseId: z.string(),
+  courseName: z.string(),
+  name: z.string(),
+  unit: feeUnit,
+  amount: z.number(),
+  validFrom: z.string(),
+  validTo: z.string().nullable(),
+  active: z.boolean(),
+  version: z.number(),
+});
+export const feePlanListSchema = z.object({ items: z.array(feePlanSchema) });
+
+const discountKind = z.enum(['PROMO', 'SIBLING', 'EARLY', 'OTHER']);
+export const discountInputSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(2, 'Nhập mã')
+    .max(40)
+    .regex(/^[\p{L}0-9_-]+$/u, 'Mã chỉ gồm chữ, số, - và _'),
+  name: z.string().trim().min(1, 'Nhập tên ưu đãi').max(100),
+  kind: discountKind,
+  type: z.enum(['FIXED', 'PERCENT']),
+  value: dong('Giá trị'),
+  validFrom: billingDay,
+  validTo: billingDay.nullable(),
+  active: z.boolean(),
+});
+export const updateDiscountSchema = discountInputSchema.extend({ version });
+export const discountSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  kind: discountKind,
+  type: z.enum(['FIXED', 'PERCENT']),
+  value: z.number(),
+  validFrom: z.string(),
+  validTo: z.string().nullable(),
+  active: z.boolean(),
+  version: z.number(),
+});
+export const discountListSchema = z.object({ items: z.array(discountSchema) });
+
+export const contractDraftSchema = z.object({
+  enrollmentId: z.uuid('Chọn học viên'),
+  feePlanId: z.uuid('Chọn gói học phí'),
+  quantity: z.number().int().min(1, 'Tối thiểu 1 buổi').max(500).default(1),
+  discountId: z.uuid().nullable().optional(),
+});
+export const confirmContractSchema = z.object({
+  version,
+  signerName: z.string().trim().max(100).optional(),
+  schedule: z
+    .array(z.object({ dueDate: billingDay, amount: dong('Số tiền') }))
+    .max(12, 'Tối đa 12 đợt'),
+});
+export const cancelContractSchema = z.object({
+  version,
+  reason: z.string().trim().min(3, 'Nhập lý do').max(300),
+});
+
+const receivableStatusSchema = z.enum(['OPEN', 'PARTIAL', 'PAID', 'OVERDUE']);
+const paymentMethod = z.enum(['CASH', 'TRANSFER', 'OTHER']);
+const paymentRow = z.object({
+  id: z.string(),
+  number: z.number(),
+  kind: z.enum(['PAYMENT', 'REFUND']),
+  amount: z.number(),
+  method: paymentMethod,
+  reference: z.string().nullable(),
+  reason: z.string().nullable(),
+  receivedAt: z.string(),
+});
+export const billingContractSchema = z.object({
+  id: z.string(),
+  number: z.number(),
+  status: z.enum(['DRAFT', 'CONFIRMED', 'CANCELLED']),
+  studentId: z.string(),
+  studentName: z.string(),
+  classId: z.string(),
+  className: z.string(),
+  branchId: z.string(),
+  planName: z.string(),
+  unit: feeUnit,
+  unitAmount: z.number(),
+  quantity: z.number(),
+  discountName: z.string().nullable(),
+  discountAmount: z.number(),
+  listAmount: z.number(),
+  total: z.number(),
+  signerName: z.string().nullable(),
+  confirmedAt: z.string().nullable(),
+  cancelReason: z.string().nullable(),
+  version: z.number(),
+  receivables: z.array(
+    z.object({
+      id: z.string(),
+      seq: z.number(),
+      dueDate: z.string(),
+      amount: z.number(),
+      paid: z.number(),
+      status: receivableStatusSchema,
+      payments: z.array(paymentRow),
+    }),
+  ),
+});
+export const billingContractListSchema = z.object({ items: z.array(billingContractSchema) });
+
+export const paymentInputSchema = z.object({
+  amount: positiveDong,
+  method: paymentMethod,
+  reference: z.string().trim().max(100).optional(),
+  /** One per click of "Ghi thu": sending it twice records one receipt. */
+  idempotencyKey: z.string().min(8).max(100),
+  receivedAt: z.iso.datetime().optional(),
+});
+export const refundInputSchema = paymentInputSchema.extend({
+  reason: z.string().trim().min(3, 'Nhập lý do hoàn phí').max(300),
+});
+export const paymentResultSchema = paymentRow.extend({
+  receivableId: z.string(),
+  duplicate: z.boolean(),
+});
+export const receivableQuerySchema = z.object({
+  status: receivableStatusSchema.optional(),
+  branchId: z.uuid().optional(),
+});
+export const receivableListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      contractId: z.string(),
+      contractNumber: z.number(),
+      studentName: z.string(),
+      className: z.string(),
+      branchId: z.string(),
+      seq: z.number(),
+      dueDate: z.string(),
+      amount: z.number(),
+      paid: z.number(),
+      status: receivableStatusSchema,
+    }),
+  ),
+  outstanding: z.number(),
+  overdue: z.number(),
+});
+const moneyRow = z.object({
+  id: z.string(),
+  name: z.string(),
+  contracted: z.number(),
+  collected: z.number(),
+  refunded: z.number(),
+});
+export const financeReportSchema = z.object({
+  period: z.object({ from: z.string(), to: z.string() }),
+  totals: z.object({
+    contracted: z.number(),
+    collected: z.number(),
+    refunded: z.number(),
+    outstanding: z.number(),
+    overdue: z.number(),
+  }),
+  byBranch: z.array(moneyRow),
+  byCourse: z.array(moneyRow),
+});
+
+export const feeCoursesSchema = z.object({
+  items: z.array(z.object({ id: z.string(), code: z.string(), name: z.string() })),
 });

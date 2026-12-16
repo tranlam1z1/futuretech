@@ -77,6 +77,7 @@ test('shows rates and the people table when there is data', async () => {
       summary({
         leads: { total: 6, enrolled: 2, lost: 1, conversionRate: 33.3 },
         capacity: { classes: 2, seats: 20, enrolled: 1, fillRate: 5 },
+        revenue: { contracted: 5_000_000, collected: 2_000_000 },
       }),
     ],
     'GET /reports/consultants': () => [
@@ -100,6 +101,8 @@ test('shows rates and the people table when there is data', async () => {
   });
   renderWithQuery(<ExecutiveDashboard />);
   expect(await screen.findByText('33.3%')).toBeTruthy();
+  expect(screen.getByText(/5\.000\.000/)).toBeTruthy();
+  expect(screen.getByText(/2\.000\.000/)).toBeTruthy();
   expect(await screen.findByText('Tư vấn A')).toBeTruthy();
 });
 

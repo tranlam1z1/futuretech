@@ -94,7 +94,7 @@ describe('dashboard', () => {
     expect(res.body.leads).toMatchObject({ total: 6, enrolled: 2, lost: 1, conversionRate: 33.3 });
     expect(res.body.funnel.find((f: { stage: string }) => f.stage === 'NEW').count).toBe(3);
     expect(res.body.byBranch).toHaveLength(1);
-    expect(res.body.revenue).toBeNull();
+    expect(res.body.revenue).toEqual({ contracted: 0, collected: 0 });
   });
 
   it('shows "not applicable", not zero, where there is nothing to divide by', async () => {
@@ -172,6 +172,8 @@ describe('dashboard', () => {
     expect(own.body.byBranch.every((b: { branchId: string }) => b.branchId === north.id)).toBe(
       true,
     );
+    // Marketing may read the dashboard but not the money in it.
+    expect(own.body.revenue).toBeNull();
     await get('/reports/dashboard', asAcademic).expect(403);
     await get('/reports/consultants', asAcademic).expect(403);
     await get('/reports/channels', asAcademic).expect(403);

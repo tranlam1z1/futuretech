@@ -3,6 +3,7 @@ import { notFound } from '../../academic/application/access.js';
 import type { IdentityContext } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
 import { requireScope } from '../../identity/application/users.js';
+import { revenueOf } from '../../billing/application/finance-report.js';
 
 const DAY = 24 * 60 * 60_000;
 const VN_OFFSET = '+07:00';
@@ -134,7 +135,7 @@ export async function dashboard(ctx: IdentityContext, actor: Actor, filter: Repo
       renewed: renewed.size,
       rate: ratio(renewed.size, students.length),
     },
-    revenue: null,
+    revenue: await revenueOf(ctx.prisma, actor, period, branch),
   };
 }
 

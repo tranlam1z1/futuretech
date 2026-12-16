@@ -16,6 +16,7 @@ import { StudentsController } from './modules/students/students.controller.js';
 import { CmsController } from './modules/cms/cms.controller.js';
 import { CrmController } from './modules/crm/crm.controller.js';
 import { AssessmentController } from './modules/assessment/assessment.controller.js';
+import { BillingController } from './modules/billing/billing.controller.js';
 import { IntegrationsController } from './modules/integrations/integrations.controller.js';
 import { TeachingController } from './modules/teaching/teaching.controller.js';
 import { UsersController } from './modules/users/users.controller.js';
@@ -60,6 +61,7 @@ export class AppModule {
         TeachingController,
         AssessmentController,
         IntegrationsController,
+        BillingController,
         CrmController,
         CmsController,
       ],

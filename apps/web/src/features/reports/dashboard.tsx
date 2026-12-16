@@ -19,6 +19,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiGet } from '../../lib/api-client';
+import { vnd } from '../billing/format';
 
 const STAGES: Record<string, string> = {
   NEW: 'Mới',
@@ -159,10 +160,24 @@ export function ExecutiveDashboard() {
             </div>
             <Card>
               <p className="text-sm text-muted-foreground">Doanh thu</p>
-              <p className="font-medium">Chưa có dữ liệu</p>
-              <p className="text-xs text-muted-foreground">
-                Cần học phí và thu tiền (giai đoạn F07). Chưa tính là 0.
-              </p>
+              {d.revenue ? (
+                <div className="mt-1 grid gap-2 sm:grid-cols-2">
+                  <p>
+                    Đã ký: <span className="font-medium">{vnd(d.revenue.contracted)}</span>
+                  </p>
+                  <p>
+                    Đã thu (sau hoàn phí):{' '}
+                    <span className="font-medium">{vnd(d.revenue.collected)}</span>
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <p className="font-medium">Chưa có dữ liệu</p>
+                  <p className="text-xs text-muted-foreground">
+                    Tài khoản này không có quyền xem tài chính.
+                  </p>
+                </>
+              )}
             </Card>
             <Card>
               <h2 className="mb-2 text-lg font-medium">Phễu tuyển sinh</h2>

@@ -22,7 +22,7 @@ describe('permissions', () => {
   });
 
   test('a role without F01 duties gets nothing', () => {
-    expect(permissionsOf([at('ACCOUNTANT'), at('CUSTOMER_CARE', 'b1')])).toEqual([]);
+    expect(permissionsOf([at('CUSTOMER_CARE', 'b1')])).toEqual([]);
   });
 
   test('a branch manager is limited to their branches', () => {
@@ -108,6 +108,21 @@ describe('integrations (F08)', () => {
     for (const role of ['ADMIN', 'DIRECTOR', 'BRANCH_MANAGER', 'ACADEMIC', 'TEACHER'] as const) {
       const held = permissionsOf([at(role, 'b1')]).includes('integrations:manage');
       expect(held).toBe(role === 'ADMIN');
+    }
+  });
+});
+
+describe('finance (F07)', () => {
+  test('accountants write money records, only managers refund, the director only reads', () => {
+    const has = (role: Grant['role'], permission: Parameters<typeof branchScope>[1]) =>
+      permissionsOf([at(role, 'b1')]).includes(permission);
+    expect(has('ACCOUNTANT', 'finance:manage')).toBe(true);
+    expect(has('ACCOUNTANT', 'finance:refund')).toBe(false);
+    expect(has('BRANCH_MANAGER', 'finance:refund')).toBe(true);
+    expect(has('DIRECTOR', 'finance:read')).toBe(true);
+    expect(has('DIRECTOR', 'finance:manage')).toBe(false);
+    for (const role of ['TEACHER', 'ADMISSIONS', 'MARKETING', 'ACADEMIC', 'PARENT'] as const) {
+      expect(has(role, 'finance:read')).toBe(false);
     }
   });
 });

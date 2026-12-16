@@ -535,3 +535,177 @@ describe('import constraints', () => {
     await expect(prisma.importJob.create({ data: base })).resolves.toBeDefined();
   });
 });
+
+describe('billing constraints', () => {
+  const setup = async () => {
+    const tag = randomUUID().slice(0, 8);
+    const branch = await prisma.branch.create({ data: { code: `BL-${tag}`, name: 'Billing' } });
+    const owner = await user({ email: email() });
+    const program = await prisma.program.create({
+      data: { code: `BP-${tag}`, name: 'P', area: 'R' },
+    });
+    const course = await prisma.course.create({
+      data: {
+        programId: program.id,
+        code: `BC-${tag}`,
+        name: 'C',
+        level: 1,
+        ageMin: 6,
+        ageMax: 12,
+      },
+    });
+    const klass = await prisma.schoolClass.create({
+      data: {
+        branchId: branch.id,
+        courseId: course.id,
+        code: `BK-${tag}`,
+        name: 'K',
+        teacherId: owner.id,
+        capacity: 5,
+        startDate: new Date(),
+      },
+    });
+    const student = await prisma.student.create({
+      data: { name: 'S', birthDate: new Date('2016-01-01'), branchId: branch.id },
+    });
+    const enrollment = await prisma.enrollment.create({
+      data: { studentId: student.id, classId: klass.id },
+    });
+    const plan = await prisma.feePlan.create({
+      data: {
+        courseId: course.id,
+        name: 'P',
+        unit: 'COURSE',
+        amount: 100,
+        validFrom: new Date('2026-01-01'),
+      },
+    });
+    return { branch, owner, klass, student, enrollment, plan };
+  };
+  const contractData = (s: Awaited<ReturnType<typeof setup>>, extra: object = {}) => ({
+    enrollmentId: s.enrollment.id,
+    studentId: s.student.id,
+    classId: s.klass.id,
+    branchId: s.branch.id,
+    feePlanId: s.plan.id,
+    planName: 'P',
+    unit: 'COURSE' as const,
+    unitAmount: 100,
+    quantity: 1,
+    listAmount: 100,
+    discountAmount: 0,
+    total: 100,
+    createdBy: s.owner.id,
+    ...extra,
+  });
+
+  test('prices and discounts stay inside sensible ranges', async () => {
+    const s = await setup();
+    await expect(
+      prisma.feePlan.create({
+        data: {
+          courseId: s.plan.courseId,
+          name: 'x',
+          unit: 'COURSE',
+          amount: -1,
+          validFrom: new Date(),
+        },
+      }),
+    ).rejects.toThrow(/fee_plans_amount_check/);
+    await expect(
+      prisma.feePlan.create({
+        data: {
+          courseId: s.plan.courseId,
+          name: 'x',
+          unit: 'COURSE',
+          amount: 1,
+          validFrom: new Date('2026-02-01'),
+          validTo: new Date('2026-01-01'),
+        },
+      }),
+    ).rejects.toThrow(/fee_plans_window_check/);
+    await expect(
+      prisma.discount.create({
+        data: {
+          code: randomUUID(),
+          name: 'd',
+          kind: 'PROMO',
+          type: 'PERCENT',
+          value: 101,
+          validFrom: new Date(),
+        },
+      }),
+    ).rejects.toThrow(/discounts_value_check/);
+  });
+
+  test('a contract must add up, and an enrolment has one live contract', async () => {
+    const s = await setup();
+    await expect(prisma.contract.create({ data: contractData(s, { total: 99 }) })).rejects.toThrow(
+      /contracts_amounts_check/,
+    );
+    await expect(
+      prisma.contract.create({ data: contractData(s, { discountAmount: 200, total: -100 }) }),
+    ).rejects.toThrow(/contracts_amounts_check/);
+    const live = await prisma.contract.create({ data: contractData(s) });
+    await expect(prisma.contract.create({ data: contractData(s) })).rejects.toThrow(
+      /Unique constraint/,
+    );
+    await prisma.contract.update({
+      where: { id: live.id },
+      data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: 'x' },
+    });
+    await expect(prisma.contract.create({ data: contractData(s) })).resolves.toBeDefined();
+    await expect(
+      prisma.contract.update({ where: { id: live.id }, data: { status: 'CONFIRMED' } }),
+    ).rejects.toThrow(/contracts_status_check/);
+  });
+
+  test('receipts are positive, refunds carry a reason, and the ledger is append-only', async () => {
+    const s = await setup();
+    const contract = await prisma.contract.create({ data: contractData(s) });
+    const due = await prisma.receivable.create({
+      data: {
+        contractId: contract.id,
+        branchId: s.branch.id,
+        seq: 1,
+        dueDate: new Date(),
+        amount: 100,
+      },
+    });
+    const base = {
+      receivableId: due.id,
+      branchId: s.branch.id,
+      kind: 'PAYMENT' as const,
+      amount: 50,
+      method: 'CASH' as const,
+      receivedAt: new Date(),
+      createdBy: s.owner.id,
+    };
+    await expect(
+      prisma.payment.create({ data: { ...base, amount: 0, idempotencyKey: randomUUID() } }),
+    ).rejects.toThrow(/payments_amount_check/);
+    await expect(
+      prisma.payment.create({ data: { ...base, kind: 'REFUND', idempotencyKey: randomUUID() } }),
+    ).rejects.toThrow(/payments_refund_reason_check/);
+    const key = randomUUID();
+    const paid = await prisma.payment.create({ data: { ...base, idempotencyKey: key } });
+    await expect(prisma.payment.create({ data: { ...base, idempotencyKey: key } })).rejects.toThrow(
+      /Unique constraint/,
+    );
+    await expect(
+      prisma.payment.update({ where: { id: paid.id }, data: { amount: 1 } }),
+    ).rejects.toThrow(/append-only/);
+    await expect(prisma.payment.delete({ where: { id: paid.id } })).rejects.toThrow(/append-only/);
+    await expect(
+      prisma.receivable.create({
+        data: {
+          contractId: contract.id,
+          branchId: s.branch.id,
+          seq: 1,
+          dueDate: new Date(),
+          amount: 1,
+        },
+      }),
+    ).rejects.toThrow(/Unique constraint/);
+  });
+});

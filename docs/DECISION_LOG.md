@@ -216,6 +216,10 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 - 2026-12-16 · **Đã xác nhận** (2026-12-16). Người dùng chọn làm F12. F07 chưa làm, chưa có chi phí chiến dịch, Q11 và công thức KPI chưa chốt. Chỉ làm CRM-38/39/40 từ dữ liệu đã có (lead, lớp, ghi danh); doanh thu, chi phí/lead và CAC hiển thị "chưa có dữ liệu"/N/A thay vì 0. CRM-41 BLOCKED (F07). Quyền mới `reports:read` (ADMIN, DIRECTOR, BRANCH_MANAGER, MARKETING). Định nghĩa KPI ở `superpowers/plans/2026-12-16-f12-reporting.md` là đề xuất, cần xác nhận. Pilot/UAT thật chưa làm.
 
+## D-048 — Quyết định F07 (Học phí và hợp đồng)
+
+- 2026-12-16 · **Đã xác nhận** (2026-12-16). Người dùng chọn làm F07. Q04/Q05 chưa trả lời nên bảng giá và ưu đãi là dữ liệu kế toán nhập, ưu đãi chọn tay, không có quy tắc tự áp; hoàn phí do ADMIN/BRANCH_MANAGER ghi kèm lý do (chính sách phê duyệt TBD); không khóa học vì nợ. Tiền là số nguyên VND. Phiếu thu bất biến, thu lặp chặn bằng khóa idempotency. Quyền mới `finance:read`, `finance:manage`, `finance:refund`. Chưa làm: combo, hóa đơn điện tử, thanh toán online, ký số, nhắc nợ qua kênh ngoài, cổng phụ huynh xem học phí. Chi tiết tại `superpowers/plans/2026-12-16-f07-billing.md`. Người xác nhận cần kiểm tra lại các giả định này khi Q04/Q05 có trả lời.
+
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 
 | ID   | Nội dung                                                                        | Ảnh hưởng           | Đề xuất                                                |

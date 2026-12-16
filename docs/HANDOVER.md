@@ -4,11 +4,11 @@ Phiên 2026-12-16.
 
 ## Vừa hoàn thành
 
-F12 code xong (REVIEW), phần không phụ thuộc F07. F11 đã commit `e7d3fd4` và push. D-046 đã xác nhận. Chi tiết: `PROJECT_STATUS.md`.
+F07 code xong (REVIEW). F12 đã commit `dde42d7` và push. D-047 đã xác nhận. Chi tiết: `PROJECT_STATUS.md`.
 
 ## Git
 
-`feat/F00-bootstrap` → `F01-identity` → `F02-people` → `F05-curriculum` → `F06-academic` → `F08-teaching` → `F03-crm` → `F04-website` (đã push) → `F09-assessment` (đã push) → `F10-parent-notifications` (đã push) → `F11-migration` (đã push) → `F12-reporting` (chưa commit), chưa merge.
+`feat/F00-bootstrap` → `F01-identity` → `F02-people` → `F05-curriculum` → `F06-academic` → `F08-teaching` → `F03-crm` → `F04-website` (đã push) → `F09-assessment` (đã push) → `F10-parent-notifications` (đã push) → `F11-migration` (đã push) → `F12-reporting` (đã push) → `F07-billing` (chưa commit), chưa merge.
 
 ## Trạng thái máy local
 
@@ -16,7 +16,7 @@ DB dev có dữ liệu giả do E2E tạo. 3 container `futuretech-*` đang ch�
 
 ## Quyết định mới
 
-D-047 (F12). Chờ xác nhận: D-017, D-018, D-019, D-021, D-026.
+D-048 (F07). Chờ xác nhận: D-017, D-018, D-019, D-021, D-026.
 
 ## Lưu ý
 
@@ -36,8 +36,9 @@ D-047 (F12). Chờ xác nhận: D-017, D-018, D-019, D-021, D-026.
 - Nhập/xuất: `backend-core/src/integrations`; CSV tự viết (`domain/csv.ts`, không thêm thư viện), cột mẫu ở `domain/student-rows.ts`. Quyền `integrations:manage` (ADMIN). `(source, kind, externalId)` unique; khóa `pg_advisory_xact_lock` theo nguồn. Báo cáo tiến độ: `backend-core/src/reporting`.
 - Integration test dùng DB `<tên>_test` không bao giờ dọn; sau nhiều lần chạy `cms.int-spec` (2 test danh sách công khai bị cắt ở 100) có thể đỏ. Chạy với `DATABASE_URL` trỏ DB mới (đã làm với `futuretech_f11`, `futuretech_e2e_f11`).
 - Báo cáo: `backend-core/src/reporting/application/business-reports.ts`; kỳ theo ngày giờ Việt Nam; tỷ lệ trả `null` khi mẫu số 0 (UI hiện N/A); `revenue`, `costPerLead`, `cac` luôn `null` tới khi có F07 và chi phí chiến dịch.
+- Học phí: `backend-core/src/billing`; tiền là số nguyên VND; `payments` chỉ ghi thêm (trigger) nên sửa sai bằng phiếu hoàn; khóa dòng `receivables` khi ghi tiền. Công nợ không được gắn vào quyền học. ACCOUNTANT bắt buộc MFA.
 - E2E: danh sách cơ sở API chỉ trả 100 đầu, dùng `?search=<run>` khi tìm cơ sở trong test.
 
 ## Task tiếp theo
 
-F12 đã commit và push. Chờ người dùng demo F12 và duyệt phase kế. F07 vẫn chưa làm (cần Q04/Q05); sau F07 làm CRM-41 và điền doanh thu vào dashboard.
+F07 đã commit và push. Chờ người dùng demo F07. Mọi phase P1 trong plan đã có code (REVIEW); còn lại là UAT, merge các nhánh, security review độc lập, và trả lời Q01–Q13.

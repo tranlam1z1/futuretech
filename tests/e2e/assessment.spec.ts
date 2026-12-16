@@ -145,4 +145,36 @@ test('a teacher sets a quiz, a student takes it, grades reach the family only wh
   await expect(child.getByText('Có điểm mới')).toBeVisible();
   await expect(child.getByText(`Nghỉ lễ ${run}`).first()).toBeVisible();
   await expectAccessible(child);
+
+  // Tuition: the administrator prices the course, writes a contract in two instalments and takes the first payment.
+  await page.goto('/staff/pricing');
+  await page.getByRole('button', { name: 'Thêm gói' }).click();
+  await page.getByLabel('Khóa học').selectOption({ label: `Khóa ${run}` });
+  await page.getByLabel('Áp dụng cho').selectOption({ label: `Cơ sở ${run}` });
+  await page.getByLabel('Tên gói').fill(`Trọn khóa ${run}`);
+  await page.getByLabel('Số tiền (đồng)').fill('1200000');
+  await page.getByLabel('Hiệu lực từ').fill('2020-01-01');
+  await page.getByRole('button', { name: 'Lưu gói' }).click();
+  await expect(page.getByText(`Trọn khóa ${run}`)).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto('/staff/contracts');
+  await page.getByRole('button', { name: 'Lập hợp đồng' }).click();
+  await page.getByLabel('Lớp', { exact: true }).selectOption({ label: `Lớp ${run}` });
+  await expect(page.getByRole('option', { name: new RegExp(childName) })).toBeAttached();
+  await page.getByLabel('Học viên').selectOption({ index: 1 });
+  await page.getByLabel('Gói học phí').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Tạo hợp đồng nháp' }).click();
+  await expect(page.getByText('1.200.000 ₫').first()).toBeVisible();
+  await page.getByLabel('Số đợt').fill('2');
+  await page.getByLabel('Người ký (phụ huynh)').fill('Phụ huynh A');
+  await page.getByRole('button', { name: 'Xác nhận hợp đồng' }).click();
+  await expect(page.getByText('Đã xác nhận').first()).toBeVisible();
+
+  await page.goto('/staff/receivables');
+  await expect(page.locator('td', { hasText: 'Chưa đến hạn' }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Ghi thu' }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ghi thu' }).click();
+  await expect(page.locator('td', { hasText: 'Đã thu đủ' })).toBeVisible();
+  await expectAccessible(page);
 });

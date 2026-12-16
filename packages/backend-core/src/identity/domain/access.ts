@@ -29,6 +29,10 @@ export type Permission =
   | 'integrations:manage'
   /** Dashboard and business reports: leads, capacity, renewals. Scope follows the grant's branch. */
   | 'reports:read'
+  /** Tuition: `read` sees contracts and receipts, `manage` writes prices, contracts and receipts, `refund` records money paid back. */
+  | 'finance:read'
+  | 'finance:manage'
+  | 'finance:refund'
   /** Admissions: leads of the branch. `work` records contact and moves steps; `assign` reassigns and merges. */
   | 'leads:read'
   | 'leads:work'
@@ -57,6 +61,7 @@ const CURRICULUM: readonly Permission[] = [
 const CLASSES: readonly Permission[] = ['classes:read', 'classes:manage'];
 const CMS_AUTHOR: readonly Permission[] = ['cms:read', 'cms:author'];
 const LEADS: readonly Permission[] = ['leads:read', 'leads:work', 'leads:assign'];
+const FINANCE: readonly Permission[] = ['finance:read', 'finance:manage', 'finance:refund'];
 const STUDENT_STAFF: readonly Permission[] = ['students:read', 'students:manage'];
 
 export interface Grant {
@@ -79,6 +84,7 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     'attendance:record',
     'integrations:manage',
     'reports:read',
+    ...FINANCE,
     ...LEADS,
     ...CMS_AUTHOR,
     'cms:publish',
@@ -93,6 +99,7 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     'classes:read',
     'leads:read',
     'reports:read',
+    'finance:read',
   ],
   BRANCH_MANAGER: [
     'users:read',
@@ -101,8 +108,10 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     ...CLASSES,
     ...LEADS,
     'reports:read',
+    ...FINANCE,
     'assessment:work',
   ],
+  ACCOUNTANT: ['branches:read', 'classes:read', 'finance:read', 'finance:manage'],
   ADMISSIONS: ['branches:read', ...STUDENT_STAFF, 'leads:read', 'leads:work'],
   MARKETING: ['leads:read', 'reports:read', ...CMS_AUTHOR],
   EDITOR: [...CMS_AUTHOR],

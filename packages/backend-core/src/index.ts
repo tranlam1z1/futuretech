@@ -64,3 +64,8 @@ export * from './integrations/application/import-students.js';
 export * from './integrations/application/export-students.js';
 export * from './reporting/application/progress-report.js';
 export * from './reporting/application/business-reports.js';
+export * from './billing/application/plans.js';
+export * from './billing/application/contracts.js';
+export * from './billing/application/payments.js';
+export * from './billing/application/finance-report.js';
+export * from './billing/domain/money.js';

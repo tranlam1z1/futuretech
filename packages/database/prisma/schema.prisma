@@ -313,6 +313,7 @@ model Course {
   classes        SchoolClass[]
   sitePage       SitePage?
   questions      Question[]
+  feePlans       FeePlan[]
 
   @@index([programId, level])
   @@map("courses")
@@ -510,6 +511,7 @@ model Enrollment {
   attendance        Attendance[]
   submissions       Submission[]
   certificate       Certificate?
+  contracts         Contract[]
 
   @@unique([studentId, classId])
   @@index([classId, status])
@@ -1006,4 +1008,153 @@ model ImportJob {
 
   @@index([createdAt])
   @@map("import_jobs")
+}
+
+enum FeeUnit {
+  COURSE
+  SESSION
+}
+
+enum DiscountKind {
+  PROMO
+  SIBLING
+  EARLY
+  OTHER
+}
+
+enum DiscountType {
+  FIXED
+  PERCENT
+}
+
+enum ContractStatus {
+  DRAFT
+  CONFIRMED
+  CANCELLED
+}
+
+enum PaymentKind {
+  PAYMENT
+  REFUND
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  OTHER
+}
+
+/// A price of a course. Amounts are whole dong. `branchId` null: every branch.
+model FeePlan {
+  id        String     @id @default(uuid()) @db.Uuid
+  branchId  String?    @map("branch_id") @db.Uuid
+  courseId  String     @map("course_id") @db.Uuid
+  name      String
+  unit      FeeUnit
+  amount    Int
+  validFrom DateTime   @map("valid_from") @db.Date
+  validTo   DateTime?  @map("valid_to") @db.Date
+  active    Boolean    @default(true)
+  version   Int        @default(1)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  contracts Contract[]
+
+  @@index([courseId, active])
+  @@map("fee_plans")
+}
+
+model Discount {
+  id        String       @id @default(uuid()) @db.Uuid
+  code      String       @unique
+  name      String
+  kind      DiscountKind
+  type      DiscountType
+  /// FIXED: dong. PERCENT: 0..100.
+  value     Int
+  validFrom DateTime     @map("valid_from") @db.Date
+  validTo   DateTime?    @map("valid_to") @db.Date
+  active    Boolean      @default(true)
+  version   Int          @default(1)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  contracts Contract[]
+
+  @@map("discounts")
+}
+
+/// One enrolment's agreement. Price and discount are copied in: later edits change nothing here.
+model Contract {
+  id             String         @id @default(uuid()) @db.Uuid
+  number         Int            @unique @default(autoincrement())
+  enrollmentId   String         @map("enrollment_id") @db.Uuid
+  studentId      String         @map("student_id") @db.Uuid
+  classId        String         @map("class_id") @db.Uuid
+  branchId       String         @map("branch_id") @db.Uuid
+  feePlanId      String         @map("fee_plan_id") @db.Uuid
+  planName       String         @map("plan_name")
+  unit           FeeUnit
+  unitAmount     Int            @map("unit_amount")
+  quantity       Int
+  discountId     String?        @map("discount_id") @db.Uuid
+  discountName   String?        @map("discount_name")
+  discountAmount Int            @default(0) @map("discount_amount")
+  listAmount     Int            @map("list_amount")
+  total          Int
+  status         ContractStatus @default(DRAFT)
+  signerName     String?        @map("signer_name")
+  confirmedAt    DateTime?      @map("confirmed_at") @db.Timestamptz(3)
+  confirmedBy    String?        @map("confirmed_by") @db.Uuid
+  cancelledAt    DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason   String?        @map("cancel_reason")
+  createdBy      String         @map("created_by") @db.Uuid
+  version        Int            @default(1)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  enrollment     Enrollment     @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  feePlan        FeePlan        @relation(fields: [feePlanId], references: [id], onDelete: Restrict)
+  discount       Discount?      @relation(fields: [discountId], references: [id], onDelete: Restrict)
+  receivables    Receivable[]
+
+  @@index([branchId, status])
+  @@index([studentId])
+  @@index([enrollmentId])
+  @@map("contracts")
+}
+
+/// One instalment due.
+model Receivable {
+  id         String    @id @default(uuid()) @db.Uuid
+  contractId String    @map("contract_id") @db.Uuid
+  branchId   String    @map("branch_id") @db.Uuid
+  seq        Int
+  dueDate    DateTime  @map("due_date") @db.Date
+  amount     Int
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  contract   Contract  @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  payments   Payment[]
+
+  @@unique([contractId, seq])
+  @@index([branchId, dueDate])
+  @@map("receivables")
+}
+
+/// Money in or out. Never changed or deleted (trigger): a mistake is fixed by a refund with a reason.
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  number         Int           @unique @default(autoincrement())
+  receivableId   String        @map("receivable_id") @db.Uuid
+  branchId       String        @map("branch_id") @db.Uuid
+  kind           PaymentKind
+  amount         Int
+  method         PaymentMethod
+  reference      String?
+  reason         String?
+  idempotencyKey String        @unique @map("idempotency_key")
+  receivedAt     DateTime      @map("received_at") @db.Timestamptz(3)
+  createdBy      String        @map("created_by") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  receivable     Receivable    @relation(fields: [receivableId], references: [id], onDelete: Restrict)
+
+  @@index([receivableId])
+  @@index([branchId, receivedAt])
+  @@map("payments")
 }
