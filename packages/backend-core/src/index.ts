@@ -46,3 +46,6 @@ export * from './crm/application/pipeline.js';
 export * from './crm/application/trials.js';
 export * from './crm/application/tasks.js';
 export * from './crm/application/enroll.js';
+export * from './cms/application/pages.js';
+export * from './cms/application/site.js';
+export * from './cms/application/public.js';

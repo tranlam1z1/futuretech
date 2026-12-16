@@ -1,0 +1,130 @@
+import type { IdentityContext } from '../../identity/application/context.js';
+import { DomainError } from '../../identity/domain/errors.js';
+import { type Snapshot } from './pages.js';
+
+const notFound = () => new DomainError('not_found', 'NOT_FOUND', 'Không tìm thấy trang');
+const include = { course: { include: { program: true } } } as const;
+
+type Row = NonNullable<Awaited<ReturnType<typeof load>>>;
+const load = (ctx: IdentityContext, slug: string) =>
+  ctx.prisma.sitePage.findUnique({ where: { slug }, include });
+
+/** A published page, as visitors see it. A course page also needs its course to be running. */
+function visible(row: Row): row is Row & { published: object; publishedAt: Date } {
+  return (
+    row.status === 'PUBLISHED' &&
+    !!row.published &&
+    !!row.publishedAt &&
+    (row.kind !== 'COURSE' || !!row.course?.active)
+  );
+}
+
+function shape(row: Row & { published: object; publishedAt: Date }) {
+  const live = row.published as unknown as Snapshot;
+  return {
+    slug: row.slug,
+    kind: row.kind,
+    title: live.title,
+    summary: live.summary,
+    body: live.body,
+    seoTitle: live.seoTitle,
+    seoDescription: live.seoDescription,
+    publishedAt: row.publishedAt.toISOString(),
+    course: row.course
+      ? {
+          name: row.course.name,
+          level: row.course.level,
+          ageMin: row.course.ageMin,
+          ageMax: row.course.ageMax,
+          programName: row.course.program.name,
+        }
+      : null,
+  };
+}
+
+export async function getPublicPage(ctx: IdentityContext, slug: string) {
+  const row = await load(ctx, slug);
+  if (!row || !visible(row)) throw notFound();
+  return shape(row);
+}
+
+const liveWhere = {
+  status: 'PUBLISHED' as const,
+  OR: [{ kind: { not: 'COURSE' as const } }, { course: { active: true } }],
+};
+
+export async function listPublicPages(
+  ctx: IdentityContext,
+  query: { kind: 'POST' | 'COURSE'; page: number; pageSize: number },
+) {
+  const where = { ...liveWhere, kind: query.kind };
+  const [rows, total] = await ctx.prisma.$transaction([
+    ctx.prisma.sitePage.findMany({
+      where,
+      include,
+      orderBy:
+        query.kind === 'POST'
+          ? { publishedAt: 'desc' }
+          : [{ course: { level: 'asc' } }, { slug: 'asc' }],
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
+    }),
+    ctx.prisma.sitePage.count({ where }),
+  ]);
+  const items = rows.filter(visible).map((row) => {
+    const { body: _body, ...rest } = shape(row);
+    return rest;
+  });
+  return { items, total, page: query.page, pageSize: query.pageSize };
+}
+
+export async function publicSitemap(ctx: IdentityContext) {
+  const rows = await ctx.prisma.sitePage.findMany({
+    where: liveWhere,
+    select: { slug: true, kind: true, publishedAt: true },
+    orderBy: { publishedAt: 'desc' },
+    take: 2000,
+  });
+  return {
+    items: rows.flatMap((r) =>
+      r.publishedAt
+        ? [{ slug: r.slug, kind: r.kind, publishedAt: r.publishedAt.toISOString() }]
+        : [],
+    ),
+  };
+}
+
+const SCHEDULE_DAYS = 90;
+/** Classes about to open: no teachers, no students, and only whether a seat is left. */
+export async function publicSchedule(ctx: IdentityContext, branchId?: string) {
+  const from = new Date();
+  from.setUTCHours(0, 0, 0, 0);
+  const to = new Date(from.getTime() + SCHEDULE_DAYS * 24 * 3600_000);
+  const rows = await ctx.prisma.schoolClass.findMany({
+    where: {
+      active: true,
+      startDate: { gte: from, lte: to },
+      branch: { active: true },
+      course: { active: true },
+      ...(branchId ? { branchId } : {}),
+    },
+    include: { course: true, branch: true },
+    orderBy: [{ startDate: 'asc' }, { code: 'asc' }],
+    take: 100,
+  });
+  const taken = await ctx.prisma.enrollment.groupBy({
+    by: ['classId'],
+    where: { classId: { in: rows.map((r) => r.id) }, status: { in: ['PENDING', 'ACTIVE'] } },
+    _count: true,
+  });
+  return {
+    items: rows.map((r) => ({
+      className: r.name,
+      courseName: r.course.name,
+      branchName: r.branch.name,
+      branchAddress: r.branch.address,
+      startDate: r.startDate.toISOString().slice(0, 10),
+      hasSeats: (taken.find((t) => t.classId === r.id)?._count ?? 0) < r.capacity,
+    })),
+  };
+}

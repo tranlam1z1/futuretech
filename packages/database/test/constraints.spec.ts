@@ -371,3 +371,30 @@ describe('crm constraints', () => {
     ).rejects.toThrow(/leads_contact_check/);
   });
 });
+
+describe('cms constraints', () => {
+  const page = (data: object = {}) =>
+    prisma.sitePage.create({
+      data: {
+        slug: `p-${randomUUID().slice(0, 8)}`,
+        kind: 'PAGE',
+        title: 'Trang giả',
+        createdBy: randomUUID(),
+        ...data,
+      },
+    });
+
+  test('a published page always carries what visitors see', async () => {
+    await expect(page({ status: 'PUBLISHED' })).rejects.toThrow(/site_pages_published_check/);
+    await expect(page({ status: 'PUBLISHED', published: { title: 'x' } })).resolves.toBeDefined();
+  });
+
+  test('a slug belongs to one page, and a course page is for course pages only', async () => {
+    const slug = `p-${randomUUID().slice(0, 8)}`;
+    await page({ slug });
+    await expect(page({ slug })).rejects.toThrow(/Unique constraint/);
+    await expect(page({ kind: 'POST', courseId: randomUUID() })).rejects.toThrow(
+      /site_pages_course_check|Foreign key/,
+    );
+  });
+});

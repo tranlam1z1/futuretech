@@ -31,6 +31,10 @@ export type Permission =
   | 'leads:read'
   | 'leads:work'
   | 'leads:assign'
+  /** Public website: `author` writes drafts, `publish` makes them visible and edits site settings. */
+  | 'cms:read'
+  | 'cms:author'
+  | 'cms:publish'
   | 'classes:read'
   | 'classes:manage'
   /** Teachers and assistants: the classes they are assigned to, not the whole branch. */
@@ -47,6 +51,7 @@ const CURRICULUM: readonly Permission[] = [
   'curriculum:manage',
 ];
 const CLASSES: readonly Permission[] = ['classes:read', 'classes:manage'];
+const CMS_AUTHOR: readonly Permission[] = ['cms:read', 'cms:author'];
 const LEADS: readonly Permission[] = ['leads:read', 'leads:work', 'leads:assign'];
 const STUDENT_STAFF: readonly Permission[] = ['students:read', 'students:manage'];
 
@@ -70,6 +75,8 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     'attendance:record',
     'integrations:manage',
     ...LEADS,
+    ...CMS_AUTHOR,
+    'cms:publish',
   ],
   DIRECTOR: [
     'users:read',
@@ -82,7 +89,8 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
   ],
   BRANCH_MANAGER: ['users:read', 'branches:read', ...STUDENT_STAFF, ...CLASSES, ...LEADS],
   ADMISSIONS: ['branches:read', ...STUDENT_STAFF, 'leads:read', 'leads:work'],
-  MARKETING: ['leads:read'],
+  MARKETING: ['leads:read', ...CMS_AUTHOR],
+  EDITOR: [...CMS_AUTHOR],
   ACADEMIC: ['branches:read', ...STUDENT_STAFF, ...CURRICULUM, ...CLASSES, 'attendance:record'],
   TEACHER: ['curriculum:read', 'curriculum:author', 'schedule:own', 'attendance:record'],
   TEACHING_ASSISTANT: ['curriculum:read', 'schedule:own', 'attendance:record'],

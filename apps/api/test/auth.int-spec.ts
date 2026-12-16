@@ -48,7 +48,7 @@ describe('sign in', () => {
     expect(profile.body).toMatchObject({
       id: user.id,
       roles: [{ role: 'EDITOR', branchId: null }],
-      permissions: [],
+      permissions: ['cms:read', 'cms:author'],
       nextStep: null,
     });
   });

@@ -22,7 +22,7 @@ describe('permissions', () => {
   });
 
   test('a role without F01 duties gets nothing', () => {
-    expect(permissionsOf([at('EDITOR'), at('CUSTOMER_CARE', 'b1')])).toEqual([]);
+    expect(permissionsOf([at('ACCOUNTANT'), at('CUSTOMER_CARE', 'b1')])).toEqual([]);
   });
 
   test('a branch manager is limited to their branches', () => {
@@ -132,6 +132,27 @@ describe('leads (F03)', () => {
       held(role, 'leads:work'),
       held(role, 'leads:assign'),
     ]).toEqual([read, work, assign]);
+  });
+});
+
+describe('website content (F04)', () => {
+  const held = (role: Parameters<typeof at>[0], permission: string) =>
+    permissionsOf([at(role)]).includes(permission as never);
+
+  test.each([
+    ['ADMIN', true, true, true],
+    ['EDITOR', true, true, false],
+    ['MARKETING', true, true, false],
+    ['DIRECTOR', false, false, false],
+    ['ADMISSIONS', false, false, false],
+    ['TEACHER', false, false, false],
+    ['PARENT', false, false, false],
+  ] as const)('%s: read %s, author %s, publish %s', (role, read, author, publish) => {
+    expect([held(role, 'cms:read'), held(role, 'cms:author'), held(role, 'cms:publish')]).toEqual([
+      read,
+      author,
+      publish,
+    ]);
   });
 });
 

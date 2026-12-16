@@ -1071,3 +1071,165 @@ export const trialSessionsSchema = z.object({
     }),
   ),
 });
+
+// --- Website and CMS -------------------------------------------------------------------
+
+export const pageKindSchema = z.enum(['PAGE', 'POST', 'COURSE']);
+const pageSlug = z
+  .string()
+  .trim()
+  .min(1, 'Nhập đường dẫn')
+  .max(80, 'Tối đa 80 ký tự')
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Chỉ chữ thường không dấu, số và dấu gạch ngang');
+const pageContent = {
+  title: z.string().trim().min(1, 'Nhập tiêu đề').max(150, 'Tối đa 150 ký tự'),
+  summary: optional(300),
+  body: z.string().max(100_000, 'Nội dung quá dài'),
+  seoTitle: optional(70),
+  seoDescription: optional(160),
+};
+export const createPageSchema = z
+  .object({ kind: pageKindSchema, slug: pageSlug, courseId: z.uuid().optional(), ...pageContent })
+  .refine((page) => (page.kind === 'COURSE') === !!page.courseId, {
+    message: 'Trang khóa học cần chọn khóa; trang khác không gắn khóa',
+    path: ['courseId'],
+  });
+export type CreatePageInput = z.infer<typeof createPageSchema>;
+export const updatePageSchema = z.object({ ...pageContent, version });
+export type UpdatePageInput = z.infer<typeof updatePageSchema>;
+export const publishPageSchema = z.object({ version });
+export const pageListQuerySchema = pageQuerySchema.extend({
+  kind: pageKindSchema.optional(),
+  status: z.enum(['DRAFT', 'PUBLISHED']).optional(),
+});
+
+export const pageViewSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  kind: pageKindSchema,
+  courseId: z.string().nullable(),
+  courseName: z.string().nullable(),
+  title: z.string(),
+  summary: z.string().nullable(),
+  body: z.string(),
+  seoTitle: z.string().nullable(),
+  seoDescription: z.string().nullable(),
+  status: z.enum(['DRAFT', 'PUBLISHED']),
+  publishedAt: z.string().nullable(),
+  /** The draft differs from what visitors see. */
+  changed: z.boolean(),
+  version: z.number(),
+  updatedAt: z.string(),
+});
+export type PageView = z.infer<typeof pageViewSchema>;
+export const pagePageSchema = page(pageViewSchema);
+
+const internalPath = z
+  .string()
+  .trim()
+  .max(120)
+  .regex(/^\/(?!\/)[A-Za-z0-9\-._~/%?=&#]*$/, 'Đường dẫn nội bộ, bắt đầu bằng /');
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(300)
+  .regex(/^https:\/\/[^\s]+$/, 'Địa chỉ phải bắt đầu bằng https://');
+const orNone = <T extends z.ZodType>(schema: T) =>
+  z.union([schema, z.literal('').transform(() => undefined)]).optional();
+export const siteSettingsSchema = z.object({
+  brandName: z.string().trim().min(1, 'Nhập tên thương hiệu').max(60),
+  tagline: optional(150),
+  phone: optional(30),
+  email: optional(120),
+  address: optional(250),
+  mapUrl: orNone(httpsUrl),
+  social: z
+    .object({
+      facebook: orNone(httpsUrl),
+      youtube: orNone(httpsUrl),
+      zalo: orNone(httpsUrl),
+      tiktok: orNone(httpsUrl),
+    })
+    .default({}),
+  menu: z.array(z.object({ label: z.string().trim().min(1).max(40), path: internalPath })).max(8),
+  footerText: optional(500),
+  tracking: z
+    .object({
+      ga4: orNone(
+        z
+          .string()
+          .trim()
+          .regex(/^G-[A-Z0-9]{4,12}$/, 'Mã GA4 dạng G-XXXXXXX'),
+      ),
+      gtm: orNone(
+        z
+          .string()
+          .trim()
+          .regex(/^GTM-[A-Z0-9]{4,10}$/, 'Mã GTM dạng GTM-XXXXXX'),
+      ),
+      metaPixel: orNone(
+        z
+          .string()
+          .trim()
+          .regex(/^\d{8,20}$/, 'Mã Pixel gồm 8–20 chữ số'),
+      ),
+    })
+    .default({}),
+});
+export type SiteSettings = z.infer<typeof siteSettingsSchema>;
+/** Version 0 is "never saved": the first save starts from it. */
+export const updateSiteSettingsSchema = z.object({
+  settings: siteSettingsSchema,
+  version: z.number().int().min(0),
+});
+export const siteSettingsViewSchema = z.object({
+  settings: siteSettingsSchema,
+  version: z.number(),
+});
+
+const publicCourse = z.object({
+  name: z.string(),
+  level: z.number(),
+  ageMin: z.number(),
+  ageMax: z.number(),
+  programName: z.string(),
+});
+export const publicPageSchema = z.object({
+  slug: z.string(),
+  kind: pageKindSchema,
+  title: z.string(),
+  summary: z.string().nullable(),
+  body: z.string(),
+  seoTitle: z.string().nullable(),
+  seoDescription: z.string().nullable(),
+  publishedAt: z.string(),
+  course: publicCourse.nullable(),
+});
+export type PublicPage = z.infer<typeof publicPageSchema>;
+export const publicPageListQuerySchema = z.object({
+  kind: z.enum(['POST', 'COURSE']),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(12),
+});
+export const publicPageListSchema = z.object({
+  items: z.array(publicPageSchema.omit({ body: true })),
+  page: z.number(),
+  pageSize: z.number(),
+  total: z.number(),
+});
+export const publicSitemapSchema = z.object({
+  items: z.array(z.object({ slug: z.string(), kind: pageKindSchema, publishedAt: z.string() })),
+});
+export const publicScheduleQuerySchema = z.object({ branchId: z.uuid().optional() });
+export const publicScheduleSchema = z.object({
+  items: z.array(
+    z.object({
+      className: z.string(),
+      courseName: z.string(),
+      branchName: z.string(),
+      branchAddress: z.string().nullable(),
+      startDate: z.string(),
+      hasSeats: z.boolean(),
+    }),
+  ),
+});
