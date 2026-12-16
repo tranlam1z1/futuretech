@@ -71,10 +71,8 @@ export async function listPublicPages(
     }),
     ctx.prisma.sitePage.count({ where }),
   ]);
-  const items = rows.filter(visible).map((row) => {
-    const { body: _body, ...rest } = shape(row);
-    return rest;
-  });
+  // `body: undefined` drops the text from the JSON: lists carry summaries only.
+  const items = rows.filter(visible).map((row) => ({ ...shape(row), body: undefined }));
   return { items, total, page: query.page, pageSize: query.pageSize };
 }
 
@@ -92,6 +90,17 @@ export async function publicSitemap(ctx: IdentityContext) {
         : [],
     ),
   };
+}
+
+/** Open branches, by the code the sign-up form sends. */
+export async function publicBranches(ctx: IdentityContext) {
+  const rows = await ctx.prisma.branch.findMany({
+    where: { active: true },
+    select: { code: true, name: true, address: true },
+    orderBy: { name: 'asc' },
+    take: 500,
+  });
+  return { items: rows };
 }
 
 const SCHEDULE_DAYS = 90;

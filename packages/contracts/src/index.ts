@@ -1220,6 +1220,14 @@ export const publicPageListSchema = z.object({
 export const publicSitemapSchema = z.object({
   items: z.array(z.object({ slug: z.string(), kind: pageKindSchema, publishedAt: z.string() })),
 });
+export const cmsCoursesSchema = z.object({
+  items: z.array(
+    z.object({ id: z.string(), name: z.string(), programName: z.string(), hasPage: z.boolean() }),
+  ),
+});
+export const publicBranchesSchema = z.object({
+  items: z.array(z.object({ code: z.string(), name: z.string(), address: z.string().nullable() })),
+});
 export const publicScheduleQuerySchema = z.object({ branchId: z.uuid().optional() });
 export const publicScheduleSchema = z.object({
   items: z.array(

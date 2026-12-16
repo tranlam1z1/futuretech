@@ -94,6 +94,25 @@ export async function listPages(
   return { items: rows.map(view), total, page: query.page, pageSize: query.pageSize };
 }
 
+/** Courses a course page can be written for. Writers need no curriculum permission for this. */
+export async function listCoursesForPages(ctx: IdentityContext, actor: Actor) {
+  requireScope(actor, 'cms:read');
+  const rows = await ctx.prisma.course.findMany({
+    where: { active: true },
+    include: { program: true, sitePage: { select: { id: true } } },
+    orderBy: [{ program: { name: 'asc' } }, { level: 'asc' }],
+    take: 500,
+  });
+  return {
+    items: rows.map((c) => ({
+      id: c.id,
+      name: c.name,
+      programName: c.program.name,
+      hasPage: !!c.sitePage,
+    })),
+  };
+}
+
 export async function getPage(ctx: IdentityContext, actor: Actor, id: string) {
   requireScope(actor, 'cms:read');
   return view(await find(ctx.prisma, id));

@@ -4,6 +4,8 @@ import {
   getPage,
   getPublicPage,
   getSite,
+  listCoursesForPages,
+  publicBranches,
   listPages,
   listPublicPages,
   publicSchedule,
@@ -62,6 +64,12 @@ export class CmsController {
     return getSite(this.ctx);
   }
 
+  @Get('public/branches')
+  @Public()
+  branches() {
+    return publicBranches(this.ctx);
+  }
+
   @Get('public/pages')
   @Public()
   publicList(@Q(publicPageListQuerySchema) query: In<typeof publicPageListQuerySchema>) {
@@ -93,6 +101,12 @@ export class CmsController {
     @Q(pageListQuerySchema) query: In<typeof pageListQuerySchema>,
   ) {
     return listPages(this.ctx, actor, query);
+  }
+
+  @Get('cms/courses')
+  @Require('cms:read')
+  courses(@CurrentActor() actor: Actor) {
+    return listCoursesForPages(this.ctx, actor);
   }
 
   @Get('cms/pages/:id')

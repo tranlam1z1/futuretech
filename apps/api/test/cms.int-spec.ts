@@ -7,7 +7,7 @@ let asEditor: string;
 let asMarketing: string;
 let asTeacher: string;
 let courseId: string;
-let branch: { id: string };
+let branch: { id: string; code: string };
 
 const DAY = 24 * 60 * 60_000;
 const tag = () => randomUUID().slice(0, 8);
@@ -184,6 +184,16 @@ describe('who may do what', () => {
   });
 });
 
+describe('choosing a course for a course page', () => {
+  it('lets writers see the courses without the curriculum permission, and says which have a page', async () => {
+    const res = await get('/cms/courses', asEditor).expect(200);
+    const mine = res.body.items.find((c: { id: string }) => c.id === courseId);
+    expect(mine).toMatchObject({ name: 'Robot cấp 1', programName: 'Robotics' });
+    expect(typeof mine.hasPage).toBe('boolean');
+    await get('/cms/courses', asTeacher).expect(403);
+  });
+});
+
 describe('course pages and lists', () => {
   it('shows a course page with the course facts, and stops when the course is switched off', async () => {
     const page = (
@@ -296,6 +306,19 @@ describe('site settings', () => {
     }).expect(200);
     const seen = (await get('/public/site')).body.settings.tracking;
     expect(seen).toEqual({ ga4: 'G-ABCD1234', metaPixel: '12345678901' });
+  });
+});
+
+describe('the branch list for the website form', () => {
+  it('names open branches with their code, and nothing else about them', async () => {
+    const closed = await h.prisma.branch.create({
+      data: { code: `X-${tag()}`.toUpperCase(), name: 'Cơ sở đã đóng', active: false },
+    });
+    const res = (await get('/public/branches').expect(200)).body;
+    const codes = res.items.map((b: { code: string }) => b.code);
+    expect(codes).toContain(branch.code);
+    expect(codes).not.toContain(closed.code);
+    expect(Object.keys(res.items[0]).sort()).toEqual(['address', 'code', 'name']);
   });
 });
 

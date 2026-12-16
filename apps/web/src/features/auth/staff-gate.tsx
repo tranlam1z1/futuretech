@@ -16,6 +16,7 @@ const LINKS = [
   { href: '/staff/students', label: 'Học viên', permission: 'students:read' },
   { href: '/staff/curriculum', label: 'Chương trình', permission: 'curriculum:read' },
   { href: '/staff/leads', label: 'Tuyển sinh', permission: 'leads:read' },
+  { href: '/staff/cms', label: 'Website', permission: 'cms:read' },
   { href: '/staff/trials', label: 'Học thử', permission: 'leads:read' },
   { href: '/staff/tasks', label: 'Việc của tôi', permission: 'leads:read' },
   { href: '/teacher', label: 'Giảng dạy', permission: 'schedule:own' },

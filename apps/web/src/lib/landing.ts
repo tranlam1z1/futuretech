@@ -6,6 +6,7 @@ const STAFF = [
   'students:read',
   'classes:read',
   'leads:read',
+  'cms:read',
 ];
 
 export const isStaff = (permissions: string[]): boolean =>
