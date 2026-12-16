@@ -6,8 +6,6 @@ import { periodOf, type ReportFilter } from '../../reporting/application/busines
 import { receivableStatus, vnToday } from '../domain/money.js';
 import { day, inScope, netPaid, notFound, reaches } from './access.js';
 
-const CAP = 20_000;
-
 interface Window {
   start: Date;
   end: Date;
@@ -58,6 +56,8 @@ export async function financeReport(ctx: IdentityContext, actor: Actor, filter: 
   if (filter.branchId && !reaches(scope, filter.branchId)) throw notFound();
   const branches = filter.branchId ? { in: [filter.branchId] } : inScope(scope);
   const period = periodOf(filter);
+  // shortcut: rows are summed here, never capped (a cap would understate money). Aggregate in SQL
+  // when this gets slow.
   const [contracts, payments, receivables, branchRows, courseRows] = await Promise.all([
     ctx.prisma.contract.findMany({
       where: {
@@ -66,7 +66,6 @@ export async function financeReport(ctx: IdentityContext, actor: Actor, filter: 
         branchId: branches,
       },
       select: { branchId: true, total: true, feePlan: { select: { courseId: true } } },
-      take: CAP,
     }),
     ctx.prisma.payment.findMany({
       where: { receivedAt: { gte: period.start, lt: period.end }, branchId: branches },
@@ -78,12 +77,10 @@ export async function financeReport(ctx: IdentityContext, actor: Actor, filter: 
           select: { contract: { select: { feePlan: { select: { courseId: true } } } } },
         },
       },
-      take: CAP,
     }),
     ctx.prisma.receivable.findMany({
       where: { contract: { status: 'CONFIRMED' }, branchId: branches },
       select: { id: true, amount: true, dueDate: true },
-      take: CAP,
     }),
     ctx.prisma.branch.findMany({ select: { id: true, name: true } }),
     ctx.prisma.course.findMany({ select: { id: true, name: true } }),

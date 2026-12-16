@@ -7,7 +7,9 @@ export default function Page() {
   return (
     <>
       <h1 className="mb-4 text-2xl font-semibold">Hợp đồng học phí</h1>
-      <WithAnyPermission any={['finance:read']}>{() => <ContractsPanel />}</WithAnyPermission>
+      <WithAnyPermission any={['finance:read']}>
+        {(has) => <ContractsPanel canManage={has('finance:manage')} />}
+      </WithAnyPermission>
     </>
   );
 }

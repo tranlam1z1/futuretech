@@ -248,7 +248,7 @@ function DiscountDialog({ discount, onClose }: { discount?: Discount; onClose: (
 }
 
 /** Prices and discounts. Discounts are applied by hand when a contract is written. */
-export function PricingPanel({ canAll }: { canAll: boolean }) {
+export function PricingPanel({ canAll, canManage }: { canAll: boolean; canManage: boolean }) {
   const [plan, setPlan] = useState<Plan | 'new'>();
   const [discount, setDiscount] = useState<Discount | 'new'>();
   const plans = useQuery({
@@ -264,7 +264,7 @@ export function PricingPanel({ canAll }: { canAll: boolean }) {
       <Card>
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="text-lg font-medium">Bảng giá</h2>
-          <Button onClick={() => setPlan('new')}>Thêm gói</Button>
+          {canManage && <Button onClick={() => setPlan('new')}>Thêm gói</Button>}
         </div>
         {plans.isPending && <LoadingState />}
         {plans.isError && (
@@ -289,9 +289,12 @@ export function PricingPanel({ canAll }: { canAll: boolean }) {
                 </td>
                 <td>{p.active ? 'Đang áp dụng' : 'Tạm ngừng'}</td>
                 <td>
-                  <Button variant="outline" onClick={() => setPlan(p)}>
-                    Sửa
-                  </Button>
+                  {/* A price for every branch is edited only by someone with that reach. */}
+                  {canManage && (canAll || p.branchId !== null) && (
+                    <Button variant="outline" onClick={() => setPlan(p)}>
+                      Sửa
+                    </Button>
+                  )}
                 </td>
               </tr>
             ))}

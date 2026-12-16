@@ -8,7 +8,15 @@ export default function Page() {
     <>
       <h1 className="mb-4 text-2xl font-semibold">Bảng giá và ưu đãi</h1>
       <WithAnyPermission any={['finance:read']}>
-        {(has) => <PricingPanel canAll={has('finance:manage')} />}
+        {(has, roles) => (
+          <PricingPanel
+            canManage={has('finance:manage')}
+            // Organisation-wide prices and discounts need a money role that is not tied to a branch.
+            canAll={roles.some(
+              (r) => r.branchId === null && ['ADMIN', 'ACCOUNTANT'].includes(r.role),
+            )}
+          />
+        )}
       </WithAnyPermission>
     </>
   );

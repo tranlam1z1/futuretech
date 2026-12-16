@@ -489,3 +489,94 @@ describe('reports and access', () => {
     await get('/reports/finance', asTeacher).expect(403);
   });
 });
+
+describe('review findings', () => {
+  const pay = (id: string, extra: object = {}) =>
+    post(`/receivables/${id}/payments`, asAccountant, {
+      amount: 1000,
+      method: 'CASH',
+      idempotencyKey: key(),
+      ...extra,
+    });
+
+  it('never leaves money on a contract cancelled at the same moment', async () => {
+    for (let i = 0; i < 8; i += 1) {
+      const c = await confirmed();
+      const [paid, cancelled] = await Promise.all([
+        pay(c.receivables[0]!.id),
+        post(`/contracts/${c.id}/cancel`, asAccountant, { version: c.version, reason: 'Hủy thử' }),
+      ]);
+      expect([paid.status, cancelled.status].filter((s) => s === 200)).toHaveLength(1);
+    }
+  });
+
+  it('keeps a new debt in the list behind a thousand older ones', async () => {
+    const old = await confirmed();
+    await h.prisma.receivable.createMany({
+      data: Array.from({ length: 1000 }, (_, n) => ({
+        contractId: old.id,
+        branchId: north.id,
+        seq: n + 2,
+        dueDate: new Date('2000-01-01T00:00:00Z'),
+        amount: 1,
+      })),
+    });
+    const fresh = await confirmed();
+    const list = await get(`/receivables?branchId=${north.id}`, asAccountant).expect(200);
+    expect(list.body.items.map((r: { id: string }) => r.id)).toContain(fresh.receivables[0]!.id);
+    await h.prisma.receivable.deleteMany({ where: { contractId: old.id, seq: { gt: 1 } } });
+  });
+
+  it('dates a receipt on the server, whatever the client says', async () => {
+    const c = await confirmed();
+    const res = await pay(c.receivables[0]!.id, { receivedAt: '2001-01-01T00:00:00.000Z' }).expect(
+      200,
+    );
+    expect(res.body.receivedAt.slice(0, 4)).not.toBe('2001');
+  });
+
+  it('refuses a key reused with another reference', async () => {
+    const c = await confirmed();
+    const body = { idempotencyKey: key(), reference: 'A' };
+    await pay(c.receivables[0]!.id, body).expect(200);
+    await pay(c.receivables[0]!.id, { ...body, reference: 'B' }).expect(409);
+  });
+
+  it('refuses dates that do not exist', async () => {
+    const created = (await draft(await enrolment()).expect(201)).body;
+    for (const dueDate of ['2027-02-31', '2027-13-01']) {
+      await post(`/contracts/${created.id}/confirm`, asAccountant, {
+        version: created.version,
+        schedule: [{ dueDate, amount: created.total }],
+      }).expect(400);
+    }
+    await get('/reports/finance?from=2026-02-31', asAccountant).expect(400);
+  });
+
+  it('refuses a total too large to store, and a course change on a price', async () => {
+    const base = {
+      branchId: north.id,
+      courseId,
+      name: 'Theo buổi',
+      unit: 'SESSION',
+      amount: 5_000_000,
+      validFrom: '2020-01-01',
+      validTo: null,
+      active: true,
+    };
+    const plan = (await post('/fee-plans', asAccountant, base).expect(201)).body;
+    await draft(await enrolment(), { feePlanId: plan.id, quantity: 500 }).expect(400);
+    await put(`/fee-plans/${plan.id}`, asAccountant, {
+      ...base,
+      courseId: otherCourseId,
+      version: plan.version,
+    }).expect(409);
+  });
+
+  it('does not confirm a draft whose enrolment has ended', async () => {
+    const enrollmentId = await enrolment();
+    const created = (await draft(enrollmentId).expect(201)).body;
+    await h.prisma.enrollment.update({ where: { id: enrollmentId }, data: { status: 'DROPPED' } });
+    await post(`/contracts/${created.id}/confirm`, asAccountant, confirmBody(created)).expect(409);
+  });
+});

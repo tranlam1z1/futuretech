@@ -23,6 +23,9 @@ import {
   reaches,
 } from './access.js';
 
+/** Money columns are 32-bit integers. */
+const MAX_DONG = 2_000_000_000;
+const ended = (status: string) => status === 'DROPPED' || status === 'TRANSFERRED';
 const stale = () => conflict('STALE_VERSION', 'Dữ liệu đã được người khác sửa. Vui lòng tải lại.');
 
 export interface ContractDraft {
@@ -111,7 +114,7 @@ export async function createContract(
         include: { class: true },
       });
       if (!enrollment || !reaches(scope, enrollment.class.branchId)) throw notFound();
-      if (enrollment.status === 'DROPPED' || enrollment.status === 'TRANSFERRED') {
+      if (ended(enrollment.status)) {
         throw conflict('ENROLLMENT_ENDED', 'Ghi danh này đã kết thúc, không lập hợp đồng được');
       }
       const live = await tx.contract.findFirst({
@@ -147,6 +150,7 @@ export async function createContract(
       if (input.discountId && !discount) {
         throw invalid('INVALID_DISCOUNT', 'Ưu đãi không còn hiệu lực');
       }
+      if (plan.amount * quantity > MAX_DONG) throw invalid('INVALID_AMOUNT', 'Số tiền quá lớn');
       const totals = totalsOf(plan.amount, quantity, discount ?? undefined);
       const row = await tx.contract.create({
         data: {
@@ -194,6 +198,12 @@ export async function confirmContract(
     if (contract.version !== input.version) throw stale();
     if (contract.status !== 'DRAFT') {
       throw conflict('NOT_DRAFT', 'Chỉ xác nhận được hợp đồng nháp');
+    }
+    const enrollment = await tx.enrollment.findUniqueOrThrow({
+      where: { id: contract.enrollmentId },
+    });
+    if (ended(enrollment.status)) {
+      throw conflict('ENROLLMENT_ENDED', 'Ghi danh này đã kết thúc, không xác nhận được');
     }
     const problem = scheduleProblem(contract.total, input.schedule);
     if (problem) throw invalid('INVALID_SCHEDULE', problem);
@@ -291,6 +301,7 @@ export async function listContracts(
     },
     include,
     orderBy: { number: 'desc' },
+    // shortcut: newest 200 only; paginate when a branch has more contracts than that.
     take: 200,
   });
   const classes = await ctx.prisma.schoolClass.findMany({

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { failure, renderWithQuery, stubApi } from '../../test/render';
-import { evenSchedule } from './contracts-panel';
+import { ContractsPanel, evenSchedule } from './contracts-panel';
 import { PricingPanel } from './pricing-panel';
 import { ReceivablesPanel } from './receivables-panel';
 
@@ -35,6 +35,12 @@ test('splits a total into instalments that add up exactly', () => {
   expect(s.reduce((a, i) => a + i.amount, 0)).toBe(1_000_000);
   expect(s.map((i) => i.dueDate)).toEqual(['2026-12-20', '2027-01-20', '2027-02-20']);
   expect(evenSchedule(0, 3, '2026-12-20')).toEqual([]);
+  expect(evenSchedule(3, 3, '2027-01-31').map((i) => i.dueDate)).toEqual([
+    '2027-01-31',
+    '2027-02-28',
+    '2027-03-31',
+  ]);
+  expect(evenSchedule(3, 3, '')).toEqual([]);
 });
 
 test('a retried receipt reuses its key, so it cannot be recorded twice', async () => {
@@ -94,8 +100,47 @@ test('pricing shows empty states and hides discount creation without an organisa
     'GET /fee-plans': () => [200, { items: [] }],
     'GET /discounts': () => [200, { items: [] }],
   });
-  renderWithQuery(<PricingPanel canAll={false} />);
+  renderWithQuery(<PricingPanel canAll={false} canManage />);
   expect(await screen.findByText('Chưa có bảng giá')).toBeTruthy();
   expect(await screen.findByText('Chưa có ưu đãi')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Thêm ưu đãi' })).toBeNull();
+});
+
+test('breaks the finance report down by branch and course for the chosen period', async () => {
+  const money = (name: string) => ({
+    id: name,
+    name,
+    contracted: 3_000_000,
+    collected: 2_000_000,
+    refunded: 0,
+  });
+  const filled = { ...report, byBranch: [money('Cơ sở 1')], byCourse: [money('Scratch')] };
+  let asked = 0;
+  const calls = stubApi({
+    'GET /receivables': () => [200, list([])],
+    'GET /reports/finance': () => [200, (asked += 1) === 1 ? report : filled],
+  });
+  renderWithQuery(<ReceivablesPanel canManage={false} canRefund={false} />);
+  expect(await screen.findByText('Chưa có giao dịch trong kỳ')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-11-01' } });
+  expect(await screen.findByRole('cell', { name: 'Cơ sở 1' })).toBeTruthy();
+  expect(screen.getByRole('cell', { name: 'Scratch' })).toBeTruthy();
+  expect(calls()).toContain('GET /reports/finance?from=2026-11-01');
+});
+
+test('offers no create or edit button to someone who may only read prices and contracts', async () => {
+  stubApi({
+    'GET /fee-plans': () => [200, { items: [] }],
+    'GET /discounts': () => [200, { items: [] }],
+    'GET /contracts': () => [200, { items: [] }],
+  });
+  renderWithQuery(
+    <>
+      <PricingPanel canAll={false} canManage={false} />
+      <ContractsPanel canManage={false} />
+    </>,
+  );
+  expect(await screen.findByText('Chưa có hợp đồng')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Thêm gói' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Lập hợp đồng' })).toBeNull();
 });

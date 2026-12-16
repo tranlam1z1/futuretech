@@ -28,15 +28,17 @@ import { apiGet, apiSend } from '../../lib/api-client';
 import { METHOD_LABELS, RECEIVABLE_LABELS, STATUS_LABELS, vnd } from './format';
 
 const today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+/** Same day n months later, or that month's last day when it is shorter. */
 const addMonths = (iso: string, n: number) => {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() + n);
-  return d.toISOString().slice(0, 10);
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0));
+  last.setUTCDate(Math.min(d, last.getUTCDate()));
+  return last.toISOString().slice(0, 10);
 };
 
 /** Equal instalments a month apart; the first absorbs the rounding so the sum is exact. */
 export function evenSchedule(total: number, parts: number, first: string) {
-  if (total === 0) return [];
+  if (total === 0 || !first) return [];
   const each = Math.floor(total / parts);
   return Array.from({ length: parts }, (_, n) => ({
     dueDate: addMonths(first, n),
@@ -187,7 +189,15 @@ function NewContract({
   );
 }
 
-export function ContractDetail({ id, onClose }: { id: string; onClose: () => void }) {
+export function ContractDetail({
+  id,
+  canManage,
+  onClose,
+}: {
+  id: string;
+  canManage: boolean;
+  onClose: () => void;
+}) {
   const client = useQueryClient();
   const contract = useQuery({
     queryKey: ['contract', id],
@@ -292,7 +302,7 @@ export function ContractDetail({ id, onClose }: { id: string; onClose: () => voi
             </Table>
           )}
           <FormError message={confirm.error?.message ?? cancel.error?.message} />
-          {c.status === 'DRAFT' && (
+          {canManage && c.status === 'DRAFT' && (
             <div className="space-y-3 rounded-md border border-border p-3">
               <p className="font-medium">Xác nhận và chia đợt thu</p>
               {c.total > 0 && (
@@ -359,7 +369,7 @@ export function ContractDetail({ id, onClose }: { id: string; onClose: () => voi
               </Button>
             </div>
           )}
-          {c.status !== 'CANCELLED' && (
+          {canManage && c.status !== 'CANCELLED' && (
             <div className="flex flex-wrap items-end gap-2">
               <Field label="Lý do hủy hợp đồng">
                 <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
@@ -384,7 +394,7 @@ export function ContractDetail({ id, onClose }: { id: string; onClose: () => voi
   );
 }
 
-export function ContractsPanel() {
+export function ContractsPanel({ canManage }: { canManage: boolean }) {
   const client = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string>();
@@ -401,7 +411,7 @@ export function ContractsPanel() {
             Xem công nợ
           </Link>
         </p>
-        <Button onClick={() => setCreating(true)}>Lập hợp đồng</Button>
+        {canManage && <Button onClick={() => setCreating(true)}>Lập hợp đồng</Button>}
       </div>
       {list.isPending && <LoadingState />}
       {list.isError && (
@@ -445,7 +455,9 @@ export function ContractsPanel() {
           }}
         />
       )}
-      {openId && <ContractDetail id={openId} onClose={() => setOpenId(undefined)} />}
+      {openId && (
+        <ContractDetail id={openId} canManage={canManage} onClose={() => setOpenId(undefined)} />
+      )}
     </Card>
   );
 }

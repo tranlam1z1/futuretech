@@ -9,7 +9,7 @@ import {
   findReceivable,
   inScope,
   isUnique,
-  lockReceivable,
+  lockContractOfReceivable,
   netPaid,
   notFound,
   reaches,
@@ -21,7 +21,6 @@ export interface PaymentInput {
   method: 'CASH' | 'TRANSFER' | 'OTHER';
   reference?: string;
   idempotencyKey: string;
-  receivedAt?: string;
 }
 
 const view = (p: {
@@ -56,7 +55,9 @@ async function existing(tx: Tx, receivableId: string, entry: Entry) {
     found.receivableId === receivableId &&
     found.kind === entry.kind &&
     found.amount === entry.amount &&
-    found.method === entry.method;
+    found.method === entry.method &&
+    found.reference === (entry.reference?.trim() || null) &&
+    found.reason === (entry.reason ?? null);
   if (!same) {
     throw conflict('IDEMPOTENCY_CONFLICT', 'Mã giao dịch này đã dùng cho một phiếu khác');
   }
@@ -73,8 +74,8 @@ async function record(
   const permission = entry.kind === 'PAYMENT' ? 'finance:manage' : 'finance:refund';
   try {
     return await ctx.prisma.$transaction(async (tx) => {
-      // One writer per instalment, so two receipts at once cannot overshoot the amount due.
-      await lockReceivable(tx, receivableId);
+      // One writer per contract, so two receipts at once cannot overshoot the amount due.
+      await lockContractOfReceivable(tx, receivableId);
       const row = await findReceivable(tx, actor, receivableId, permission);
       const again = await existing(tx, receivableId, entry);
       if (again) return again;
@@ -98,7 +99,7 @@ async function record(
           reference: entry.reference?.trim() || null,
           reason: entry.reason ?? null,
           idempotencyKey: entry.idempotencyKey,
-          receivedAt: entry.receivedAt ? new Date(entry.receivedAt) : new Date(),
+          receivedAt: new Date(),
           createdBy: actor.userId,
         },
       });
@@ -144,13 +145,14 @@ export async function listReceivables(
 ) {
   const scope = requireScope(actor, 'finance:read');
   if (filter.branchId && !reaches(scope, filter.branchId)) throw notFound();
+  // shortcut: every confirmed instalment is read and the status filtered here, because status is
+  // derived from payments. Move to SQL and paginate when this list gets slow.
   const rows = await ctx.prisma.receivable.findMany({
     where: { branchId: filter.branchId ?? inScope(scope), contract: { status: 'CONFIRMED' } },
     include: {
       contract: { include: { enrollment: { include: { student: { select: { name: true } } } } } },
     },
     orderBy: [{ dueDate: 'asc' }, { contract: { number: 'asc' } }],
-    take: 1000,
   });
   const net = await netPaid(
     ctx.prisma,

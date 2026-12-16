@@ -6,6 +6,12 @@ Phiên 2026-12-16.
 
 F07 code xong (REVIEW). F12 đã commit `dde42d7` và push. D-047 đã xác nhận. Chi tiết: `PROJECT_STATUS.md`.
 
+Sau đó: security review độc lập cho F07 và sửa các phát hiện (nhánh `feat/F07-billing`). Lỗi nặng nhất: hủy hợp đồng và thu tiền cùng lúc đều thành công, để tiền kẹt trên hợp đồng đã hủy. Thêm bảng doanh thu theo cơ sở/khóa và bộ lọc ngày trên màn công nợ (CRM-41).
+
+File đổi: `backend-core/src/billing/application/*`, `contracts/src/index.ts`, `web/src/features/billing/*`, hai trang `staff/pricing`, `staff/contracts`, `with-permissions.tsx`, `billing.int-spec.ts`.
+
+Lệnh đã chạy: lint, typecheck, format:check, test, test:integration, build, test:e2e (đều exit 0), gitleaks qua Docker. Đã tạo thêm DB local `futuretech_f07r`, `futuretech_f07r_test`, `futuretech_e2e_f07r`.
+
 ## Git
 
 `feat/F00-bootstrap` → `F01-identity` → `F02-people` → `F05-curriculum` → `F06-academic` → `F08-teaching` → `F03-crm` → `F04-website` (đã push) → `F09-assessment` (đã push) → `F10-parent-notifications` (đã push) → `F11-migration` (đã push) → `F12-reporting` (đã push) → `F07-billing` (chưa commit), chưa merge.
@@ -41,4 +47,4 @@ D-048 (F07). Chờ xác nhận: D-017, D-018, D-019, D-021, D-026.
 
 ## Task tiếp theo
 
-F07 đã commit và push. Chờ người dùng demo F07. Mọi phase P1 trong plan đã có code (REVIEW); còn lại là UAT, merge các nhánh, security review độc lập, và trả lời Q01–Q13.
+Chờ người dùng demo F07. Mọi phase P1 trong plan đã có code (REVIEW); còn lại là UAT, merge các nhánh, và trả lời Q01–Q13.

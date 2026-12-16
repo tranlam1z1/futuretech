@@ -10,7 +10,10 @@ export function WithAnyPermission({
   children,
 }: {
   any: string[];
-  children: (has: (permission: string) => boolean) => ReactNode;
+  children: (
+    has: (permission: string) => boolean,
+    roles: { role: string; branchId: string | null }[],
+  ) => ReactNode;
 }) {
   const me = useMe();
   if (me.isPending) return <LoadingState />;
@@ -19,5 +22,5 @@ export function WithAnyPermission({
   }
   const has = (permission: string) => me.data.permissions.includes(permission);
   if (!any.some(has)) return <NoPermissionState />;
-  return <>{children(has)}</>;
+  return <>{children(has, me.data.roles)}</>;
 }

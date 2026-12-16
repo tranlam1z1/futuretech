@@ -1713,7 +1713,7 @@ export const studentProgressListSchema = z.object({
 
 // --- F12: business reports ---------------------------------------------------------------
 
-const reportDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
+const reportDay = z.iso.date('Ngày dạng YYYY-MM-DD');
 export const reportQuerySchema = z
   .object({ from: reportDay.optional(), to: reportDay.optional(), branchId: z.uuid().optional() })
   .refine((q) => !q.from || !q.to || q.from <= q.to, 'Ngày bắt đầu phải trước ngày kết thúc');
@@ -1790,7 +1790,7 @@ const positiveDong = z
   .int('Số tiền là số nguyên đồng')
   .min(1, 'Số tiền phải lớn hơn 0')
   .max(2_000_000_000, 'Số tiền quá lớn');
-const billingDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
+const billingDay = z.iso.date('Ngày dạng YYYY-MM-DD');
 const feeUnit = z.enum(['COURSE', 'SESSION']);
 
 export const feePlanInputSchema = z.object({
@@ -1921,7 +1921,6 @@ export const paymentInputSchema = z.object({
   reference: z.string().trim().max(100).optional(),
   /** One per click of "Ghi thu": sending it twice records one receipt. */
   idempotencyKey: z.string().min(8).max(100),
-  receivedAt: z.iso.datetime().optional(),
 });
 export const refundInputSchema = paymentInputSchema.extend({
   reason: z.string().trim().min(3, 'Nhập lý do hoàn phí').max(300),

@@ -46,10 +46,12 @@ function MoneyDialog({ row, refund, onClose }: { row: Row; refund: boolean; onCl
         paymentResultSchema,
       );
     },
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ['receivables'] });
-      void client.invalidateQueries({ queryKey: ['contracts'] });
-      onClose();
+    onSuccess: onClose,
+    // Also after a failure: the receipt may have been written before the connection dropped.
+    onSettled: () => {
+      for (const key of ['receivables', 'contracts', 'contract', 'finance-report']) {
+        void client.invalidateQueries({ queryKey: [key] });
+      }
     },
   });
   const left = refund ? row.paid : row.amount - row.paid;
@@ -110,6 +112,30 @@ function MoneyDialog({ row, refund, onClose }: { row: Row; refund: boolean; onCl
   );
 }
 
+function MoneyTable({
+  title,
+  rows,
+}: {
+  title: string;
+  rows: z.infer<typeof financeReportSchema>['byBranch'];
+}) {
+  return (
+    <div>
+      <h2 className="mb-1 font-medium">{title}</h2>
+      <Table label={title} headers={['Tên', 'Đã ký', 'Đã thu', 'Hoàn phí']}>
+        {rows.map((r) => (
+          <tr key={r.id}>
+            <td>{r.name}</td>
+            <td>{vnd(r.contracted)}</td>
+            <td>{vnd(r.collected)}</td>
+            <td>{vnd(r.refunded)}</td>
+          </tr>
+        ))}
+      </Table>
+    </div>
+  );
+}
+
 export function ReceivablesPanel({
   canManage,
   canRefund,
@@ -124,18 +150,37 @@ export function ReceivablesPanel({
     queryKey: ['receivables', status],
     queryFn: () => apiGet(`/receivables${q}`, receivableListSchema),
   });
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const range = new URLSearchParams({ ...(from && { from }), ...(to && { to }) }).toString();
   const totals = useQuery({
-    queryKey: ['finance-report'],
-    queryFn: () => apiGet('/reports/finance', financeReportSchema),
+    queryKey: ['finance-report', range],
+    queryFn: () => apiGet(`/reports/finance${range ? `?${range}` : ''}`, financeReportSchema),
   });
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-end gap-2">
+        <Field label="Từ ngày">
+          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </Field>
+        <Field label="Đến ngày">
+          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        </Field>
+        {totals.data && (
+          <p className="text-sm text-muted-foreground">
+            Kỳ báo cáo: {totals.data.period.from} đến {totals.data.period.to}
+          </p>
+        )}
+      </div>
+      {totals.isError && (
+        <ErrorState description={totals.error.message} onRetry={() => void totals.refetch()} />
+      )}
       {totals.data && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {(
             [
-              ['Đã ký (30 ngày)', totals.data.totals.contracted],
-              ['Đã thu (30 ngày)', totals.data.totals.collected],
+              ['Đã ký trong kỳ', totals.data.totals.contracted],
+              ['Đã thu ròng trong kỳ', totals.data.totals.collected - totals.data.totals.refunded],
               ['Còn phải thu', totals.data.totals.outstanding],
               ['Quá hạn', totals.data.totals.overdue],
             ] as const
@@ -146,6 +191,21 @@ export function ReceivablesPanel({
             </Card>
           ))}
         </div>
+      )}
+      {totals.data && (
+        <Card>
+          {totals.data.byBranch.length === 0 ? (
+            <EmptyState
+              title="Chưa có giao dịch trong kỳ"
+              description="Chọn khoảng ngày khác để xem doanh thu."
+            />
+          ) : (
+            <div className="space-y-4">
+              <MoneyTable title="Theo cơ sở" rows={totals.data.byBranch} />
+              <MoneyTable title="Theo khóa học" rows={totals.data.byCourse} />
+            </div>
+          )}
+        </Card>
       )}
       <Card>
         <div className="mb-2 flex flex-wrap items-end justify-between gap-2">

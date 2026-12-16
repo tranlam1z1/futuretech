@@ -97,6 +97,10 @@ export async function saveFeePlan(
       const before = await tx.feePlan.findUnique({ where: { id } });
       if (!before) throw notFound();
       checkBranch(actor, before.branchId);
+      // Past revenue is reported under the plan's course, so the course cannot move.
+      if (before.courseId !== input.courseId) {
+        throw conflict('PLAN_COURSE_FIXED', 'Không đổi được khóa của gói giá. Hãy tạo gói mới.');
+      }
       const { count } = await tx.feePlan.updateMany({
         where: { id, version: input.version },
         data: { ...data, version: { increment: 1 } },

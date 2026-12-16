@@ -220,6 +220,10 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 - 2026-12-16 · **Đã xác nhận** (2026-12-16). Người dùng chọn làm F07. Q04/Q05 chưa trả lời nên bảng giá và ưu đãi là dữ liệu kế toán nhập, ưu đãi chọn tay, không có quy tắc tự áp; hoàn phí do ADMIN/BRANCH_MANAGER ghi kèm lý do (chính sách phê duyệt TBD); không khóa học vì nợ. Tiền là số nguyên VND. Phiếu thu bất biến, thu lặp chặn bằng khóa idempotency. Quyền mới `finance:read`, `finance:manage`, `finance:refund`. Chưa làm: combo, hóa đơn điện tử, thanh toán online, ký số, nhắc nợ qua kênh ngoài, cổng phụ huynh xem học phí. Chi tiết tại `superpowers/plans/2026-12-16-f07-billing.md`. Người xác nhận cần kiểm tra lại các giả định này khi Q04/Q05 có trả lời.
 
+## D-049 — Siết quy tắc F07 sau security review
+
+- 2026-12-16 · **Đề xuất, chờ xác nhận.** (1) Ngày phiếu thu do server ghi, bỏ trường `receivedAt` khỏi API: không cho ghi lùi ngày. (2) Không đổi khóa học của một gói giá, muốn đổi thì tạo gói mới. (3) Không xác nhận hợp đồng nháp của ghi danh đã nghỉ hoặc chuyển lớp.
+
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 
 | ID   | Nội dung                                                                        | Ảnh hưởng           | Đề xuất                                                |

@@ -1,5 +1,11 @@
 # Changelog
 
+## F07 — sửa sau security review (2026-12-16)
+
+- Sửa: thu tiền và hủy hợp đồng khóa cùng một dòng hợp đồng; khoản nợ mới không còn bị đẩy khỏi danh sách; ngày không tồn tại, số tiền vượt giới hạn và khóa idempotency dùng lại với nội dung khác bị từ chối.
+- Sửa UI: đợt thu cuối tháng, ô hạn trống, nút không đủ quyền, số tổng cũ sau khi thu.
+- Thêm: doanh thu theo cơ sở và khóa học, lọc theo ngày trên màn công nợ (CRM-41).
+
 ## 0.13.0 — chưa phát hành (F07 Học phí và hợp đồng)
 
 ### Added

@@ -31,8 +31,10 @@ export async function findReceivable(db: Db, actor: Actor, id: string, permissio
 
 export const lockContract = (db: Db, id: string) =>
   db.$queryRaw`SELECT id FROM contracts WHERE id = ${id}::uuid FOR UPDATE`;
-export const lockReceivable = (db: Db, id: string) =>
-  db.$queryRaw`SELECT id FROM receivables WHERE id = ${id}::uuid FOR UPDATE`;
+/** Money is written under the contract's lock, so a cancel and a receipt cannot both succeed. */
+export const lockContractOfReceivable = (db: Db, id: string) =>
+  db.$queryRaw`SELECT c.id FROM receivables r JOIN contracts c ON c.id = r.contract_id
+    WHERE r.id = ${id}::uuid FOR UPDATE OF c`;
 
 /** Money in minus money out for each receivable. */
 export async function netPaid(db: Db, receivableIds: string[]): Promise<Map<string, number>> {
