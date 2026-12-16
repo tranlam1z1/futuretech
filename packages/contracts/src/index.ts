@@ -1626,3 +1626,87 @@ export const childProgressSchema = z.object({
     }),
   ),
 });
+
+// --- F11: import, export and progress report -----------------------------------------
+
+export const importStudentsSchema = z.object({
+  source: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9_-]{1,40}$/, 'Nguồn chỉ gồm chữ thường, số, - và _ (tối đa 40 ký tự)'),
+  branchId: z.uuid('Chọn cơ sở'),
+  text: z.string().min(1, 'Chọn file CSV').max(1_000_000, 'File quá lớn (tối đa 1 MB)'),
+  /** `false` is a dry run: nothing is written. */
+  commit: z.boolean(),
+});
+export const studentImportResultSchema = z.object({
+  jobId: z.string().nullable(),
+  committed: z.boolean(),
+  rows: z.number(),
+  created: z.number(),
+  existing: z.number(),
+  errors: z.number(),
+  items: z.array(
+    z.object({
+      line: z.number(),
+      externalId: z.string(),
+      status: z.enum(['CREATE', 'EXISTS', 'ERROR']),
+      message: z.string().optional(),
+      warning: z.string().optional(),
+    }),
+  ),
+});
+export const importJobListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      source: z.string(),
+      branchId: z.string(),
+      mode: z.enum(['DRY_RUN', 'COMMIT']),
+      rows: z.number(),
+      created: z.number(),
+      existing: z.number(),
+      errors: z.number(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+export const exportResultSchema = z.object({
+  filename: z.string(),
+  count: z.number(),
+  csv: z.string(),
+});
+
+const rate = z.number().nullable();
+export const classProgressListSchema = z.object({
+  items: z.array(
+    z.object({
+      classId: z.string(),
+      className: z.string(),
+      courseName: z.string(),
+      students: z.number(),
+      sessionsHeld: z.number(),
+      assignments: z.number(),
+      attendanceRate: rate,
+      completionRate: rate,
+      averageScore: rate,
+    }),
+  ),
+});
+export const studentProgressListSchema = z.object({
+  classId: z.string(),
+  className: z.string(),
+  sessionsHeld: z.number(),
+  assignments: z.number(),
+  students: z.array(
+    z.object({
+      studentId: z.string(),
+      name: z.string(),
+      attendanceRate: rate,
+      completed: z.number(),
+      completionRate: rate,
+      averageScore: rate,
+    }),
+  ),
+});

@@ -968,3 +968,42 @@ model LearningReport {
   @@index([studentId, publishedAt])
   @@map("learning_reports")
 }
+
+enum ImportMode {
+  DRY_RUN
+  COMMIT
+}
+
+/// Maps a record of an outside system to ours, so running the same import twice adds nothing.
+model ExternalId {
+  id         String   @id @default(uuid()) @db.Uuid
+  source     String
+  kind       String
+  externalId String   @map("external_id")
+  entityId   String   @map("entity_id") @db.Uuid
+  jobId      String?  @map("job_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([source, kind, externalId])
+  @@index([entityId])
+  @@map("external_ids")
+}
+
+/// One run of an import. Dry runs are kept too: they show who checked what before the real run.
+model ImportJob {
+  id        String     @id @default(uuid()) @db.Uuid
+  kind      String
+  source    String
+  branchId  String     @map("branch_id") @db.Uuid
+  mode      ImportMode
+  fileHash  String     @map("file_hash")
+  rows      Int
+  created   Int
+  existing  Int
+  errors    Int
+  createdBy String     @map("created_by") @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("import_jobs")
+}

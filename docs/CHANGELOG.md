@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.11.0 — chưa phát hành (F11 Migration và liên thông, phần không phụ thuộc PSE)
+
+### Added
+
+- Nhập học viên và phụ huynh từ CSV theo mẫu FutureTech: chạy thử, lỗi theo dòng, chỉ ghi khi không có dòng lỗi (một transaction), chạy lại không tạo trùng (`ExternalId`), khóa theo nguồn khi nhập đồng thời, ghi `ImportJob` và audit. Phụ huynh tạo ra chưa xác minh; số điện thoại thuộc phụ huynh khác tên bị chặn.
+- Xuất học viên CSV cùng cột với mẫu nhập, chặn công thức trong ô, có audit.
+- Báo cáo tiến độ học tập (LMS-43): theo lớp và theo học viên (chuyên cần, bài đã nộp, điểm trung bình đã công bố).
+- Màn `/staff/imports` và `/staff/reports`; migration `import_jobs` và `import_jobs_check`.
+
+### Not added
+
+- Cột PSE ONE (Q02 chưa trả lời, chưa có file mẫu), nhập lớp và công nợ (F07), đồng bộ hai chiều và webhook (LMS-48), thời gian học.
+
 ## 0.10.0 — chưa phát hành (F10 Cổng phụ huynh và thông báo)
 
 ### Added

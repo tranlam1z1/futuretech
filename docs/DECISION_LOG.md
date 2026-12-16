@@ -208,6 +208,10 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 - 2026-12-16 · **Đã xác nhận** (2026-12-16). Người dùng chọn làm F10 (2026-12-16). Q08 mở nên chỉ làm kênh trong ứng dụng; email/Zalo/SMS chưa làm và màn hình nói rõ như vậy. Bảng tại `superpowers/plans/2026-12-16-f10-notifications.md`: người nhận là tài khoản học viên và phụ huynh có liên kết đã xác minh; một thông báo mỗi người mỗi sự kiện; báo cáo sau buổi do giáo viên chính, giáo viên của buổi hoặc giáo vụ viết; thông báo lớp chỉ gửi trong một lớp. Chưa làm: nhắn tin giáo viên–phụ huynh, ảnh/video, gửi hàng loạt ngoài lớp, nhắc lịch.
 
+## D-046 — Quyết định F11 (Migration và liên thông)
+
+- 2026-12-16 · **Đã xác nhận** (2026-12-16). Người dùng chọn làm F11. Q02 (Critical) chưa có trả lời, không có export hay API PSE ONE, F07 chưa làm. Vì vậy chỉ làm phần độc lập với PSE: nhập học viên và phụ huynh từ CSV theo mẫu của FutureTech (chạy thử, lỗi theo dòng, chạy lại không trùng qua `ExternalId`), xuất học viên CSV, báo cáo tiến độ học tập (LMS-43). Không đoán cột của PSE; người dùng đổi file PSE sang mẫu. Chưa làm: nhập lớp và công nợ (cần F07), đồng bộ hai chiều và webhook (LMS-48, CRM-46 phần API mở), đối soát công nợ. Chi tiết tại `superpowers/plans/2026-12-16-f11-migration.md`.
+
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 
 | ID   | Nội dung                                                                        | Ảnh hưởng           | Đề xuất                                                |

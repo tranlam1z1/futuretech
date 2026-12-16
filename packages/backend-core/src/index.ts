@@ -60,3 +60,6 @@ export * from './notifications/application/inbox.js';
 export * from './notifications/application/announcements.js';
 export * from './notifications/application/reports.js';
 export * from './notifications/application/progress.js';
+export * from './integrations/application/import-students.js';
+export * from './integrations/application/export-students.js';
+export * from './reporting/application/progress-report.js';

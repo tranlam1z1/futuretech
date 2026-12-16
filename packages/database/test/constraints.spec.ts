@@ -497,3 +497,41 @@ describe('assessment constraints', () => {
     ).rejects.toThrow(/Unique constraint/);
   });
 });
+
+describe('import constraints', () => {
+  test('a record of an outside system maps to one of ours, once', async () => {
+    const key = { source: `src-${randomUUID()}`, kind: 'student', externalId: 'A1' };
+    await prisma.externalId.create({ data: { ...key, entityId: randomUUID() } });
+    await expect(
+      prisma.externalId.create({ data: { ...key, entityId: randomUUID() } }),
+    ).rejects.toThrow(/Unique constraint/);
+    await expect(
+      prisma.externalId.create({
+        data: { ...key, source: `${key.source}-2`, entityId: randomUUID() },
+      }),
+    ).resolves.toBeDefined();
+  });
+
+  test('a run cannot report more records than it read', async () => {
+    const branch = await prisma.branch.create({
+      data: { code: `IJ-${randomUUID().slice(0, 8)}`, name: 'Import' },
+    });
+    const run = { kind: 'student', source: 's', branchId: branch.id, mode: 'DRY_RUN' as const };
+    const base = {
+      ...run,
+      fileHash: 'h',
+      createdBy: randomUUID(),
+      rows: 2,
+      created: 1,
+      existing: 1,
+      errors: 0,
+    };
+    await expect(prisma.importJob.create({ data: { ...base, errors: 1 } })).rejects.toThrow(
+      /import_jobs_counts_check/,
+    );
+    await expect(prisma.importJob.create({ data: { ...base, created: -1 } })).rejects.toThrow(
+      /import_jobs_counts_check/,
+    );
+    await expect(prisma.importJob.create({ data: base })).resolves.toBeDefined();
+  });
+});

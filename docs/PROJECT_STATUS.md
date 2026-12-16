@@ -4,49 +4,54 @@ Cập nhật: 2026-12-16
 
 ## Giai đoạn hiện tại
 
-**F10 — Cổng phụ huynh và thông báo: code xong, REVIEW** (chờ demo/UAT, D-045 đã xác nhận). Nhánh `feat/F10-parent-notifications`.
+**F11 — Migration và liên thông: code xong phần không phụ thuộc PSE, REVIEW** (chờ demo/UAT, D-046 đã xác nhận). Nhánh `feat/F11-migration`.
 PRD ID hoàn thành: 0/143.
 
 ## Phase trước
 
-| Phase                         | Trạng thái                | Nhánh                 |
-| ----------------------------- | ------------------------- | --------------------- |
-| F00 Bootstrap                 | DONE, Gate G0 đạt         | `feat/F00-bootstrap`  |
-| F01 Identity                  | REVIEW                    | `feat/F01-identity`   |
-| F02 Hồ sơ học viên, phụ huynh | REVIEW                    | `feat/F02-people`     |
-| F05 Chương trình, học liệu    | REVIEW; D-031 đã xác nhận | `feat/F05-curriculum` |
-| F06 Học vụ, lịch, điểm danh   | REVIEW; D-035 đã xác nhận | `feat/F06-academic`   |
-| F08 Giảng dạy tại lớp         | REVIEW; D-039 đã xác nhận | `feat/F08-teaching`   |
-| F03 CRM tuyển sinh            | REVIEW; D-041 đã xác nhận | `feat/F03-crm`        |
-| F04 Website và CMS            | REVIEW; D-043 đã xác nhận | `feat/F04-website`    |
+| Phase                         | Trạng thái                | Nhánh                           |
+| ----------------------------- | ------------------------- | ------------------------------- |
+| F00 Bootstrap                 | DONE, Gate G0 đạt         | `feat/F00-bootstrap`            |
+| F01 Identity                  | REVIEW                    | `feat/F01-identity`             |
+| F02 Hồ sơ học viên, phụ huynh | REVIEW                    | `feat/F02-people`               |
+| F05 Chương trình, học liệu    | REVIEW; D-031 đã xác nhận | `feat/F05-curriculum`           |
+| F06 Học vụ, lịch, điểm danh   | REVIEW; D-035 đã xác nhận | `feat/F06-academic`             |
+| F08 Giảng dạy tại lớp         | REVIEW; D-039 đã xác nhận | `feat/F08-teaching`             |
+| F03 CRM tuyển sinh            | REVIEW; D-041 đã xác nhận | `feat/F03-crm`                  |
+| F04 Website và CMS            | REVIEW; D-043 đã xác nhận | `feat/F04-website`              |
+| F09 Bài tập, chứng chỉ        | REVIEW; D-044 đã xác nhận | `feat/F09-assessment`           |
+| F10 Cổng phụ huynh, thông báo | REVIEW; D-045 đã xác nhận | `feat/F10-parent-notifications` |
 
 Chưa nhánh nào merge vào `main`.
 
-## Task F10
+## Task F11
 
-| Task             | PRD ID                             | Trạng thái | Bằng chứng                           | Còn lại                             |
-| ---------------- | ---------------------------------- | ---------- | ------------------------------------ | ----------------------------------- |
-| F10-01 BA        | LMS-35 (trong ứng dụng), LMS-37/38 | REVIEW     | plan F10; D-045                      | D-045 đã xác nhận; Q08              |
-| F10-02 DB/domain | như trên                           | REVIEW     | migration `notifications`, ràng buộc | —                                   |
-| F10-03 API       | như trên                           | REVIEW     | integration notifications 7/7        | —                                   |
-| F10-04 UI        | như trên                           | REVIEW     | web unit 5; axe trong E2E            | email/Zalo/SMS, nhắn tin, ảnh/video |
-| F10-05 QA        | như trên                           | REVIEW     | E2E assessment mở rộng               | security review độc lập chưa chạy   |
+| Task             | PRD ID                 | Trạng thái | Bằng chứng                                  | Còn lại                                           |
+| ---------------- | ---------------------- | ---------- | ------------------------------------------- | ------------------------------------------------- |
+| F11-01 BA        | CRM-03, CRM-46, LMS-43 | REVIEW     | plan F11; D-046                             | D-046 đã xác nhận; Q02                            |
+| F11-02 DB/domain | như trên               | REVIEW     | migration `import_jobs`, CHECK; database 26 | cột PSE, nhập lớp/công nợ (F07), đối soát công nợ |
+| F11-03 API       | như trên               | REVIEW     | integration integrations 13/13              | webhook, API mở (LMS-48, CRM-46)                  |
+| F11-04 UI        | như trên               | REVIEW     | web unit 5; axe trong E2E                   | —                                                 |
+| F11-05 QA        | như trên               | REVIEW     | E2E integrations desktop + mobile           | security review độc lập chưa chạy                 |
+| LMS-48           | đồng bộ hai chiều      | BLOCKED    | —                                           | cần hệ thống ngoài, hợp đồng API, Q02             |
 
-## Gate F10
+## Gate F11
 
-| Tiêu chí (plan)                       | Kết quả                                                                           |
-| ------------------------------------- | --------------------------------------------------------------------------------- |
-| Không lộ dữ liệu con khác             | đạt (integration: phụ huynh con khác 404; liên kết bị thu hồi mất thông báo)      |
-| Sự kiện lặp không gửi trùng           | đạt (đăng lại điểm, gửi lại báo cáo: không thêm thông báo)                        |
-| Lỗi provider hiển thị trạng thái thật | đạt theo cách khác: chưa có provider, màn hình ghi rõ email/Zalo/SMS chưa kết nối |
-| Blocker                               | Q07/Q08                                                                           |
+| Tiêu chí (plan)               | Kết quả                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| Chạy lại không trùng          | đạt (chạy lại cùng file: `existing`, không tạo; hai lần nhập cùng lúc chỉ tạo một lần)     |
+| Số hồ sơ khớp                 | một phần: báo cáo từng lần nhập (dòng/tạo/đã có/lỗi); học viên khớp. Lớp và công nợ chưa   |
+| Rollback rehearsal            | một phần: nhập thật là một transaction, có lỗi thì không ghi; chưa diễn tập xóa lô đã nhập |
+| Không dùng dữ liệu thật ở dev | đạt (chỉ dữ liệu giả trong test)                                                           |
+| Blocker                       | Q02 Critical (không có export/API PSE), INT-01/14, F07                                     |
 
 ## Kiểm thử gần nhất (2026-12-16, local)
 
-lint, typecheck, format, build: exit 0 · unit: ui 3, backend-core 192, api 7, web 98 · integration: api 261, database 24 · E2E 30/30 (DB mới, TZ=UTC). Chưa chạy gitleaks và security review độc lập cho F10.
+lint, typecheck, format, build: exit 0 · unit: backend-core 207, api 7, web 103 · integration: api 274/274 (DB mới `futuretech_f11`), database 26/26 · E2E 32 passed, 2 skipped có sẵn (DB mới, TZ=UTC). Trên DB test cũ `cms.int-spec` đỏ 2 test do danh sách công khai bị cắt ở 100 (không liên quan F11). Chưa chạy gitleaks và security review độc lập cho F11.
 
 ## Tồn đọng
 
+- F11: chưa đọc cột PSE ONE (Q02), chưa nhập lớp/công nợ (F07), chưa webhook và API mở có khóa, chưa diễn tập hoàn tác lô nhập, chưa nhập Google Sheets trực tiếp (chỉ CSV), xuất chỉ học viên, báo cáo chưa có "thời gian học" và chưa lọc theo khóa/cơ sở trên UI.
 - F10: chưa email/Zalo ZNS/SMS (CRM-17, INT-04, INT-13), chưa nhắn tin giáo viên–phụ huynh, ảnh/video trong báo cáo, nhắc lịch, báo đã đọc theo kênh, outbox/thử lại (chưa cần vì chỉ có kênh trong ứng dụng).
 - F09: chưa câu kéo thả và mã code (cần môi trường chạy riêng), chưa tải tệp bài nộp, chưa cuộc thi/huy hiệu (LMS-30..32), chưa rubric tùy chỉnh theo khóa (LMS-28 P2), chưa file chứng chỉ PDF và kiểm tra chứng chỉ công khai, chưa nhận xét định kỳ gửi phụ huynh (F10), nộp muộn chỉ gắn cờ, trợ giảng chưa xem bài nộp.
 - UI chưa có: đổi giáo viên chính của lớp (API có), sửa phòng, sửa lớp, tạo buổi bổ sung.
@@ -67,4 +72,4 @@ Q07/D05 (dữ liệu trẻ em). Q04 (chính sách học vụ, tài chính). Goog
 
 ## Tiếp theo
 
-Người dùng demo F10, rồi duyệt phase kế: F07 (học phí, cần Q04/Q05) hoặc F11.
+Người dùng demo F11 rồi duyệt phase kế: F07 (học phí, cần Q04/Q05) hoặc F12 (cần F07).
