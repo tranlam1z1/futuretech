@@ -12,7 +12,7 @@ Lệnh đã chạy: lint, typecheck, format:check, build, test, test:integration
 
 ## Git
 
-`feat/F00-bootstrap` → `F01-identity` → `F02-people` → `F05-curriculum` → `F06-academic` → `F08-teaching` → `F03-crm` → `F04-website` (đã push) → `F09-assessment` (đã push) → `F10-parent-notifications` (đã push) → `F11-migration` (đã push) → `F12-reporting` (đã push) → `F07-billing` (commit `92864a8` đã push; phân trang chưa commit), chưa merge.
+`feat/F00-bootstrap` → `F01-identity` → `F02-people` → `F05-curriculum` → `F06-academic` → `F08-teaching` → `F03-crm` → `F04-website` (đã push) → `F09-assessment` (đã push) → `F10-parent-notifications` (đã push) → `F11-migration` (đã push) → `F12-reporting` (đã push) → `F07-billing` (commit `92864a8` đã push; phân trang `743db90` đã push), chưa merge.
 
 ## Trạng thái máy local
 
@@ -45,4 +45,4 @@ Không có. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026, D-049.
 
 ## Task tiếp theo
 
-Xin phép commit và push phần phân trang F07. Chờ người dùng demo F07. Mọi phase P1 trong plan đã có code (REVIEW); còn lại là UAT, merge các nhánh, và trả lời Q01–Q13.
+Chờ người dùng demo F07. Mọi phase P1 trong plan đã có code (REVIEW); còn lại là UAT, merge các nhánh, và trả lời Q01–Q13.
