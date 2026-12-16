@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { requireManage } from '../../academic/application/access.js';
+import { notifyStudents } from '../../notifications/application/notify.js';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { Db, IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
@@ -122,6 +123,12 @@ export async function issueCertificate(
         averageScore: stats.averageScore,
         issuedBy: actor.userId,
       },
+    });
+    await notifyStudents(tx, [enrollment.studentId], {
+      kind: 'CERTIFICATE_ISSUED',
+      title: 'Đã cấp chứng chỉ',
+      body: 'Chứng chỉ hoàn thành khóa học đã được cấp.',
+      dedupeKey: () => `certificate:${row.id}`,
     });
     await recordAudit(tx, meta, {
       actorId: actor.userId,

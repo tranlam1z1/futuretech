@@ -24,6 +24,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { apiGet, apiSend } from '../../lib/api-client';
+import { Announcements } from './staff-messages';
 import { AssignmentDialog } from './assignment-dialog';
 import { ASSIGNMENT_KIND, ASSIGNMENT_STATUS, dateTime } from './labels';
 
@@ -262,6 +263,7 @@ export function ClassAssessment({ classId, canIssue }: { classId: string; canIss
       </p>
       <Assignments classId={classId} courseId={klass.data.courseId} />
       <Gradebook classId={classId} />
+      <Announcements classId={classId} />
       {canIssue && <Certificates classId={classId} />}
     </div>
   );

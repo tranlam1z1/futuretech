@@ -1,5 +1,13 @@
 import {
   type Actor,
+  listAnnouncements,
+  listNotifications,
+  markRead,
+  progressOf,
+  publishReport,
+  sendAnnouncement,
+  sessionReports,
+  ownStudentId,
   certificatesOf,
   classCertificates,
   closeAssignment,
@@ -28,6 +36,9 @@ import {
   updateQuestion,
 } from '@futuretech/backend-core';
 import {
+  announcementInputSchema,
+  markReadSchema,
+  reportInputSchema,
   assignmentInputSchema,
   certificateRuleSchema,
   gradeSchema,
@@ -50,7 +61,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Require } from '../../common/access.decorators.js';
+import { Require, RequireAny } from '../../common/access.decorators.js';
 import { CurrentActor, Meta } from '../../common/request-context.js';
 import { ApiZodBody, ZodPipe } from '../../common/zod.js';
 import { Dependencies } from '../../infra/dependencies.js';
@@ -275,5 +286,71 @@ export class AssessmentController {
   async childCerts(@CurrentActor() actor: Actor, @Id() id: string) {
     await getChild(this.ctx, actor, id);
     return certificatesOf(this.ctx.prisma, id);
+  }
+
+  // --- F10: reports, announcements, inbox, progress --------------------------------
+
+  @Post('sessions/:id/report')
+  @Require('assessment:work')
+  @HttpCode(200)
+  @ApiZodBody(reportInputSchema)
+  report(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Valid(reportInputSchema) body: In<typeof reportInputSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    return publishReport(this.ctx, actor, id, body, meta);
+  }
+
+  @Get('sessions/:id/reports')
+  @Require('assessment:work')
+  reports(@CurrentActor() actor: Actor, @Id() id: string) {
+    return sessionReports(this.ctx, actor, id);
+  }
+
+  @Post('classes/:id/announcements')
+  @Require('assessment:work')
+  @ApiZodBody(announcementInputSchema)
+  announce(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Valid(announcementInputSchema) body: In<typeof announcementInputSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    return sendAnnouncement(this.ctx, actor, id, body, meta);
+  }
+
+  @Get('classes/:id/announcements')
+  @Require('assessment:work')
+  announcements(@CurrentActor() actor: Actor, @Id() id: string) {
+    return listAnnouncements(this.ctx, actor, id);
+  }
+
+  @Get('me/notifications')
+  @RequireAny('children:read', 'self:read')
+  inbox(@CurrentActor() actor: Actor) {
+    return listNotifications(this.ctx, actor);
+  }
+
+  @Post('me/notifications/read')
+  @RequireAny('children:read', 'self:read')
+  @HttpCode(200)
+  @ApiZodBody(markReadSchema)
+  read(@CurrentActor() actor: Actor, @Valid(markReadSchema) body: In<typeof markReadSchema>) {
+    return markRead(this.ctx, actor, body.ids);
+  }
+
+  @Get('me/student/progress')
+  @Require('self:read')
+  async ownProgress(@CurrentActor() actor: Actor) {
+    return progressOf(this.ctx.prisma, await ownStudentId(this.ctx, actor));
+  }
+
+  @Get('me/children/:id/progress')
+  @Require('children:read')
+  async childProgress(@CurrentActor() actor: Actor, @Id() id: string) {
+    await getChild(this.ctx, actor, id);
+    return progressOf(this.ctx.prisma, id);
   }
 }

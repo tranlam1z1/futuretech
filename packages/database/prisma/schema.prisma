@@ -98,14 +98,14 @@ enum ResourceStatus {
 }
 
 model Branch {
-  id        String      @id @default(uuid()) @db.Uuid
-  code      String      @unique
+  id        String        @id @default(uuid()) @db.Uuid
+  code      String        @unique
   name      String
   address   String?
-  active    Boolean     @default(true)
-  version   Int         @default(1)
-  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  active    Boolean       @default(true)
+  version   Int           @default(1)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
   grants    RoleGrant[]
   students  Student[]
   rooms     Room[]
@@ -116,30 +116,31 @@ model Branch {
 }
 
 model User {
-  id                 String         @id @default(uuid()) @db.Uuid
-  email              String?        @unique
-  phone              String?        @unique
+  id                 String           @id @default(uuid()) @db.Uuid
+  email              String?          @unique
+  phone              String?          @unique
   name               String
   /// Student accounts have no identifier and can only use a sign-in code.
-  kind               AccountKind    @default(STAFF)
-  passwordHash       String         @map("password_hash")
-  mustChangePassword Boolean        @default(true) @map("must_change_password")
-  disabledAt         DateTime?      @map("disabled_at") @db.Timestamptz(3)
-  mfaSecret          String?        @map("mfa_secret")
-  mfaEnabledAt       DateTime?      @map("mfa_enabled_at") @db.Timestamptz(3)
-  mfaLastStep        Int?           @map("mfa_last_step")
-  version            Int            @default(1)
-  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  kind               AccountKind      @default(STAFF)
+  passwordHash       String           @map("password_hash")
+  mustChangePassword Boolean          @default(true) @map("must_change_password")
+  disabledAt         DateTime?        @map("disabled_at") @db.Timestamptz(3)
+  mfaSecret          String?          @map("mfa_secret")
+  mfaEnabledAt       DateTime?        @map("mfa_enabled_at") @db.Timestamptz(3)
+  mfaLastStep        Int?             @map("mfa_last_step")
+  version            Int              @default(1)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
   grants             RoleGrant[]
   sessions           Session[]
   recoveryCodes      RecoveryCode[]
   guardian           Guardian?
   student            Student?
   teaching           CourseTeacher[]
-  classesTaught      SchoolClass[]   @relation("ClassTeacher")
+  classesTaught      SchoolClass[]    @relation("ClassTeacher")
   assisting          ClassAssistant[]
-  sessionsTaught     ClassSession[]  @relation("SessionTeacher")
+  sessionsTaught     ClassSession[]   @relation("SessionTeacher")
+  notifications      Notification[]
 
   @@index([name])
   @@map("users")
@@ -205,27 +206,28 @@ model AuditEvent {
 }
 
 model Student {
-  id        String         @id @default(uuid()) @db.Uuid
-  number    Int            @unique @default(autoincrement())
-  name      String
-  birthDate DateTime       @map("birth_date") @db.Date
-  school    String?
-  grade     String?
-  interests String?
-  abilities String?
+  id          String           @id @default(uuid()) @db.Uuid
+  number      Int              @unique @default(autoincrement())
+  name        String
+  birthDate   DateTime         @map("birth_date") @db.Date
+  school      String?
+  grade       String?
+  interests   String?
+  abilities   String?
   /// Primary branch: who may manage the profile until enrolments exist (F06).
-  branchId  String         @map("branch_id") @db.Uuid
-  active    Boolean        @default(true)
-  userId    String?        @unique @map("user_id") @db.Uuid
-  version   Int            @default(1)
-  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
-  branch    Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  user      User?          @relation(fields: [userId], references: [id])
-  guardians GuardianLink[]
-  codes     StudentCode[]
+  branchId    String           @map("branch_id") @db.Uuid
+  active      Boolean          @default(true)
+  userId      String?          @unique @map("user_id") @db.Uuid
+  version     Int              @default(1)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  branch      Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  user        User?            @relation(fields: [userId], references: [id])
+  guardians   GuardianLink[]
+  codes       StudentCode[]
   enrollments Enrollment[]
   attendance  Attendance[]
+  reports     LearningReport[]
 
   @@index([branchId, name])
   @@map("students")
@@ -340,13 +342,13 @@ model Chapter {
 }
 
 model Lesson {
-  id        String          @id @default(uuid()) @db.Uuid
-  chapterId String          @map("chapter_id") @db.Uuid
-  title     String
-  position  Int
-  tags      String[]
-  chapter   Chapter         @relation(fields: [chapterId], references: [id], onDelete: Cascade)
-  versions  LessonVersion[]
+  id          String          @id @default(uuid()) @db.Uuid
+  chapterId   String          @map("chapter_id") @db.Uuid
+  title       String
+  position    Int
+  tags        String[]
+  chapter     Chapter         @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  versions    LessonVersion[]
   sessionUses SessionLesson[]
 
   @@index([chapterId, position])
@@ -355,20 +357,20 @@ model Lesson {
 
 /// Published and archived versions are immutable (enforced by triggers).
 model LessonVersion {
-  id          String       @id @default(uuid()) @db.Uuid
-  lessonId    String       @map("lesson_id") @db.Uuid
+  id          String          @id @default(uuid()) @db.Uuid
+  lessonId    String          @map("lesson_id") @db.Uuid
   number      Int
-  status      LessonStatus @default(DRAFT)
+  status      LessonStatus    @default(DRAFT)
   title       String
   content     String
-  authorId    String       @map("author_id") @db.Uuid
-  reviewedBy  String?      @map("reviewed_by") @db.Uuid
-  reviewNote  String?      @map("review_note")
-  publishedAt DateTime?    @map("published_at") @db.Timestamptz(3)
-  revision    Int          @default(1)
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
-  lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  authorId    String          @map("author_id") @db.Uuid
+  reviewedBy  String?         @map("reviewed_by") @db.Uuid
+  reviewNote  String?         @map("review_note")
+  publishedAt DateTime?       @map("published_at") @db.Timestamptz(3)
+  revision    Int             @default(1)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lesson      Lesson          @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   items       LessonItem[]
   sessionUses SessionLesson[]
 
@@ -425,25 +427,26 @@ model Room {
 }
 
 model SchoolClass {
-  id          String           @id @default(uuid()) @db.Uuid
-  branchId    String           @map("branch_id") @db.Uuid
-  courseId    String           @map("course_id") @db.Uuid
-  code        String           @unique
-  name        String
+  id            String           @id @default(uuid()) @db.Uuid
+  branchId      String           @map("branch_id") @db.Uuid
+  courseId      String           @map("course_id") @db.Uuid
+  code          String           @unique
+  name          String
   /// Main teacher; their access to the class follows this column.
-  teacherId   String           @map("teacher_id") @db.Uuid
-  capacity    Int
-  startDate   DateTime         @map("start_date") @db.Date
-  active      Boolean          @default(true)
-  version     Int              @default(1)
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  branch      Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  course      Course           @relation(fields: [courseId], references: [id], onDelete: Restrict)
-  teacher     User             @relation("ClassTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
-  assistants  ClassAssistant[]
-  sessions    ClassSession[]
-  enrollments Enrollment[]
-  assignments Assignment[]
+  teacherId     String           @map("teacher_id") @db.Uuid
+  capacity      Int
+  startDate     DateTime         @map("start_date") @db.Date
+  active        Boolean          @default(true)
+  version       Int              @default(1)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  branch        Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  course        Course           @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  teacher       User             @relation("ClassTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
+  assistants    ClassAssistant[]
+  sessions      ClassSession[]
+  enrollments   Enrollment[]
+  assignments   Assignment[]
+  announcements Announcement[]
 
   @@index([branchId])
   @@index([teacherId])
@@ -463,24 +466,25 @@ model ClassAssistant {
 
 /// No two live sessions share a room or a teacher over time (exclusion constraints).
 model ClassSession {
-  id           String        @id @default(uuid()) @db.Uuid
-  classId      String        @map("class_id") @db.Uuid
+  id           String           @id @default(uuid()) @db.Uuid
+  classId      String           @map("class_id") @db.Uuid
   number       Int
-  startsAt     DateTime      @map("starts_at") @db.Timestamptz(3)
-  endsAt       DateTime      @map("ends_at") @db.Timestamptz(3)
-  roomId       String        @map("room_id") @db.Uuid
+  startsAt     DateTime         @map("starts_at") @db.Timestamptz(3)
+  endsAt       DateTime         @map("ends_at") @db.Timestamptz(3)
+  roomId       String           @map("room_id") @db.Uuid
   /// Normally the class teacher; a substitute for one session differs.
-  teacherId    String        @map("teacher_id") @db.Uuid
-  status       SessionStatus @default(PLANNED)
-  cancelReason String?       @map("cancel_reason")
-  version      Int           @default(1)
-  class        SchoolClass   @relation(fields: [classId], references: [id], onDelete: Cascade)
-  room         Room          @relation(fields: [roomId], references: [id], onDelete: Restrict)
-  teacher      User          @relation("SessionTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
+  teacherId    String           @map("teacher_id") @db.Uuid
+  status       SessionStatus    @default(PLANNED)
+  cancelReason String?          @map("cancel_reason")
+  version      Int              @default(1)
+  class        SchoolClass      @relation(fields: [classId], references: [id], onDelete: Cascade)
+  room         Room             @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  teacher      User             @relation("SessionTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
   attendance   Attendance[]
   lesson       SessionLesson?
   trials       LeadTrial[]
   log          LearningLog?
+  reports      LearningReport[]
 
   @@unique([classId, number])
   @@index([startsAt])
@@ -514,20 +518,20 @@ model Enrollment {
 
 /// The one attendance record of a student at a session (CRM and LMS share it).
 model Attendance {
-  id                 String            @id @default(uuid()) @db.Uuid
-  sessionId          String            @map("session_id") @db.Uuid
-  studentId          String            @map("student_id") @db.Uuid
-  enrollmentId       String            @map("enrollment_id") @db.Uuid
-  kind               AttendanceKind    @default(REGULAR)
+  id                 String             @id @default(uuid()) @db.Uuid
+  sessionId          String             @map("session_id") @db.Uuid
+  studentId          String             @map("student_id") @db.Uuid
+  enrollmentId       String             @map("enrollment_id") @db.Uuid
+  kind               AttendanceKind     @default(REGULAR)
   status             AttendanceStatus
   /// For a makeup: the session of the student's own class that was missed.
-  makeupForSessionId String?           @map("makeup_for_session_id") @db.Uuid
-  recordedBy         String            @map("recorded_by") @db.Uuid
-  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
-  session            ClassSession      @relation(fields: [sessionId], references: [id], onDelete: Restrict)
-  student            Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  enrollment         Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  makeupForSessionId String?            @map("makeup_for_session_id") @db.Uuid
+  recordedBy         String             @map("recorded_by") @db.Uuid
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  session            ClassSession       @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  student            Student            @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  enrollment         Enrollment         @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
   changes            AttendanceChange[]
 
   @@unique([sessionId, studentId])
@@ -641,40 +645,40 @@ enum TrialStatus {
 
 /// A family that has asked about a course. Contact data is private; never logged.
 model Lead {
-  id             String     @id @default(uuid()) @db.Uuid
-  number         Int        @unique @default(autoincrement())
-  branchId       String     @map("branch_id") @db.Uuid
-  parentName     String     @map("parent_name")
+  id             String      @id @default(uuid()) @db.Uuid
+  number         Int         @unique @default(autoincrement())
+  branchId       String      @map("branch_id") @db.Uuid
+  parentName     String      @map("parent_name")
   /// Canonical phone (see normalizeIdentifier) or null when only an email is known.
   phone          String?
   email          String?
-  childName      String?    @map("child_name")
-  childBirthDate DateTime?  @map("child_birth_date") @db.Date
+  childName      String?     @map("child_name")
+  childBirthDate DateTime?   @map("child_birth_date") @db.Date
   program        String?
   note           String?
   source         LeadSource
-  utmSource      String?    @map("utm_source")
-  utmMedium      String?    @map("utm_medium")
-  utmCampaign    String?    @map("utm_campaign")
-  utmContent     String?    @map("utm_content")
-  utmTerm        String?    @map("utm_term")
-  consent        Boolean    @default(false)
-  consentAt      DateTime?  @map("consent_at") @db.Timestamptz(3)
-  assigneeId     String?    @map("assignee_id") @db.Uuid
-  assignedAt     DateTime?  @map("assigned_at") @db.Timestamptz(3)
-  stage          LeadStage  @default(NEW)
-  lostReason     String?    @map("lost_reason")
-  lostNote       String?    @map("lost_note")
+  utmSource      String?     @map("utm_source")
+  utmMedium      String?     @map("utm_medium")
+  utmCampaign    String?     @map("utm_campaign")
+  utmContent     String?     @map("utm_content")
+  utmTerm        String?     @map("utm_term")
+  consent        Boolean     @default(false)
+  consentAt      DateTime?   @map("consent_at") @db.Timestamptz(3)
+  assigneeId     String?     @map("assignee_id") @db.Uuid
+  assignedAt     DateTime?   @map("assigned_at") @db.Timestamptz(3)
+  stage          LeadStage   @default(NEW)
+  lostReason     String?     @map("lost_reason")
+  lostNote       String?     @map("lost_note")
   tags           String[]
-  studentId      String?    @unique @map("student_id") @db.Uuid
-  mergedIntoId   String?    @map("merged_into_id") @db.Uuid
-  createdBy      String?    @map("created_by") @db.Uuid
-  version        Int        @default(1)
-  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
-  branch         Branch     @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  mergedInto     Lead?      @relation("LeadMerge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
-  mergedFrom     Lead[]     @relation("LeadMerge")
+  studentId      String?     @unique @map("student_id") @db.Uuid
+  mergedIntoId   String?     @map("merged_into_id") @db.Uuid
+  createdBy      String?     @map("created_by") @db.Uuid
+  version        Int         @default(1)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  branch         Branch      @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  mergedInto     Lead?       @relation("LeadMerge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedFrom     Lead[]      @relation("LeadMerge")
   events         LeadEvent[]
   trials         LeadTrial[]
   tasks          LeadTask[]
@@ -702,15 +706,15 @@ model LeadEvent {
 }
 
 model LeadTrial {
-  id         String      @id @default(uuid()) @db.Uuid
-  leadId     String      @map("lead_id") @db.Uuid
-  sessionId  String      @map("session_id") @db.Uuid
-  status     TrialStatus @default(SCHEDULED)
+  id         String       @id @default(uuid()) @db.Uuid
+  leadId     String       @map("lead_id") @db.Uuid
+  sessionId  String       @map("session_id") @db.Uuid
+  status     TrialStatus  @default(SCHEDULED)
   result     String?
-  recordedBy String?     @map("recorded_by") @db.Uuid
-  version    Int         @default(1)
-  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  lead       Lead        @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  recordedBy String?      @map("recorded_by") @db.Uuid
+  version    Int          @default(1)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  lead       Lead         @relation(fields: [leadId], references: [id], onDelete: Restrict)
   session    ClassSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
 
   @@unique([leadId, sessionId])
@@ -894,16 +898,73 @@ model Submission {
 }
 
 model Certificate {
-  id             String      @id @default(uuid()) @db.Uuid
-  enrollmentId   String      @unique @map("enrollment_id") @db.Uuid
-  code           String      @unique
-  attendanceRate Int         @map("attendance_rate")
-  averageScore   Int         @map("average_score")
-  issuedBy       String      @map("issued_by") @db.Uuid
-  issuedAt       DateTime    @default(now()) @map("issued_at") @db.Timestamptz(3)
-  revokedAt      DateTime?   @map("revoked_at") @db.Timestamptz(3)
-  revokeReason   String?     @map("revoke_reason")
-  enrollment     Enrollment  @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  id             String     @id @default(uuid()) @db.Uuid
+  enrollmentId   String     @unique @map("enrollment_id") @db.Uuid
+  code           String     @unique
+  attendanceRate Int        @map("attendance_rate")
+  averageScore   Int        @map("average_score")
+  issuedBy       String     @map("issued_by") @db.Uuid
+  issuedAt       DateTime   @default(now()) @map("issued_at") @db.Timestamptz(3)
+  revokedAt      DateTime?  @map("revoked_at") @db.Timestamptz(3)
+  revokeReason   String?    @map("revoke_reason")
+  enrollment     Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
 
   @@map("certificates")
+}
+
+enum NotificationKind {
+  GRADES_PUBLISHED
+  CERTIFICATE_ISSUED
+  REPORT_PUBLISHED
+  ANNOUNCEMENT
+}
+
+/// In-app notice. One per recipient and event: `dedupeKey` makes a repeated event add nothing.
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  /// The child it is about, so a parent with several children sees which one.
+  studentId String?          @map("student_id") @db.Uuid
+  kind      NotificationKind
+  title     String
+  body      String
+  dedupeKey String           @map("dedupe_key")
+  readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model Announcement {
+  id         String      @id @default(uuid()) @db.Uuid
+  classId    String      @map("class_id") @db.Uuid
+  title      String
+  body       String
+  createdBy  String      @map("created_by") @db.Uuid
+  recipients Int
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  class      SchoolClass @relation(fields: [classId], references: [id], onDelete: Restrict)
+
+  @@index([classId, createdAt])
+  @@map("announcements")
+}
+
+/// What the family is told after a session: shared summary plus a comment about the child.
+model LearningReport {
+  id          String       @id @default(uuid()) @db.Uuid
+  sessionId   String       @map("session_id") @db.Uuid
+  studentId   String       @map("student_id") @db.Uuid
+  summary     String
+  comment     String?
+  authorId    String       @map("author_id") @db.Uuid
+  publishedAt DateTime     @default(now()) @map("published_at") @db.Timestamptz(3)
+  session     ClassSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  student     Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, studentId])
+  @@index([studentId, publishedAt])
+  @@map("learning_reports")
 }

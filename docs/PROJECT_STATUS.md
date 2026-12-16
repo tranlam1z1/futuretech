@@ -4,7 +4,7 @@ Cập nhật: 2026-12-16
 
 ## Giai đoạn hiện tại
 
-**F09 — Bài tập, đánh giá, chứng chỉ: code xong, REVIEW** (chờ demo/UAT, D-044 đã xác nhận). Nhánh `feat/F09-assessment`.
+**F10 — Cổng phụ huynh và thông báo: code xong, REVIEW** (chờ demo/UAT, D-045 đã xác nhận). Nhánh `feat/F10-parent-notifications`.
 PRD ID hoàn thành: 0/143.
 
 ## Phase trước
@@ -22,32 +22,32 @@ PRD ID hoàn thành: 0/143.
 
 Chưa nhánh nào merge vào `main`.
 
-## Task F09
+## Task F10
 
-| Task             | PRD ID                         | Trạng thái | Bằng chứng                            | Còn lại                             |
-| ---------------- | ------------------------------ | ---------- | ------------------------------------- | ----------------------------------- |
-| F09-01 BA        | LMS-25/26/27/29/33, LMS-28 mẫu | REVIEW     | plan F09; D-044                       | D-044 đã xác nhận; Q10              |
-| F09-02 DB/domain | như trên                       | REVIEW     | constraint test; domain unit 9        | —                                   |
-| F09-03 API       | như trên                       | REVIEW     | integration assessment 10/10          | —                                   |
-| F09-04 UI        | như trên                       | REVIEW     | web unit 4; axe trong E2E             | kéo thả, mã code, tải tệp, cuộc thi |
-| F09-05 QA        | như trên                       | REVIEW     | E2E assessment; xem kiểm thử bên dưới | security review độc lập chưa chạy   |
+| Task             | PRD ID                             | Trạng thái | Bằng chứng                           | Còn lại                             |
+| ---------------- | ---------------------------------- | ---------- | ------------------------------------ | ----------------------------------- |
+| F10-01 BA        | LMS-35 (trong ứng dụng), LMS-37/38 | REVIEW     | plan F10; D-045                      | D-045 đã xác nhận; Q08              |
+| F10-02 DB/domain | như trên                           | REVIEW     | migration `notifications`, ràng buộc | —                                   |
+| F10-03 API       | như trên                           | REVIEW     | integration notifications 7/7        | —                                   |
+| F10-04 UI        | như trên                           | REVIEW     | web unit 5; axe trong E2E            | email/Zalo/SMS, nhắn tin, ảnh/video |
+| F10-05 QA        | như trên                           | REVIEW     | E2E assessment mở rộng               | security review độc lập chưa chạy   |
 
-## Gate F09
+## Gate F10
 
-| Tiêu chí (plan)          | Kết quả                                                                    |
-| ------------------------ | -------------------------------------------------------------------------- |
-| Nộp đúng ghi danh        | đạt (integration: người ngoài lớp 404, ghi danh DROPPED bị chặn)           |
-| Quyền chấm               | đạt (giáo viên khác lớp, cơ sở khác, trợ giảng, học viên bị từ chối)       |
-| Công bố điểm có audit    | đạt (`grades.published`, `submission.graded`/`grade_corrected`)            |
-| Chứng chỉ đúng điều kiện | đạt (từ chối khi thiếu chuyên cần/điểm; một chứng chỉ mỗi ghi danh)        |
-| Blocker                  | Q10/GAP-08 (mẫu chứng chỉ, rubric, chuẩn hoàn thành): dùng giá trị đề xuất |
+| Tiêu chí (plan)                       | Kết quả                                                                           |
+| ------------------------------------- | --------------------------------------------------------------------------------- |
+| Không lộ dữ liệu con khác             | đạt (integration: phụ huynh con khác 404; liên kết bị thu hồi mất thông báo)      |
+| Sự kiện lặp không gửi trùng           | đạt (đăng lại điểm, gửi lại báo cáo: không thêm thông báo)                        |
+| Lỗi provider hiển thị trạng thái thật | đạt theo cách khác: chưa có provider, màn hình ghi rõ email/Zalo/SMS chưa kết nối |
+| Blocker                               | Q07/Q08                                                                           |
 
 ## Kiểm thử gần nhất (2026-12-16, local)
 
-lint, typecheck, format, build: exit 0 · unit: ui 3, backend-core 192, api 7, web 97 · integration: api 254, database 23 · E2E 30/30 (DB mới, TZ=UTC; một lần chạy song song có 2 bước quá 5 giây, chạy lại xanh). Chưa chạy gitleaks và security review độc lập cho F09.
+lint, typecheck, format, build: exit 0 · unit: ui 3, backend-core 192, api 7, web 98 · integration: api 261, database 24 · E2E 30/30 (DB mới, TZ=UTC). Chưa chạy gitleaks và security review độc lập cho F10.
 
 ## Tồn đọng
 
+- F10: chưa email/Zalo ZNS/SMS (CRM-17, INT-04, INT-13), chưa nhắn tin giáo viên–phụ huynh, ảnh/video trong báo cáo, nhắc lịch, báo đã đọc theo kênh, outbox/thử lại (chưa cần vì chỉ có kênh trong ứng dụng).
 - F09: chưa câu kéo thả và mã code (cần môi trường chạy riêng), chưa tải tệp bài nộp, chưa cuộc thi/huy hiệu (LMS-30..32), chưa rubric tùy chỉnh theo khóa (LMS-28 P2), chưa file chứng chỉ PDF và kiểm tra chứng chỉ công khai, chưa nhận xét định kỳ gửi phụ huynh (F10), nộp muộn chỉ gắn cờ, trợ giảng chưa xem bài nộp.
 - UI chưa có: đổi giáo viên chính của lớp (API có), sửa phòng, sửa lớp, tạo buổi bổ sung.
 - Nhắc lịch qua Zalo/email, đồng bộ Google Calendar: chưa có tích hợp.
@@ -67,4 +67,4 @@ Q07/D05 (dữ liệu trẻ em). Q04 (chính sách học vụ, tài chính). Goog
 
 ## Tiếp theo
 
-Người dùng demo F09, rồi duyệt phase kế: F10 (phụ huynh, thông báo; cần Q08) hoặc F07 (học phí, cần Q04/Q05).
+Người dùng demo F10, rồi duyệt phase kế: F07 (học phí, cần Q04/Q05) hoặc F11.

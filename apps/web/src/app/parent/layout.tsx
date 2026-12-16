@@ -7,9 +7,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+const LINKS = [
+  { href: '/parent', label: 'Con của tôi' },
+  { href: '/parent/notifications', label: 'Thông báo' },
+];
+
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <PortalGate area="Cổng phụ huynh" permission="children:read" signInPath="/login">
+    <PortalGate area="Cổng phụ huynh" permission="children:read" signInPath="/login" links={LINKS}>
       {children}
     </PortalGate>
   );

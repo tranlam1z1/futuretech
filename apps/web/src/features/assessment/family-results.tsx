@@ -1,6 +1,6 @@
 'use client';
 
-import { gradeListSchema, ownCertificatesSchema } from '@futuretech/contracts';
+import { childProgressSchema, gradeListSchema, ownCertificatesSchema } from '@futuretech/contracts';
 import { Card, EmptyState, ErrorState, LoadingState } from '@futuretech/ui';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '../../lib/api-client';
@@ -16,20 +16,50 @@ export function FamilyResults({ base }: { base: string }) {
     queryKey: ['results', base, 'certs'],
     queryFn: () => apiGet(`${base}/certificates`, ownCertificatesSchema),
   });
-  if (grades.isPending || certs.isPending) return <LoadingState />;
-  if (grades.isError || certs.isError) {
+  const progress = useQuery({
+    queryKey: ['results', base, 'progress'],
+    queryFn: () => apiGet(`${base}/progress`, childProgressSchema),
+  });
+  if (grades.isPending || certs.isPending || progress.isPending) return <LoadingState />;
+  if (grades.isError || certs.isError || progress.isError) {
     return (
       <ErrorState
-        description={(grades.error ?? certs.error)?.message}
+        description={(grades.error ?? certs.error ?? progress.error)?.message}
         onRetry={() => {
           void grades.refetch();
           void certs.refetch();
+          void progress.refetch();
         }}
       />
     );
   }
   return (
     <div className="mt-4 space-y-4">
+      <Card>
+        <h2 className="mb-1 text-lg font-semibold">Chuyên cần</h2>
+        <p className="text-sm">
+          Có mặt {progress.data.attendance.present}/{progress.data.attendance.total} buổi đã điểm
+          danh.
+        </p>
+      </Card>
+      <Card>
+        <h2 className="mb-2 text-lg font-semibold">Báo cáo sau buổi học</h2>
+        {progress.data.reports.length === 0 ? (
+          <EmptyState title="Chưa có báo cáo" />
+        ) : (
+          <ul className="divide-y divide-border text-sm">
+            {progress.data.reports.map((r) => (
+              <li key={r.id} className="py-2">
+                <p className="font-medium">
+                  {r.className} · buổi {r.sessionNumber}
+                </p>
+                <p className="whitespace-pre-wrap">{r.summary}</p>
+                {r.comment && <p className="text-muted-foreground">Nhận xét: {r.comment}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
       <Card>
         <h2 className="mb-2 text-lg font-semibold">Điểm và nhận xét</h2>
         {grades.data.items.length === 0 ? (

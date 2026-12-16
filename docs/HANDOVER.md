@@ -4,11 +4,11 @@ Phiên 2026-12-16.
 
 ## Vừa hoàn thành
 
-F09 code xong (REVIEW). D-041 và D-043 đã được xác nhận. Chi tiết: `PROJECT_STATUS.md`.
+F10 code xong (REVIEW). D-044 đã xác nhận. Chi tiết: `PROJECT_STATUS.md`.
 
 ## Git
 
-`feat/F00-bootstrap` → `F01-identity` → `F02-people` → `F05-curriculum` → `F06-academic` → `F08-teaching` → `F03-crm` → `F04-website` (đã push) → `F09-assessment` (đã push), chưa merge.
+`feat/F00-bootstrap` → `F01-identity` → `F02-people` → `F05-curriculum` → `F06-academic` → `F08-teaching` → `F03-crm` → `F04-website` (đã push) → `F09-assessment` (đã push) → `F10-parent-notifications` (chưa commit), chưa merge.
 
 ## Trạng thái máy local
 
@@ -16,7 +16,7 @@ DB dev có dữ liệu giả do E2E tạo. 3 container `futuretech-*` đang ch�
 
 ## Quyết định mới
 
-D-044. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026.
+D-045. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026.
 
 ## Lưu ý
 
@@ -32,6 +32,9 @@ D-044. Chờ xác nhận: D-017, D-018, D-019, D-021, D-026.
 - Học viên test: tạo `User` với grant STUDENT rồi gán `Student.userId`. E2E assessment dựng dữ liệu qua API bằng phiên admin; giáo viên phải đổi mật khẩu trước khi được gán khóa.
 - E2E full chạy song song có thể quá 5 giây ở vài bước (academic, assessment) khi máy tải nặng; chạy lại riêng thì xanh.
 
+- Thông báo: `backend-core/src/notifications`; `notifyStudents` ghi trong giao dịch của sự kiện, `dedupeKey` + unique (userId, dedupeKey) chặn trùng. Người nhận = tài khoản học viên + phụ huynh liên kết đã xác minh, chưa thu hồi. Chưa có kênh ngoài.
+- E2E: danh sách cơ sở API chỉ trả 100 đầu, dùng `?search=<run>` khi tìm cơ sở trong test.
+
 ## Task tiếp theo
 
-Chờ người dùng demo F09 và duyệt phase kế.
+F10 đã commit và push. Chờ người dùng demo F10 và duyệt phase kế.

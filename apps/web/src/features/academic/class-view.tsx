@@ -120,6 +120,14 @@ export function ClassView({ id }: { id: string }) {
               >
                 Điểm danh
               </Link>
+              {(s.status === 'TEACHING' || s.status === 'COMPLETED') && (
+                <Link
+                  href={`/staff/classes/${id}/report/${s.id}`}
+                  className="inline-flex min-h-11 items-center text-primary underline"
+                >
+                  Báo cáo
+                </Link>
+              )}
               {data.canManage && (s.status === 'PLANNED' || s.status === 'CONFIRMED') && (
                 <span className="flex flex-wrap gap-1">
                   <Button

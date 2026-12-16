@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.0 — chưa phát hành (F10 Cổng phụ huynh và thông báo)
+
+### Added
+
+- Thông báo trong ứng dụng cho học viên và phụ huynh có liên kết đã xác minh: công bố điểm, cấp chứng chỉ, báo cáo sau buổi, thông báo lớp; mỗi sự kiện chỉ một thông báo mỗi người (ràng buộc duy nhất).
+- Báo cáo sau buổi học (nội dung chung và nhận xét riêng từng học viên) do giáo viên chính, giáo viên của buổi hoặc giáo vụ gửi.
+- Cổng phụ huynh và học viên: chuyên cần, báo cáo, điểm, chứng chỉ, hộp thông báo; thông báo cho lớp từ trang bài tập của lớp.
+- Migration `notifications`.
+
+### Not added
+
+- Email, Zalo ZNS, SMS (Q08 mở, chưa có nhà cung cấp); màn hình ghi rõ chưa kết nối.
+
 ## 0.9.0 — chưa phát hành (F09 Bài tập, đánh giá, chứng chỉ)
 
 ### Added

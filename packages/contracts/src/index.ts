@@ -1526,3 +1526,103 @@ export const ownCertificatesSchema = z.object({
     }),
   ),
 });
+
+// --- Notifications and parent portal (F10) --------------------------------------------
+
+export const notificationKindSchema = z.enum([
+  'GRADES_PUBLISHED',
+  'CERTIFICATE_ISSUED',
+  'REPORT_PUBLISHED',
+  'ANNOUNCEMENT',
+]);
+export const notificationListSchema = z.object({
+  unread: z.number(),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      kind: notificationKindSchema,
+      title: z.string(),
+      body: z.string(),
+      childName: z.string().nullable(),
+      read: z.boolean(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+export const markReadSchema = z.object({
+  ids: z.union([z.literal('all'), z.array(z.uuid()).min(1).max(100)]),
+});
+export const updatedCountSchema = z.object({ updated: z.number() });
+
+export const announcementInputSchema = z.object({
+  title: z.string().trim().min(1, 'Nhập tiêu đề').max(150, 'Tối đa 150 ký tự'),
+  body: z.string().trim().min(1, 'Nhập nội dung').max(2000, 'Tối đa 2000 ký tự'),
+});
+export const announcementResultSchema = z.object({ id: z.string(), recipients: z.number() });
+export const announcementListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      body: z.string(),
+      recipients: z.number(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+
+export const reportInputSchema = z.object({
+  summary: z.string().trim().min(1, 'Nhập nội dung buổi học').max(2000, 'Tối đa 2000 ký tự'),
+  comments: z
+    .array(
+      z.object({
+        studentId: z.uuid(),
+        comment: z
+          .string()
+          .trim()
+          .max(1000, 'Tối đa 1000 ký tự')
+          .nullish()
+          .transform((v) => v || null),
+      }),
+    )
+    .max(200)
+    .default([]),
+});
+export const reportResultSchema = z.object({ students: z.number(), notified: z.number() });
+export const sessionReportsSchema = z.object({
+  items: z.array(
+    z.object({
+      studentId: z.string(),
+      studentName: z.string(),
+      summary: z.string(),
+      comment: z.string().nullable(),
+      publishedAt: z.string(),
+    }),
+  ),
+});
+
+export const childProgressSchema = z.object({
+  attendance: z.object({
+    total: z.number(),
+    present: z.number(),
+    items: z.array(
+      z.object({
+        id: z.string(),
+        className: z.string(),
+        sessionNumber: z.number(),
+        startsAt: z.string(),
+        status: z.enum(['PRESENT', 'LATE', 'ABSENT_EXCUSED', 'ABSENT_UNEXCUSED', 'EXPECTED']),
+      }),
+    ),
+  }),
+  reports: z.array(
+    z.object({
+      id: z.string(),
+      className: z.string(),
+      sessionNumber: z.number(),
+      summary: z.string(),
+      comment: z.string().nullable(),
+      publishedAt: z.string(),
+    }),
+  ),
+});

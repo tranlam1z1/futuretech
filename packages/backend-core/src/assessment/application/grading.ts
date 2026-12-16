@@ -1,4 +1,5 @@
 import type { Prisma } from '@futuretech/database';
+import { notifyStudents } from '../../notifications/application/notify.js';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
@@ -128,9 +129,19 @@ export async function publishGrades(
 ) {
   return ctx.prisma.$transaction(async (tx) => {
     const assignment = await findWorkAssignment(tx, actor, assignmentId);
+    const pending = await tx.submission.findMany({
+      where: { assignmentId, status: 'GRADED', publishedAt: null },
+      select: { enrollment: { select: { studentId: true } } },
+    });
     const { count } = await tx.submission.updateMany({
       where: { assignmentId, status: 'GRADED', publishedAt: null },
       data: { publishedAt: new Date() },
+    });
+    await notifyStudents(tx, [...new Set(pending.map((s) => s.enrollment.studentId))], {
+      kind: 'GRADES_PUBLISHED',
+      title: 'Có điểm mới',
+      body: `Điểm bài "${assignment.title}" đã được công bố.`,
+      dedupeKey: () => `grades:${assignmentId}`,
     });
     await recordAudit(tx, meta, {
       actorId: actor.userId,

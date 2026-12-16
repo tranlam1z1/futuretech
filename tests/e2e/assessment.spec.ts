@@ -45,7 +45,7 @@ test('a teacher sets a quiz, a student takes it, grades reach the family only wh
     expect(res.ok(), `${method} ${path}: ${await res.text()}`).toBe(true);
     return res.json();
   };
-  const branches = await (await page.request.get(api('/branches'))).json();
+  const branches = await (await page.request.get(api(`/branches?search=${run}`))).json();
   const branch = (branches.items as { id: string; name: string }[]).find(
     (b) => b.name === `Cơ sở ${run}`,
   )!;
@@ -101,7 +101,7 @@ test('a teacher sets a quiz, a student takes it, grades reach the family only wh
 
   await teacher.goto(`/staff/classes/${klass.id}/assessment`);
   await teacher.getByRole('button', { name: 'Tạo bài' }).click();
-  await teacher.getByLabel('Tiêu đề').fill(quizTitle);
+  await teacher.getByLabel('Tiêu đề', { exact: true }).fill(quizTitle);
   await teacher.getByLabel('Hai cộng hai bằng mấy?').check();
   await teacher.getByRole('button', { name: 'Lưu' }).click();
   await teacher.getByRole('link', { name: quizTitle }).click();
@@ -131,5 +131,18 @@ test('a teacher sets a quiz, a student takes it, grades reach the family only wh
   await expect(teacher.getByRole('button', { name: 'Công bố điểm (0)' })).toBeDisabled();
   await child.reload();
   await expect(child.getByText(`${quizTitle} · Lớp ${run} · 1/1`)).toBeVisible();
+  await expectAccessible(child);
+
+  // Publishing told the child, and a class announcement reaches the same inbox.
+  await teacher.goto(`/staff/classes/${klass.id}/assessment`);
+  await teacher.getByLabel('Tiêu đề thông báo').fill(`Nghỉ lễ ${run}`);
+  await teacher.getByLabel('Nội dung thông báo').fill('Tuần sau cả lớp nghỉ');
+  await teacher.getByRole('button', { name: 'Gửi thông báo' }).click();
+  await expect(teacher.getByRole('status').filter({ hasText: 'Đã gửi cho' })).toBeVisible({
+    timeout: 15_000,
+  });
+  await child.goto('/student/notifications');
+  await expect(child.getByText('Có điểm mới')).toBeVisible();
+  await expect(child.getByText(`Nghỉ lễ ${run}`).first()).toBeVisible();
   await expectAccessible(child);
 });

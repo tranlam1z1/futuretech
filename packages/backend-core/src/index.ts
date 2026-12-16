@@ -55,3 +55,8 @@ export * from './assessment/application/assignments.js';
 export * from './assessment/application/grading.js';
 export * from './assessment/application/student.js';
 export * from './assessment/application/certificates.js';
+export * from './notifications/application/notify.js';
+export * from './notifications/application/inbox.js';
+export * from './notifications/application/announcements.js';
+export * from './notifications/application/reports.js';
+export * from './notifications/application/progress.js';

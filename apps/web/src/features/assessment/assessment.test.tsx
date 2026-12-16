@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { failure, renderWithQuery, stubApi } from '../../test/render';
+import { Inbox } from './inbox';
 import { FamilyResults } from './family-results';
 import { StudentAssignment } from './student-work';
 
@@ -119,9 +120,59 @@ test('lists published grades and certificates for a family', async () => {
       },
     ],
     'GET /me/children/c1/certificates': () => [200, { items: [] }],
+    'GET /me/children/c1/progress': () => [
+      200,
+      {
+        attendance: { total: 4, present: 3, items: [] },
+        reports: [
+          {
+            id: 'r1',
+            className: 'Lớp A',
+            sessionNumber: 2,
+            summary: 'Lắp xe',
+            comment: 'Tập trung',
+            publishedAt: '2026-12-16T01:00:00.000Z',
+          },
+        ],
+      },
+    ],
   });
   renderWithQuery(<FamilyResults base="/me/children/c1" />);
   expect(await screen.findByText(/Dự án 1/)).toBeDefined();
   expect(screen.getByText('Nhận xét: Rất tốt')).toBeDefined();
   expect(screen.queryByText('Chứng chỉ')).toBeNull();
+  expect(screen.getByText('Có mặt 3/4 buổi đã điểm danh.')).toBeDefined();
+  expect(screen.getByText('Nhận xét: Tập trung')).toBeDefined();
+});
+
+test('shows the inbox honestly and marks one notice read', async () => {
+  const sent: unknown[] = [];
+  stubApi({
+    'GET /me/notifications': () => [
+      200,
+      {
+        unread: 1,
+        items: [
+          {
+            id: 'n1',
+            kind: 'ANNOUNCEMENT',
+            title: 'Nghỉ lễ',
+            body: 'Tuần sau nghỉ',
+            childName: 'Bé A',
+            read: false,
+            createdAt: '2026-12-16T01:00:00.000Z',
+          },
+        ],
+      },
+    ],
+    'POST /me/notifications/read': (body) => {
+      sent.push(body);
+      return [200, { updated: 1 }];
+    },
+  });
+  renderWithQuery(<Inbox />);
+  expect(await screen.findByText(/email, Zalo và SMS chưa được kết nối/)).toBeDefined();
+  fireEvent.click(screen.getByRole('button', { name: 'Đánh dấu đã đọc: Nghỉ lễ' }));
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toEqual({ ids: ['n1'] });
 });

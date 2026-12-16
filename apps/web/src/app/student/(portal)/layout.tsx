@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 const LINKS = [
   { href: '/student', label: 'Hồ sơ' },
   { href: '/student/assignments', label: 'Bài tập' },
+  { href: '/student/notifications', label: 'Thông báo' },
 ];
 
 export default function Layout({ children }: { children: ReactNode }) {

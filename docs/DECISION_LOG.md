@@ -204,6 +204,10 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 - 2026-12-16 · **Đã xác nhận** (người dùng, 2026-12-16). Người dùng chọn làm F09 tiếp (2026-12-16); các quy tắc ở `superpowers/plans/2026-12-16-f09-assessment.md` là đề xuất vì Q10 mở: 4 loại câu hỏi (trắc nghiệm, đúng/sai, điền khuyết, tự luận), bài nộp bằng chữ và liên kết HTTPS (chưa tải tệp), rubric mẫu 4 tiêu chí, nộp muộn được nhận và gắn cờ, điểm riêng tư tới khi công bố, chứng chỉ khi chuyên cần ≥ 80 % và điểm trung bình ≥ 50 %. Chưa làm: kéo thả, mã code, cuộc thi, huy hiệu, kiểm tra chứng chỉ công khai.
 
+## D-045 — Quyết định F10 (Cổng phụ huynh và thông báo)
+
+- 2026-12-16 · **Đã xác nhận** (2026-12-16). Người dùng chọn làm F10 (2026-12-16). Q08 mở nên chỉ làm kênh trong ứng dụng; email/Zalo/SMS chưa làm và màn hình nói rõ như vậy. Bảng tại `superpowers/plans/2026-12-16-f10-notifications.md`: người nhận là tài khoản học viên và phụ huynh có liên kết đã xác minh; một thông báo mỗi người mỗi sự kiện; báo cáo sau buổi do giáo viên chính, giáo viên của buổi hoặc giáo vụ viết; thông báo lớp chỉ gửi trong một lớp. Chưa làm: nhắn tin giáo viên–phụ huynh, ảnh/video, gửi hàng loạt ngoài lớp, nhắc lịch.
+
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 
 | ID   | Nội dung                                                                        | Ảnh hưởng           | Đề xuất                                                |
