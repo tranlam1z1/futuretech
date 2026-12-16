@@ -27,6 +27,8 @@ export type Permission =
   | 'curriculum:author'
   | 'curriculum:manage'
   | 'integrations:manage'
+  /** Dashboard and business reports: leads, capacity, renewals. Scope follows the grant's branch. */
+  | 'reports:read'
   /** Admissions: leads of the branch. `work` records contact and moves steps; `assign` reassigns and merges. */
   | 'leads:read'
   | 'leads:work'
@@ -76,6 +78,7 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     ...CLASSES,
     'attendance:record',
     'integrations:manage',
+    'reports:read',
     ...LEADS,
     ...CMS_AUTHOR,
     'cms:publish',
@@ -89,6 +92,7 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     'curriculum:read',
     'classes:read',
     'leads:read',
+    'reports:read',
   ],
   BRANCH_MANAGER: [
     'users:read',
@@ -96,10 +100,11 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     ...STUDENT_STAFF,
     ...CLASSES,
     ...LEADS,
+    'reports:read',
     'assessment:work',
   ],
   ADMISSIONS: ['branches:read', ...STUDENT_STAFF, 'leads:read', 'leads:work'],
-  MARKETING: ['leads:read', ...CMS_AUTHOR],
+  MARKETING: ['leads:read', 'reports:read', ...CMS_AUTHOR],
   EDITOR: [...CMS_AUTHOR],
   ACADEMIC: [
     'branches:read',

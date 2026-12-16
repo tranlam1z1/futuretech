@@ -19,6 +19,7 @@ const LINKS = [
   { href: '/staff/cms', label: 'Website', permission: 'cms:read' },
   { href: '/staff/trials', label: 'Học thử', permission: 'leads:read' },
   { href: '/staff/tasks', label: 'Việc của tôi', permission: 'leads:read' },
+  { href: '/staff/dashboard', label: 'Điều hành', permission: 'reports:read' },
   { href: '/staff/reports', label: 'Báo cáo', permission: 'classes:read' },
   { href: '/staff/imports', label: 'Nhập/xuất', permission: 'integrations:manage' },
   { href: '/teacher', label: 'Giảng dạy', permission: 'schedule:own' },

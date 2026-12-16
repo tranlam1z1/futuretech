@@ -1710,3 +1710,68 @@ export const studentProgressListSchema = z.object({
     }),
   ),
 });
+
+// --- F12: business reports ---------------------------------------------------------------
+
+const reportDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
+export const reportQuerySchema = z
+  .object({ from: reportDay.optional(), to: reportDay.optional(), branchId: z.uuid().optional() })
+  .refine((q) => !q.from || !q.to || q.from <= q.to, 'Ngày bắt đầu phải trước ngày kết thúc');
+
+const periodSchema = z.object({ from: z.string(), to: z.string() });
+/** `null` means "not applicable" or "no data yet", never zero. */
+const maybe = z.number().nullable();
+export const executiveDashboardSchema = z.object({
+  period: periodSchema,
+  leads: z.object({
+    total: z.number(),
+    enrolled: z.number(),
+    lost: z.number(),
+    conversionRate: maybe,
+  }),
+  funnel: z.array(z.object({ stage: z.string(), count: z.number() })),
+  byBranch: z.array(
+    z.object({
+      branchId: z.string(),
+      name: z.string(),
+      leads: z.number(),
+      enrolled: z.number(),
+      conversionRate: maybe,
+    }),
+  ),
+  capacity: z.object({
+    classes: z.number(),
+    seats: z.number(),
+    enrolled: z.number(),
+    fillRate: maybe,
+  }),
+  renewal: z.object({ base: z.number(), renewed: z.number(), rate: maybe }),
+  revenue: z.null(),
+});
+export const consultantReportSchema = z.object({
+  period: periodSchema,
+  items: z.array(
+    z.object({
+      userId: z.string().nullable(),
+      name: z.string(),
+      leads: z.number(),
+      calls: z.number(),
+      enrolled: z.number(),
+      conversionRate: maybe,
+      revenue: z.null(),
+    }),
+  ),
+});
+const channelRow = z.object({
+  name: z.string(),
+  leads: z.number(),
+  enrolled: z.number(),
+  conversionRate: maybe,
+  costPerLead: z.null(),
+  cac: z.null(),
+});
+export const channelReportSchema = z.object({
+  period: periodSchema,
+  bySource: z.array(channelRow),
+  byCampaign: z.array(channelRow),
+});

@@ -4,7 +4,7 @@ Cập nhật: 2026-12-16
 
 ## Giai đoạn hiện tại
 
-**F11 — Migration và liên thông: code xong phần không phụ thuộc PSE, REVIEW** (chờ demo/UAT, D-046 đã xác nhận). Nhánh `feat/F11-migration`.
+**F12 — Báo cáo: code xong phần không phụ thuộc F07, REVIEW** (chờ demo/UAT, D-047 đã xác nhận). Nhánh `feat/F12-reporting`.
 PRD ID hoàn thành: 0/143.
 
 ## Phase trước
@@ -21,36 +21,38 @@ PRD ID hoàn thành: 0/143.
 | F04 Website và CMS            | REVIEW; D-043 đã xác nhận | `feat/F04-website`              |
 | F09 Bài tập, chứng chỉ        | REVIEW; D-044 đã xác nhận | `feat/F09-assessment`           |
 | F10 Cổng phụ huynh, thông báo | REVIEW; D-045 đã xác nhận | `feat/F10-parent-notifications` |
+| F11 Migration, liên thông     | REVIEW; D-046 đã xác nhận | `feat/F11-migration`            |
 
 Chưa nhánh nào merge vào `main`.
 
-## Task F11
+## Task F12
 
-| Task             | PRD ID                 | Trạng thái | Bằng chứng                                  | Còn lại                                           |
-| ---------------- | ---------------------- | ---------- | ------------------------------------------- | ------------------------------------------------- |
-| F11-01 BA        | CRM-03, CRM-46, LMS-43 | REVIEW     | plan F11; D-046                             | D-046 đã xác nhận; Q02                            |
-| F11-02 DB/domain | như trên               | REVIEW     | migration `import_jobs`, CHECK; database 26 | cột PSE, nhập lớp/công nợ (F07), đối soát công nợ |
-| F11-03 API       | như trên               | REVIEW     | integration integrations 13/13              | webhook, API mở (LMS-48, CRM-46)                  |
-| F11-04 UI        | như trên               | REVIEW     | web unit 5; axe trong E2E                   | —                                                 |
-| F11-05 QA        | như trên               | REVIEW     | E2E integrations desktop + mobile           | security review độc lập chưa chạy                 |
-| LMS-48           | đồng bộ hai chiều      | BLOCKED    | —                                           | cần hệ thống ngoài, hợp đồng API, Q02             |
+| Task             | PRD ID                 | Trạng thái | Bằng chứng                                  | Còn lại                                     |
+| ---------------- | ---------------------- | ---------- | ------------------------------------------- | ------------------------------------------- |
+| F12-01 BA        | CRM-38, CRM-39, CRM-40 | REVIEW     | plan F12; D-047                             | D-047 đã xác nhận (gồm định nghĩa KPI); Q11 |
+| F12-02 DB/domain | như trên               | REVIEW     | truy vấn trực tiếp, không bảng mới; spec    | doanh thu, chi phí/lead, CAC (F07, CRM-08)  |
+| F12-03 API       | như trên               | REVIEW     | integration reports 8/8; quyền reports:read | —                                           |
+| F12-04 UI        | như trên               | REVIEW     | web unit 4; axe trong E2E                   | xuất Excel/PDF (CRM-42, P2)                 |
+| F12-05 QA        | như trên               | REVIEW     | E2E reports desktop + mobile                | security review độc lập chưa chạy           |
+| CRM-41           | báo cáo tài chính      | BLOCKED    | —                                           | cần F07                                     |
 
-## Gate F11
+## Gate F12
 
-| Tiêu chí (plan)               | Kết quả                                                                                    |
-| ----------------------------- | ------------------------------------------------------------------------------------------ |
-| Chạy lại không trùng          | đạt (chạy lại cùng file: `existing`, không tạo; hai lần nhập cùng lúc chỉ tạo một lần)     |
-| Số hồ sơ khớp                 | một phần: báo cáo từng lần nhập (dòng/tạo/đã có/lỗi); học viên khớp. Lớp và công nợ chưa   |
-| Rollback rehearsal            | một phần: nhập thật là một transaction, có lỗi thì không ghi; chưa diễn tập xóa lô đã nhập |
-| Không dùng dữ liệu thật ở dev | đạt (chỉ dữ liệu giả trong test)                                                           |
-| Blocker                       | Q02 Critical (không có export/API PSE), INT-01/14, F07                                     |
+| Tiêu chí (plan)                 | Kết quả                                                                                                    |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Số liệu khớp nguồn              | đạt trên dữ liệu test (lead, gọi, ghi danh, sĩ số, tái đăng ký đối chiếu tay); chưa đối chiếu dữ liệu thật |
+| Mẫu số 0 là N/A                 | đạt (API trả `null`, UI hiện N/A, test cả hai)                                                             |
+| Scope báo cáo                   | đạt (cơ sở ngoài quyền: 404; vai trò không có `reports:read`: 403; lead đã gộp không tính)                 |
+| Toàn bộ P1 đã duyệt có evidence | chưa: còn F07, CRM-41, pilot/UAT, các PRD ID chưa làm (PRD ID hoàn thành 0/143 vì chưa ai duyệt)           |
+| Blocker                         | Q11, công thức KPI, scope release, F07                                                                     |
 
 ## Kiểm thử gần nhất (2026-12-16, local)
 
-lint, typecheck, format, build: exit 0 · unit: backend-core 207, api 7, web 103 · integration: api 274/274 (DB mới `futuretech_f11`), database 26/26 · E2E 32 passed, 2 skipped có sẵn (DB mới, TZ=UTC). Trên DB test cũ `cms.int-spec` đỏ 2 test do danh sách công khai bị cắt ở 100 (không liên quan F11). Chưa chạy gitleaks và security review độc lập cho F11.
+lint, typecheck, format, build: exit 0 · unit: ui 3, backend-core 210, api 7, web 107 · integration: api 282/282 (DB mới `futuretech_f12`), database 26/26 · E2E 34 passed, 2 skipped có sẵn (DB mới `futuretech_e2e_f12`, TZ=UTC). Chưa chạy gitleaks và security review độc lập cho F12.
 
 ## Tồn đọng
 
+- F12: chưa báo cáo tài chính (CRM-41), doanh thu/CAC (F07, chi phí chiến dịch CRM-08), xuất Excel/PDF và gửi định kỳ (CRM-42), drill-down, báo cáo tiến độ theo khóa (có theo lớp ở F11), pilot/UAT thật. Định nghĩa KPI đã được xác nhận cùng D-047.
 - F11: chưa đọc cột PSE ONE (Q02), chưa nhập lớp/công nợ (F07), chưa webhook và API mở có khóa, chưa diễn tập hoàn tác lô nhập, chưa nhập Google Sheets trực tiếp (chỉ CSV), xuất chỉ học viên, báo cáo chưa có "thời gian học" và chưa lọc theo khóa/cơ sở trên UI.
 - F10: chưa email/Zalo ZNS/SMS (CRM-17, INT-04, INT-13), chưa nhắn tin giáo viên–phụ huynh, ảnh/video trong báo cáo, nhắc lịch, báo đã đọc theo kênh, outbox/thử lại (chưa cần vì chỉ có kênh trong ứng dụng).
 - F09: chưa câu kéo thả và mã code (cần môi trường chạy riêng), chưa tải tệp bài nộp, chưa cuộc thi/huy hiệu (LMS-30..32), chưa rubric tùy chỉnh theo khóa (LMS-28 P2), chưa file chứng chỉ PDF và kiểm tra chứng chỉ công khai, chưa nhận xét định kỳ gửi phụ huynh (F10), nộp muộn chỉ gắn cờ, trợ giảng chưa xem bài nộp.

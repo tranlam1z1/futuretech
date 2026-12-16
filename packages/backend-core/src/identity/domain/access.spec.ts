@@ -112,6 +112,16 @@ describe('integrations (F08)', () => {
   });
 });
 
+describe('reports (F12)', () => {
+  test('only management and marketing read business reports', () => {
+    const allowed = ['ADMIN', 'DIRECTOR', 'BRANCH_MANAGER', 'MARKETING'];
+    for (const role of ROLES) {
+      const held = permissionsOf([at(role, 'b1')]).includes('reports:read');
+      expect(held).toBe(allowed.includes(role));
+    }
+  });
+});
+
 describe('leads (F03)', () => {
   const held = (role: Parameters<typeof at>[0], permission: string) =>
     permissionsOf([at(role, 'b1')]).includes(permission as never);

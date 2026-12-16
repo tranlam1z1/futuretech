@@ -63,3 +63,4 @@ export * from './notifications/application/progress.js';
 export * from './integrations/application/import-students.js';
 export * from './integrations/application/export-students.js';
 export * from './reporting/application/progress-report.js';
+export * from './reporting/application/business-reports.js';

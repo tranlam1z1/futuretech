@@ -212,6 +212,10 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 - 2026-12-16 · **Đã xác nhận** (2026-12-16). Người dùng chọn làm F11. Q02 (Critical) chưa có trả lời, không có export hay API PSE ONE, F07 chưa làm. Vì vậy chỉ làm phần độc lập với PSE: nhập học viên và phụ huynh từ CSV theo mẫu của FutureTech (chạy thử, lỗi theo dòng, chạy lại không trùng qua `ExternalId`), xuất học viên CSV, báo cáo tiến độ học tập (LMS-43). Không đoán cột của PSE; người dùng đổi file PSE sang mẫu. Chưa làm: nhập lớp và công nợ (cần F07), đồng bộ hai chiều và webhook (LMS-48, CRM-46 phần API mở), đối soát công nợ. Chi tiết tại `superpowers/plans/2026-12-16-f11-migration.md`.
 
+## D-047 — Quyết định F12 (Báo cáo và pilot P1)
+
+- 2026-12-16 · **Đã xác nhận** (2026-12-16). Người dùng chọn làm F12. F07 chưa làm, chưa có chi phí chiến dịch, Q11 và công thức KPI chưa chốt. Chỉ làm CRM-38/39/40 từ dữ liệu đã có (lead, lớp, ghi danh); doanh thu, chi phí/lead và CAC hiển thị "chưa có dữ liệu"/N/A thay vì 0. CRM-41 BLOCKED (F07). Quyền mới `reports:read` (ADMIN, DIRECTOR, BRANCH_MANAGER, MARKETING). Định nghĩa KPI ở `superpowers/plans/2026-12-16-f12-reporting.md` là đề xuất, cần xác nhận. Pilot/UAT thật chưa làm.
+
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 
 | ID   | Nội dung                                                                        | Ảnh hưởng           | Đề xuất                                                |

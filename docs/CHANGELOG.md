@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.0 — chưa phát hành (F12 Báo cáo, phần không phụ thuộc F07)
+
+### Added
+
+- Dashboard điều hành (CRM-38): lead, tỷ lệ chuyển đổi, phễu, sĩ số, tái đăng ký, theo kỳ và cơ sở. Mẫu số 0 hiển thị N/A, doanh thu hiển thị "chưa có dữ liệu".
+- Báo cáo hiệu suất tư vấn viên (CRM-39) và hiệu quả kênh/chiến dịch (CRM-40); chi phí mỗi lead và CAC là N/A.
+- Quyền `reports:read` (ADMIN, DIRECTOR, BRANCH_MANAGER, MARKETING), phạm vi theo cơ sở; màn `/staff/dashboard`.
+
+### Not added
+
+- Báo cáo tài chính (CRM-41, cần F07), xuất Excel/PDF và gửi định kỳ (CRM-42, P2), pilot/UAT thật.
+
 ## 0.11.0 — chưa phát hành (F11 Migration và liên thông, phần không phụ thuộc PSE)
 
 ### Added

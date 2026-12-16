@@ -1,5 +1,8 @@
 import {
   type Actor,
+  channelReport,
+  consultantReport,
+  dashboard,
   exportStudents,
   importStudents,
   listImportJobs,
@@ -7,7 +10,7 @@ import {
   progressOfClass,
   type RequestMeta,
 } from '@futuretech/backend-core';
-import { importStudentsSchema } from '@futuretech/contracts';
+import { importStudentsSchema, reportQuerySchema } from '@futuretech/contracts';
 import {
   Body,
   Controller,
@@ -64,6 +67,33 @@ export class IntegrationsController {
     @Meta() meta: RequestMeta,
   ) {
     return exportStudents(this.ctx, actor, { branchId: uuid(branchId) }, meta);
+  }
+
+  @Get('reports/dashboard')
+  @Require('reports:read')
+  dashboard(
+    @CurrentActor() actor: Actor,
+    @Query(new ZodPipe(reportQuerySchema)) query: z.infer<typeof reportQuerySchema>,
+  ) {
+    return dashboard(this.ctx, actor, query);
+  }
+
+  @Get('reports/consultants')
+  @Require('reports:read')
+  consultants(
+    @CurrentActor() actor: Actor,
+    @Query(new ZodPipe(reportQuerySchema)) query: z.infer<typeof reportQuerySchema>,
+  ) {
+    return consultantReport(this.ctx, actor, query);
+  }
+
+  @Get('reports/channels')
+  @Require('reports:read')
+  channels(
+    @CurrentActor() actor: Actor,
+    @Query(new ZodPipe(reportQuerySchema)) query: z.infer<typeof reportQuerySchema>,
+  ) {
+    return channelReport(this.ctx, actor, query);
   }
 
   @Get('reports/progress')
