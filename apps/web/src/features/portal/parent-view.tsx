@@ -5,6 +5,7 @@ import { Button, EmptyState, ErrorState, LoadingState } from '@futuretech/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiGet } from '../../lib/api-client';
+import { FamilyResults } from '../assessment/family-results';
 import { PortalSchedule } from '../academic/portal-schedule';
 import { ProfileCard } from './profile-card';
 
@@ -49,6 +50,7 @@ export function ParentView() {
       )}
       <ProfileCard child={current} />
       <PortalSchedule path={`/me/children/${current.id}/schedule`} />
+      <FamilyResults key={current.id} base={`/me/children/${current.id}`} />
     </>
   );
 }

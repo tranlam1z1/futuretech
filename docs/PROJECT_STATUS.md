@@ -1,56 +1,54 @@
 # Project Status
 
-Cập nhật: 2026-12-15
+Cập nhật: 2026-12-16
 
 ## Giai đoạn hiện tại
 
-**F04 — Website và CMS: code xong, REVIEW** (chờ demo/UAT). Nhánh `feat/F04-website`.
+**F09 — Bài tập, đánh giá, chứng chỉ: code xong, REVIEW** (chờ demo/UAT, D-044 đã xác nhận). Nhánh `feat/F09-assessment`.
 PRD ID hoàn thành: 0/143.
 
 ## Phase trước
 
-| Phase                         | Trạng thái                 | Nhánh                 |
-| ----------------------------- | -------------------------- | --------------------- |
-| F00 Bootstrap                 | DONE, Gate G0 đạt          | `feat/F00-bootstrap`  |
-| F01 Identity                  | REVIEW                     | `feat/F01-identity`   |
-| F02 Hồ sơ học viên, phụ huynh | REVIEW                     | `feat/F02-people`     |
-| F05 Chương trình, học liệu    | REVIEW; D-031 đã xác nhận  | `feat/F05-curriculum` |
-| F06 Học vụ, lịch, điểm danh   | REVIEW; D-035 đã xác nhận  | `feat/F06-academic`   |
-| F08 Giảng dạy tại lớp         | REVIEW; D-039 đã xác nhận  | `feat/F08-teaching`   |
-| F03 CRM tuyển sinh            | REVIEW; D-041 chờ xác nhận | `feat/F03-crm`        |
+| Phase                         | Trạng thái                | Nhánh                 |
+| ----------------------------- | ------------------------- | --------------------- |
+| F00 Bootstrap                 | DONE, Gate G0 đạt         | `feat/F00-bootstrap`  |
+| F01 Identity                  | REVIEW                    | `feat/F01-identity`   |
+| F02 Hồ sơ học viên, phụ huynh | REVIEW                    | `feat/F02-people`     |
+| F05 Chương trình, học liệu    | REVIEW; D-031 đã xác nhận | `feat/F05-curriculum` |
+| F06 Học vụ, lịch, điểm danh   | REVIEW; D-035 đã xác nhận | `feat/F06-academic`   |
+| F08 Giảng dạy tại lớp         | REVIEW; D-039 đã xác nhận | `feat/F08-teaching`   |
+| F03 CRM tuyển sinh            | REVIEW; D-041 đã xác nhận | `feat/F03-crm`        |
+| F04 Website và CMS            | REVIEW; D-043 đã xác nhận | `feat/F04-website`    |
 
 Chưa nhánh nào merge vào `main`.
 
-## Task F04
+## Task F09
 
-| Task             | PRD ID                                | Trạng thái | Bằng chứng                        | Còn lại                                    |
-| ---------------- | ------------------------------------- | ---------- | --------------------------------- | ------------------------------------------ |
-| F04-01 BA        | WEB-01..06/12/13/21/22/24/25/28/31/32 | REVIEW     | plan F04; 4 quyết định xác nhận   | D-043 chờ xác nhận; Q01/Q12; INT-09        |
-| F04-02 DB/domain | như trên                              | REVIEW     | constraint 20/20                  | —                                          |
-| F04-03 API       | như trên                              | REVIEW     | integration API 244/244           | —                                          |
-| F04-04 UI        | như trên                              | REVIEW     | web 93/93                         | thư viện media, ảnh, cảm nhận, đa ngôn ngữ |
-| F04-05 QA        | như trên                              | REVIEW     | E2E 29/29; security review 9 điểm | demo                                       |
+| Task             | PRD ID                         | Trạng thái | Bằng chứng                            | Còn lại                             |
+| ---------------- | ------------------------------ | ---------- | ------------------------------------- | ----------------------------------- |
+| F09-01 BA        | LMS-25/26/27/29/33, LMS-28 mẫu | REVIEW     | plan F09; D-044                       | D-044 đã xác nhận; Q10              |
+| F09-02 DB/domain | như trên                       | REVIEW     | constraint test; domain unit 9        | —                                   |
+| F09-03 API       | như trên                       | REVIEW     | integration assessment 10/10          | —                                   |
+| F09-04 UI        | như trên                       | REVIEW     | web unit 4; axe trong E2E             | kéo thả, mã code, tải tệp, cuộc thi |
+| F09-05 QA        | như trên                       | REVIEW     | E2E assessment; xem kiểm thử bên dưới | security review độc lập chưa chạy   |
 
-## Gate F04
+## Gate F09
 
-| Tiêu chí (plan)             | Kết quả                                                          |
-| --------------------------- | ---------------------------------------------------------------- |
-| Nội dung nháp không public  | đạt (API công khai chỉ đọc bản đã đăng; test + E2E)              |
-| Form hợp lệ tạo lead có UTM | đạt (E2E: form web → lead với chiến dịch)                        |
-| Responsive                  | đạt trên desktop và mobile (E2E + axe)                           |
-| Không gửi PII vào tracking  | đạt (chỉ nạp sau đồng ý; script không nhận dữ liệu form)         |
-| Blocker                     | Q01 (thương hiệu), Q12 (thông tin công khai), INT-09 (tài khoản) |
+| Tiêu chí (plan)          | Kết quả                                                                    |
+| ------------------------ | -------------------------------------------------------------------------- |
+| Nộp đúng ghi danh        | đạt (integration: người ngoài lớp 404, ghi danh DROPPED bị chặn)           |
+| Quyền chấm               | đạt (giáo viên khác lớp, cơ sở khác, trợ giảng, học viên bị từ chối)       |
+| Công bố điểm có audit    | đạt (`grades.published`, `submission.graded`/`grade_corrected`)            |
+| Chứng chỉ đúng điều kiện | đạt (từ chối khi thiếu chuyên cần/điểm; một chứng chỉ mỗi ghi danh)        |
+| Blocker                  | Q10/GAP-08 (mẫu chứng chỉ, rubric, chuẩn hoàn thành): dùng giá trị đề xuất |
 
 ## Kiểm thử gần nhất (2026-12-16, local)
 
-lint, typecheck, format, build: exit 0 · unit: ui 3, backend-core 182, api 7, web 93 · integration: api 244, database 20 · E2E 29/29 (DB mới, giả lập CI) · gitleaks: no leaks. CI: xem HANDOVER.
-
-## Review bảo mật F04
-
-Reviewer độc lập (đọc code): 2 medium, 5 low, không critical/high. Đã sửa 6 (2 medium + L1, L3, L4, L5). Không sửa (D-043): CSP chưa có.
+lint, typecheck, format, build: exit 0 · unit: ui 3, backend-core 192, api 7, web 97 · integration: api 254, database 23 · E2E 30/30 (DB mới, TZ=UTC; một lần chạy song song có 2 bước quá 5 giây, chạy lại xanh). Chưa chạy gitleaks và security review độc lập cho F09.
 
 ## Tồn đọng
 
+- F09: chưa câu kéo thả và mã code (cần môi trường chạy riêng), chưa tải tệp bài nộp, chưa cuộc thi/huy hiệu (LMS-30..32), chưa rubric tùy chỉnh theo khóa (LMS-28 P2), chưa file chứng chỉ PDF và kiểm tra chứng chỉ công khai, chưa nhận xét định kỳ gửi phụ huynh (F10), nộp muộn chỉ gắn cờ, trợ giảng chưa xem bài nộp.
 - UI chưa có: đổi giáo viên chính của lớp (API có), sửa phòng, sửa lớp, tạo buổi bổ sung.
 - Nhắc lịch qua Zalo/email, đồng bộ Google Calendar: chưa có tích hợp.
 - F03: chưa sửa thông tin lead trên UI (API có), chưa kéo thả thẻ (dùng ô chuyển bước), chưa chấm điểm lead (CRM-07), chưa chi phí mỗi lead (CRM-08), chưa nhắc việc qua email/Zalo, chưa bàn giao CSKH, chưa test đầu vào (GAP-01), chưa form trên website (F04).
@@ -69,4 +67,4 @@ Q07/D05 (dữ liệu trẻ em). Q04 (chính sách học vụ, tài chính). Goog
 
 ## Tiếp theo
 
-Người dùng demo F04, xác nhận D-041 và D-043, rồi duyệt phase kế: F07 (học phí, cần Q04/Q05), F09, F10.
+Người dùng demo F09, rồi duyệt phase kế: F10 (phụ huynh, thông báo; cần Q08) hoặc F07 (học phí, cần Q04/Q05).

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 — chưa phát hành (F09 Bài tập, đánh giá, chứng chỉ)
+
+### Added
+
+- Ngân hàng câu hỏi theo khóa (trắc nghiệm, đúng/sai, điền khuyết, tự luận); bài trắc nghiệm (giới hạn thời gian, số lần, xáo trộn, tự chấm) và bài dự án (văn bản, liên kết HTTPS) cho lớp; đăng bài sao chép câu hỏi nên sửa ngân hàng không đổi bài đã đăng.
+- Chấm bài theo từng tự luận hoặc rubric mẫu 4 tiêu chí, nhận xét, công bố điểm có audit, sổ điểm của lớp.
+- Cổng học viên: làm bài, nộp bài, xem điểm đã công bố; cổng phụ huynh xem điểm và chứng chỉ của con.
+- Chứng chỉ: cấp khi chuyên cần và điểm trung bình đạt mức, lưu mức đã dùng, thu hồi có lý do.
+- Quyền `assessment:work`; migration `assessment` với ràng buộc.
+
 ## 0.8.0 — chưa phát hành (F04 Website và CMS)
 
 ### Added

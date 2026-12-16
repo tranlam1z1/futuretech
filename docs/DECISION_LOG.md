@@ -183,7 +183,7 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 ## D-041 — Chi tiết F03
 
-- 2026-12-15 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-15-f03-crm.md`: quyền `leads:read|work|assign` (tuyển sinh thấy cả hàng lead của cơ sở, quản lý cơ sở được giao lại và gộp), bước kanban cố định (tùy chỉnh bước để sau), chi phí mỗi lead chưa làm (chưa có dữ liệu chi phí), bàn giao CSKH chỉ ghi sự kiện (chưa có vai trò CSKH dùng lead).
+- 2026-12-15 · **Đã xác nhận** (người dùng, 2026-12-16). Bảng tại `superpowers/plans/2026-12-15-f03-crm.md`: quyền `leads:read|work|assign` (tuyển sinh thấy cả hàng lead của cơ sở, quản lý cơ sở được giao lại và gộp), bước kanban cố định (tùy chỉnh bước để sau), chi phí mỗi lead chưa làm (chưa có dữ liệu chi phí), bàn giao CSKH chỉ ghi sự kiện (chưa có vai trò CSKH dùng lead).
 
 - Sau security review F03: gộp lead và nhập CSV khóa theo thứ tự; nhập CSV có thời hạn giao dịch 120 giây; form công khai không phân biệt mã cơ sở đúng/sai, mỗi lead chỉ nhận 1 dòng "gửi lại" mỗi ngày và bỏ ghi chú tự do; nhập học hỏi lại khi SĐT đã có phụ huynh tên khác; đổi SĐT/email kiểm tra trùng; chuyển TRIAL_BOOKED → CONTACTED hủy lịch học thử; việc cần làm chỉ hiện cho người còn thuộc cơ sở đó.
 - Không sửa, ghi nhận: gộp hai lần liên tiếp chỉ hiện lịch sử một cấp; mỗi lần gửi form công khai ghi một dòng audit (chưa lấy mẫu); lịch học thử chuyển theo lead gộp có thể lệch bước.
@@ -195,10 +195,14 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 
 ## D-043 — Chi tiết F04
 
-- 2026-12-16 · **Chờ xác nhận**. Bảng tại `superpowers/plans/2026-12-16-f04-website.md`: quyền `cms:read|author|publish`; trang khóa học là trang CMS gắn với khóa ở F05 (chỉ trang đã đăng mới hiện); bản nháp tách khỏi bản đăng; chưa thư viện media/ảnh (WEB-29), nội dung chỉ chữ có định dạng; lịch khai giảng lấy từ lớp đang mở, không hiện giáo viên hay học viên.
+- 2026-12-16 · **Đã xác nhận** (người dùng, 2026-12-16). Bảng tại `superpowers/plans/2026-12-16-f04-website.md`: quyền `cms:read|author|publish`; trang khóa học là trang CMS gắn với khóa ở F05 (chỉ trang đã đăng mới hiện); bản nháp tách khỏi bản đăng; chưa thư viện media/ảnh (WEB-29), nội dung chỉ chữ có định dạng; lịch khai giảng lấy từ lớp đang mở, không hiện giáo viên hay học viên.
 
 - Sau security review F04: website gửi địa chỉ khách khi đọc API (cần `TRUST_PROXY_HOPS` ≥ 1 ở production để giới hạn tốc độ theo khách thay vì theo máy chủ web); HTML công khai được lọc lại khi đọc; đăng/gỡ và lưu cấu hình lần đầu chống ghi đè đồng thời; có nút "Cài đặt cookie" để đổi lựa chọn; sitemap chỉ ánh xạ `home` cho trang loại PAGE.
 - Không sửa, ghi nhận: chưa có Content-Security-Policy (cần kế hoạch nonce cho script theo dõi); chưa kiểm thử tự động việc chuyển địa chỉ khách; sitemap cắt ở 2000 trang; xóa `app/loading.tsx` gốc để trang không tồn tại trả 404 thật.
+
+## D-044 — Quyết định F09 (Bài tập, đánh giá, chứng chỉ)
+
+- 2026-12-16 · **Đã xác nhận** (người dùng, 2026-12-16). Người dùng chọn làm F09 tiếp (2026-12-16); các quy tắc ở `superpowers/plans/2026-12-16-f09-assessment.md` là đề xuất vì Q10 mở: 4 loại câu hỏi (trắc nghiệm, đúng/sai, điền khuyết, tự luận), bài nộp bằng chữ và liên kết HTTPS (chưa tải tệp), rubric mẫu 4 tiêu chí, nộp muộn được nhận và gắn cờ, điểm riêng tư tới khi công bố, chứng chỉ khi chuyên cần ≥ 80 % và điểm trung bình ≥ 50 %. Chưa làm: kéo thả, mã code, cuộc thi, huy hiệu, kiểm tra chứng chỉ công khai.
 
 ## Mâu thuẫn / lệch giữa tài liệu (chưa sửa tài liệu nguồn)
 

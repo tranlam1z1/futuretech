@@ -4,6 +4,7 @@ import { childSchema } from '@futuretech/contracts';
 import { ErrorState, LoadingState } from '@futuretech/ui';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '../../lib/api-client';
+import { FamilyResults } from '../assessment/family-results';
 import { PortalSchedule } from '../academic/portal-schedule';
 import { ProfileCard } from './profile-card';
 
@@ -22,6 +23,7 @@ export function StudentView() {
     <>
       <ProfileCard child={profile.data} />
       <PortalSchedule path="/me/student/schedule" />
+      <FamilyResults base="/me/student" />
     </>
   );
 }

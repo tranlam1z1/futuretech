@@ -1241,3 +1241,288 @@ export const publicScheduleSchema = z.object({
     }),
   ),
 });
+
+// --- Assessment (F09) -----------------------------------------------------------------
+
+export const questionKindSchema = z.enum(['SINGLE', 'TRUE_FALSE', 'FILL_BLANK', 'ESSAY']);
+const questionFields = {
+  kind: questionKindSchema,
+  prompt: z.string().trim().min(1, 'Nhập câu hỏi').max(2000, 'Tối đa 2000 ký tự'),
+  options: z
+    .array(z.string().trim().min(1, 'Lựa chọn không được trống').max(300))
+    .max(8)
+    .default([]),
+  /** SINGLE: index, TRUE_FALSE: boolean, FILL_BLANK: accepted answers, ESSAY: null. */
+  answer: z.union([z.number().int(), z.boolean(), z.array(z.string().max(200)).max(10)]).nullish(),
+  points: z.number().int().min(1, 'Tối thiểu 1 điểm').max(100),
+};
+export const questionInputSchema = z.object(questionFields);
+export const updateQuestionSchema = z.object({
+  ...questionFields,
+  active: z.boolean(),
+  version,
+});
+export const questionSchema = z.object({
+  id: z.string(),
+  courseId: z.string(),
+  kind: questionKindSchema,
+  prompt: z.string(),
+  options: z.array(z.string()),
+  answer: z.unknown(),
+  points: z.number(),
+  active: z.boolean(),
+  version: z.number(),
+});
+export type Question = z.infer<typeof questionSchema>;
+export const questionListSchema = z.object({ items: z.array(questionSchema) });
+
+const rubricSchema = z
+  .array(
+    z.object({
+      name: z.string().trim().min(1, 'Nhập tên tiêu chí').max(80),
+      max: z.number().int().min(1).max(100),
+    }),
+  )
+  .min(1)
+  .max(10);
+const assignmentFields = {
+  kind: z.enum(['QUIZ', 'PROJECT']),
+  title,
+  instructions: z
+    .string()
+    .trim()
+    .max(5000)
+    .nullish()
+    .transform((v) => v || null),
+  dueAt: instant.nullish().transform((v) => v ?? null),
+  timeLimitMin: z
+    .number()
+    .int()
+    .min(1)
+    .max(300)
+    .nullish()
+    .transform((v) => v ?? null),
+  maxAttempts: z.number().int().min(1).max(10).default(1),
+  shuffle: z.boolean().default(false),
+  questionIds: z.array(z.uuid()).max(100).default([]),
+  rubric: rubricSchema.nullish().transform((v) => v ?? null),
+};
+export const assignmentInputSchema = z.object(assignmentFields);
+export const updateAssignmentSchema = z.object({ ...assignmentFields, version });
+
+export const assignmentSchema = z.object({
+  id: z.string(),
+  classId: z.string(),
+  kind: z.enum(['QUIZ', 'PROJECT']),
+  title: z.string(),
+  instructions: z.string().nullable(),
+  dueAt: z.string().nullable(),
+  status: z.enum(['DRAFT', 'PUBLISHED', 'CLOSED']),
+  timeLimitMin: z.number().nullable(),
+  maxAttempts: z.number(),
+  shuffle: z.boolean(),
+  questionIds: z.array(z.string()),
+  questions: z.array(
+    z.object({
+      id: z.string(),
+      kind: questionKindSchema,
+      prompt: z.string(),
+      options: z.array(z.string()),
+      answer: z.unknown(),
+      points: z.number(),
+    }),
+  ),
+  rubric: z.array(z.object({ name: z.string(), max: z.number() })).nullable(),
+  maxScore: z.number(),
+  version: z.number(),
+  submitted: z.number(),
+  graded: z.number(),
+});
+export type Assignment = z.infer<typeof assignmentSchema>;
+export const assignmentDetailSchema = assignmentSchema.extend({
+  className: z.string(),
+  classCode: z.string(),
+  courseId: z.string(),
+});
+export const assignmentListSchema = z.object({ items: z.array(assignmentSchema) });
+
+export const submissionSchema = z.object({
+  id: z.string(),
+  studentId: z.string(),
+  studentName: z.string(),
+  attempt: z.number(),
+  status: z.enum(['IN_PROGRESS', 'SUBMITTED', 'GRADED']),
+  late: z.boolean(),
+  submittedAt: z.string().nullable(),
+  answers: z.record(z.string(), z.unknown()),
+  text: z.string().nullable(),
+  link: z.string().nullable(),
+  autoScore: z.number().nullable(),
+  manualScores: z.record(z.string(), z.number()),
+  score: z.number().nullable(),
+  comment: z.string().nullable(),
+  published: z.boolean(),
+  version: z.number(),
+});
+export type SubmissionRow = z.infer<typeof submissionSchema>;
+export const submissionListSchema = z.object({ items: z.array(submissionSchema) });
+
+export const gradeSchema = z.object({
+  manualScores: z.record(z.string(), z.number().int().min(0).max(100)).default({}),
+  comment: z
+    .string()
+    .trim()
+    .max(2000, 'Tối đa 2000 ký tự')
+    .nullish()
+    .transform((v) => v || null),
+  version,
+});
+export const publishedCountSchema = z.object({ published: z.number() });
+
+export const gradebookSchema = z.object({
+  assignments: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      kind: z.enum(['QUIZ', 'PROJECT']),
+      status: z.enum(['DRAFT', 'PUBLISHED', 'CLOSED']),
+      maxScore: z.number(),
+    }),
+  ),
+  rows: z.array(
+    z.object({
+      enrollmentId: z.string(),
+      studentId: z.string(),
+      studentName: z.string(),
+      cells: z.array(
+        z.object({
+          assignmentId: z.string(),
+          score: z.number().nullable(),
+          published: z.boolean(),
+        }),
+      ),
+      averagePercent: z.number().nullable(),
+    }),
+  ),
+});
+
+// Student side: the answer key never appears here.
+const attemptSchema = z.object({
+  id: z.string(),
+  attempt: z.number(),
+  status: z.enum(['IN_PROGRESS', 'SUBMITTED', 'GRADED']),
+  late: z.boolean(),
+  startedAt: z.string().nullable(),
+  submittedAt: z.string().nullable(),
+  text: z.string().nullable(),
+  link: z.string().nullable(),
+  answers: z.record(z.string(), z.unknown()),
+  graded: z.boolean(),
+  score: z.number().nullable(),
+  comment: z.string().nullable(),
+});
+export const ownAssignmentListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      className: z.string(),
+      kind: z.enum(['QUIZ', 'PROJECT']),
+      title: z.string(),
+      status: z.enum(['DRAFT', 'PUBLISHED', 'CLOSED']),
+      dueAt: z.string().nullable(),
+      maxScore: z.number(),
+      attemptsUsed: z.number(),
+      maxAttempts: z.number(),
+      inProgress: z.boolean(),
+      submitted: z.boolean(),
+      bestScore: z.number().nullable(),
+    }),
+  ),
+});
+export const ownAssignmentSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['QUIZ', 'PROJECT']),
+  title: z.string(),
+  instructions: z.string().nullable(),
+  status: z.enum(['DRAFT', 'PUBLISHED', 'CLOSED']),
+  dueAt: z.string().nullable(),
+  timeLimitMin: z.number().nullable(),
+  maxAttempts: z.number(),
+  maxScore: z.number(),
+  rubric: z.array(z.object({ name: z.string(), max: z.number() })),
+  questions: z.array(
+    z.object({
+      id: z.string(),
+      kind: questionKindSchema,
+      prompt: z.string(),
+      options: z.array(z.string()),
+      points: z.number(),
+    }),
+  ),
+  attempts: z.array(attemptSchema),
+});
+export type OwnAssignment = z.infer<typeof ownAssignmentSchema>;
+
+export const submitWorkSchema = z.object({
+  answers: z
+    .record(z.string(), z.union([z.number(), z.boolean(), z.string().max(5000)]))
+    .optional(),
+  text: z.string().trim().max(5000, 'Tối đa 5000 ký tự').nullish(),
+  link: z.string().trim().max(500).nullish(),
+});
+
+export const gradeListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      className: z.string(),
+      title: z.string(),
+      kind: z.enum(['QUIZ', 'PROJECT']),
+      attempt: z.number(),
+      score: z.number(),
+      maxScore: z.number(),
+      comment: z.string().nullable(),
+      publishedAt: z.string(),
+    }),
+  ),
+});
+
+const certificateRef = z.object({
+  id: z.string(),
+  code: z.string(),
+  issuedAt: z.string(),
+  revoked: z.boolean(),
+  revokeReason: z.string().nullable(),
+});
+export const certificateRuleSchema = z.object({
+  minAttendance: z.number().int().min(0).max(100).default(80),
+  minAverage: z.number().int().min(0).max(100).default(50),
+});
+export const classCertificatesSchema = z.object({
+  rule: z.object({ minAttendance: z.number(), minAverage: z.number() }),
+  items: z.array(
+    z.object({
+      enrollmentId: z.string(),
+      studentName: z.string(),
+      attendanceRate: z.number(),
+      averageScore: z.number(),
+      graded: z.number(),
+      problems: z.array(z.string()),
+      certificate: certificateRef.nullable(),
+    }),
+  ),
+});
+export const certificateSchema = certificateRef;
+export const revokeCertificateSchema = z.object({
+  reason: z.string().trim().min(1, 'Nhập lý do thu hồi').max(500),
+});
+export const ownCertificatesSchema = z.object({
+  items: z.array(
+    certificateRef.extend({
+      className: z.string(),
+      courseName: z.string(),
+      attendanceRate: z.number(),
+      averageScore: z.number(),
+    }),
+  ),
+});

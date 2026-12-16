@@ -15,6 +15,7 @@ import { PortalController } from './modules/portal/portal.controller.js';
 import { StudentsController } from './modules/students/students.controller.js';
 import { CmsController } from './modules/cms/cms.controller.js';
 import { CrmController } from './modules/crm/crm.controller.js';
+import { AssessmentController } from './modules/assessment/assessment.controller.js';
 import { TeachingController } from './modules/teaching/teaching.controller.js';
 import { UsersController } from './modules/users/users.controller.js';
 import { AuthController } from './modules/auth/auth.controller.js';
@@ -56,6 +57,7 @@ export class AppModule {
         CurriculumController,
         AcademicController,
         TeachingController,
+        AssessmentController,
         CrmController,
         CmsController,
       ],

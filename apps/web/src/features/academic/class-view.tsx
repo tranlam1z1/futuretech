@@ -68,6 +68,14 @@ export function ClassView({ id }: { id: string }) {
           {!data.active && ' · đã ngừng'}
         </p>
         <p className="mt-2 text-sm">
+          <Link
+            href={`/staff/classes/${id}/assessment`}
+            className="inline-flex min-h-11 items-center text-primary underline"
+          >
+            Bài tập, điểm và chứng chỉ
+          </Link>
+        </p>
+        <p className="mt-2 text-sm">
           Giáo viên: {data.teacher.name}
           {data.assistants.length > 0 &&
             ` · Trợ giảng: ${data.assistants.map((a) => a.name).join(', ')}`}

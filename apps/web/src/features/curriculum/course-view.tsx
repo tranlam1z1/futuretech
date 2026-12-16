@@ -94,6 +94,12 @@ export function CourseView({
         <p className="text-sm text-muted-foreground">
           {data.programName} · {data.code} · cấp {data.level} · {data.ageMin}–{data.ageMax} tuổi
         </p>
+        <Link
+          href={`/staff/curriculum/courses/${id}/questions`}
+          className="mt-2 inline-flex min-h-11 items-center text-sm text-primary underline"
+        >
+          Ngân hàng câu hỏi
+        </Link>
         {canManage && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
             <span>Giáo viên: {data.teachers.map((t) => t.name).join(', ') || 'chưa gán'}</span>

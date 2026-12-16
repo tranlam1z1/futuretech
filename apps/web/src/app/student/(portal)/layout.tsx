@@ -7,9 +7,19 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+const LINKS = [
+  { href: '/student', label: 'Hồ sơ' },
+  { href: '/student/assignments', label: 'Bài tập' },
+];
+
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <PortalGate area="Cổng học viên" permission="self:read" signInPath="/student/enter">
+    <PortalGate
+      area="Cổng học viên"
+      permission="self:read"
+      signInPath="/student/enter"
+      links={LINKS}
+    >
       {children}
     </PortalGate>
   );

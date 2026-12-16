@@ -398,3 +398,102 @@ describe('cms constraints', () => {
     );
   });
 });
+
+describe('assessment constraints', () => {
+  async function setup() {
+    const tag = randomUUID().slice(0, 8);
+    const branch = await prisma.branch.create({ data: { code: `W-${tag}`, name: 'W' } });
+    const program = await prisma.program.create({
+      data: { code: `P-${tag}`, name: 'P', area: 'x' },
+    });
+    const course = await prisma.course.create({
+      data: { programId: program.id, code: `C-${tag}`, name: 'C', level: 1, ageMin: 6, ageMax: 12 },
+    });
+    const teacher = await prisma.user.create({
+      data: { name: 't', email: `${randomUUID()}@example.test`, passwordHash: 'x' },
+    });
+    const klass = await prisma.schoolClass.create({
+      data: {
+        branchId: branch.id,
+        courseId: course.id,
+        code: `K-${tag}`,
+        name: 'K',
+        teacherId: teacher.id,
+        capacity: 10,
+        startDate: new Date('2027-01-04'),
+      },
+    });
+    const student = await prisma.student.create({
+      data: { name: 'S', birthDate: new Date('2015-01-01'), branchId: branch.id },
+    });
+    const enrollment = await prisma.enrollment.create({
+      data: { studentId: student.id, classId: klass.id },
+    });
+    return { klass, teacher, course, enrollment };
+  }
+  const assignment = (s: Awaited<ReturnType<typeof setup>>, data: object = {}) =>
+    prisma.assignment.create({
+      data: { classId: s.klass.id, kind: 'PROJECT', title: 'T', createdBy: s.teacher.id, ...data },
+    });
+
+  test('a draft is unpublished and a published assignment says when', async () => {
+    const s = await setup();
+    await expect(assignment(s, { status: 'PUBLISHED' })).rejects.toThrow(
+      /assignments_publish_check/,
+    );
+    await expect(
+      assignment(s, { status: 'PUBLISHED', publishedAt: new Date() }),
+    ).resolves.toBeDefined();
+  });
+
+  test('time limits belong to quizzes and attempts stay within bounds', async () => {
+    const s = await setup();
+    await expect(assignment(s, { timeLimitMin: 10 })).rejects.toThrow(/assignments_time_check/);
+    await expect(assignment(s, { maxAttempts: 0 })).rejects.toThrow(/assignments_attempts_check/);
+    await expect(assignment(s, { kind: 'QUIZ', timeLimitMin: 10 })).resolves.toBeDefined();
+  });
+
+  test('an enrollment hands in each attempt once, and a grade is public only when it exists', async () => {
+    const s = await setup();
+    const a = await assignment(s);
+    const mine = { assignmentId: a.id, enrollmentId: s.enrollment.id };
+    await prisma.submission.create({ data: { ...mine, attempt: 1 } });
+    await expect(prisma.submission.create({ data: { ...mine, attempt: 1 } })).rejects.toThrow(
+      /Unique constraint/,
+    );
+    await expect(prisma.submission.create({ data: { ...mine, attempt: 0 } })).rejects.toThrow(
+      /submissions_attempt_check/,
+    );
+    await expect(
+      prisma.submission.create({ data: { ...mine, attempt: 2, publishedAt: new Date() } }),
+    ).rejects.toThrow(/submissions_publish_check/);
+    await expect(
+      prisma.submission.create({ data: { ...mine, attempt: 3, status: 'GRADED' } }),
+    ).rejects.toThrow(/submissions_graded_check/);
+    await expect(
+      prisma.submission.create({
+        data: { ...mine, attempt: 4, status: 'GRADED', score: 5, publishedAt: new Date() },
+      }),
+    ).resolves.toBeDefined();
+  });
+
+  test('an enrollment has one certificate; a revoke needs its reason', async () => {
+    const s = await setup();
+    const base = {
+      enrollmentId: s.enrollment.id,
+      attendanceRate: 90,
+      averageScore: 80,
+      issuedBy: s.teacher.id,
+    };
+    await expect(
+      prisma.certificate.create({ data: { ...base, code: randomUUID(), attendanceRate: 101 } }),
+    ).rejects.toThrow(/certificates_rates_check/);
+    await expect(
+      prisma.certificate.create({ data: { ...base, code: randomUUID(), revokedAt: new Date() } }),
+    ).rejects.toThrow(/certificates_revoke_check/);
+    await prisma.certificate.create({ data: { ...base, code: randomUUID() } });
+    await expect(
+      prisma.certificate.create({ data: { ...base, code: randomUUID() } }),
+    ).rejects.toThrow(/Unique constraint/);
+  });
+});

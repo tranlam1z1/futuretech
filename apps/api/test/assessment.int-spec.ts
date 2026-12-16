@@ -1,0 +1,529 @@
+import { randomUUID } from 'node:crypto';
+import { call, createUser, type Harness, signIn, signInAs, startApp } from './support.js';
+
+let h: Harness;
+let north: { id: string };
+let south: { id: string };
+let asAdmin: string;
+let asAcademic: string;
+let asSouthAcademic: string;
+let courseId: string;
+let teacher: { id: string; cookie: string };
+let otherTeacher: { id: string; cookie: string };
+let classId: string;
+let kidA: Kid;
+let kidB: Kid;
+let parentA: string;
+let parentB: string;
+
+interface Kid {
+  id: string;
+  cookie: string;
+  enrollmentId: string;
+}
+
+const DAY = 24 * 60 * 60_000;
+const tag = () => randomUUID().slice(0, 8);
+const get = (path: string, cookie: string) => call(h, 'get', path, cookie);
+const post = (path: string, cookie: string, body: object = {}) =>
+  call(h, 'post', path, cookie).send(body);
+const put = (path: string, cookie: string, body: object) => call(h, 'put', path, cookie).send(body);
+
+async function newTeacher(branchId = north.id) {
+  const user = await createUser(h, { grants: [{ role: 'TEACHER', branchId }] });
+  return { id: user.id, cookie: await signIn(h, user.email) };
+}
+
+async function newClass(forTeacher = teacher.id) {
+  const room = await post('/rooms', asAdmin, { branchId: north.id, name: `P ${tag()}` }).expect(
+    201,
+  );
+  const first = new Date(Date.now() + 500 * DAY + 7 * 3_600_000);
+  const res = await post('/classes', asAdmin, {
+    branchId: north.id,
+    courseId,
+    code: `A-${tag()}`.toUpperCase(),
+    name: 'Lớp đánh giá',
+    capacity: 10,
+    teacherId: forTeacher,
+    assistantIds: [],
+    startDate: first.toISOString().slice(0, 10),
+    sessions: 2,
+    rules: [
+      { weekday: first.getUTCDay() || 7, start: '08:00', end: '09:00', roomId: room.body.id },
+    ],
+  }).expect(201);
+  return res.body.id as string;
+}
+
+async function newKid(inClass: string): Promise<Kid> {
+  const student = (
+    await post('/students', asAdmin, {
+      name: `Học viên ${tag()}`,
+      birthDate: '2016-05-20',
+      branchId: north.id,
+    }).expect(201)
+  ).body;
+  const user = await createUser(h, { grants: [{ role: 'STUDENT' }] });
+  await h.prisma.student.update({ where: { id: student.id }, data: { userId: user.id } });
+  const enrollment = (
+    await post(`/classes/${inClass}/enrollments`, asAdmin, { studentId: student.id }).expect(201)
+  ).body;
+  return {
+    id: student.id,
+    cookie: await signIn(h, user.email),
+    enrollmentId: (enrollment.id ?? enrollment.enrollmentId) as string,
+  };
+}
+
+async function newParent(studentId: string): Promise<string> {
+  const user = await createUser(h, { grants: [{ role: 'PARENT' }] });
+  const guardian = await h.prisma.guardian.create({
+    data: {
+      name: 'Phụ huynh',
+      phone: `+849${Date.now()}${Math.floor(Math.random() * 90 + 10)}`,
+      userId: user.id,
+    },
+  });
+  await h.prisma.guardianLink.create({
+    data: { guardianId: guardian.id, studentId, relationship: 'MOTHER', verifiedAt: new Date() },
+  });
+  return signIn(h, user.email);
+}
+
+const question = (body: object, cookie = teacher.cookie) =>
+  post(`/courses/${courseId}/questions`, cookie, body);
+const closed = {
+  single: { kind: 'SINGLE', prompt: '2+2?', options: ['3', '4'], answer: 1, points: 2 },
+  bool: { kind: 'TRUE_FALSE', prompt: 'Trời xanh', options: [], answer: true, points: 1 },
+  blank: {
+    kind: 'FILL_BLANK',
+    prompt: 'Thủ đô?',
+    options: [],
+    answer: ['Hà Nội', 'ha noi'],
+    points: 2,
+  },
+  essay: { kind: 'ESSAY', prompt: 'Kể về robot', options: [], answer: null, points: 5 },
+};
+
+async function bankIds(kinds: (keyof typeof closed)[]) {
+  const ids: Record<string, string> = {};
+  for (const kind of kinds) ids[kind] = (await question(closed[kind]).expect(201)).body.id;
+  return ids;
+}
+
+async function quiz(ids: string[], extra: object = {}, cookie = teacher.cookie, inClass = classId) {
+  const draft = await post(`/classes/${inClass}/assignments`, cookie, {
+    kind: 'QUIZ',
+    title: `Kiểm tra ${tag()}`,
+    questionIds: ids,
+    maxAttempts: 1,
+    ...extra,
+  }).expect(201);
+  await post(`/assignments/${draft.body.id}/publish`, cookie).expect(200);
+  return draft.body.id as string;
+}
+
+beforeAll(async () => {
+  h = await startApp();
+  const branch = (name: string) =>
+    h.prisma.branch.create({ data: { code: `S-${tag()}`.toUpperCase(), name } });
+  [north, south] = await Promise.all([branch('Bắc'), branch('Nam')]);
+  const admin = await createUser(h, { grants: [{ role: 'ADMIN' }], mfa: true });
+  asAdmin = await signInAs(h, admin);
+  const academic = async (branchId: string) =>
+    signIn(h, (await createUser(h, { grants: [{ role: 'ACADEMIC', branchId }] })).email);
+  asAcademic = await academic(north.id);
+  asSouthAcademic = await academic(south.id);
+  teacher = await newTeacher();
+  otherTeacher = await newTeacher();
+  const program = await post('/programs', asAdmin, {
+    code: `P-${tag()}`,
+    name: 'Robotics',
+    area: 'R',
+  });
+  const course = await post('/courses', asAdmin, {
+    programId: program.body.id,
+    code: `C-${tag()}`,
+    name: 'Cấp 1',
+    level: 1,
+    ageMin: 6,
+    ageMax: 12,
+  }).expect(201);
+  courseId = course.body.id;
+  await post(`/courses/${courseId}/teachers`, asAdmin, { userIds: [teacher.id] }).catch(
+    () => undefined,
+  );
+  await put(`/courses/${courseId}/teachers`, asAdmin, { userIds: [teacher.id] });
+  classId = await newClass();
+  [kidA, kidB] = await Promise.all([newKid(classId), newKid(classId)]);
+  [parentA, parentB] = await Promise.all([newParent(kidA.id), newParent(kidB.id)]);
+});
+afterAll(async () => {
+  await h?.stop();
+});
+beforeEach(async () => {
+  await h.clearRateLimits();
+});
+
+describe('question bank', () => {
+  it('is written by an author of the course and checks the answer key', async () => {
+    await question(closed.single).expect(201);
+    const bad = await question({ ...closed.single, answer: 5 });
+    expect([bad.status, bad.body.code]).toEqual([400, 'INVALID_QUESTION']);
+    await question({ ...closed.blank, answer: [' '] }).expect(400);
+    await question({ ...closed.essay, answer: true }).expect(400);
+    await question(closed.single, otherTeacher.cookie).expect(404);
+    await get(`/courses/${courseId}/questions`, kidA.cookie).expect(403);
+  });
+
+  it('rejects a stale edit and keeps the kind fixed', async () => {
+    const q = (await question(closed.bool).expect(201)).body;
+    await put(`/questions/${q.id}`, teacher.cookie, {
+      ...closed.bool,
+      active: true,
+      version: 1,
+    }).expect(200);
+    const stale = await put(`/questions/${q.id}`, teacher.cookie, {
+      ...closed.bool,
+      active: true,
+      version: 1,
+    });
+    expect(stale.body.code).toBe('STALE_VERSION');
+    const kind = await put(`/questions/${q.id}`, teacher.cookie, {
+      ...closed.single,
+      active: true,
+      version: 2,
+    });
+    expect(kind.body.code).toBe('KIND_FIXED');
+  });
+});
+
+describe('a quiz', () => {
+  it('is copied at publish, hides the key, marks by itself and releases grades only when published', async () => {
+    const ids = await bankIds(['single', 'bool', 'blank', 'essay']);
+    const id = await quiz(Object.values(ids), { shuffle: true, timeLimitMin: 20 });
+    // The bank changes afterwards; the assignment keeps its copy.
+    const bank = (await get(`/courses/${courseId}/questions`, teacher.cookie)).body.items as {
+      id: string;
+      version: number;
+    }[];
+    const single = bank.find((x) => x.id === ids.single)!;
+    await put(`/questions/${ids.single}`, teacher.cookie, {
+      ...closed.single,
+      answer: 0,
+      active: true,
+      version: single.version,
+    }).expect(200);
+    const detail = (await get(`/assignments/${id}`, teacher.cookie).expect(200)).body;
+    expect(detail.maxScore).toBe(10);
+    expect(detail.questions.find((x: { id: string }) => x.id === ids.single).answer).toBe(1);
+
+    // The student sees no question before starting, and never the key.
+    const before = (await get(`/me/student/assignments/${id}`, kidA.cookie).expect(200)).body;
+    expect(before.questions).toEqual([]);
+    const started = (await post(`/me/student/assignments/${id}/start`, kidA.cookie).expect(200))
+      .body;
+    expect(started.questions).toHaveLength(4);
+    expect(JSON.stringify(started)).not.toContain('"answer"');
+    const again = (await post(`/me/student/assignments/${id}/start`, kidA.cookie).expect(200)).body;
+    expect(again.attempts).toHaveLength(1);
+    expect(again.attempts[0].startedAt).toBe(started.attempts[0].startedAt);
+
+    const done = await post(`/me/student/assignments/${id}/submit`, kidA.cookie, {
+      answers: {
+        [ids.single!]: 1,
+        [ids.bool!]: true,
+        [ids.blank!]: ' HÀ  nội ',
+        [ids.essay!]: 'Robot rất vui',
+      },
+    }).expect(200);
+    expect(done.body.attempts[0]).toMatchObject({
+      status: 'SUBMITTED',
+      graded: false,
+      score: null,
+    });
+
+    const subs = (await get(`/assignments/${id}/submissions`, teacher.cookie).expect(200)).body
+      .items;
+    expect(subs).toHaveLength(1);
+    expect(subs[0]).toMatchObject({ autoScore: 5, status: 'SUBMITTED' });
+
+    // Essay points are limited to the question's own points.
+    const over = await put(`/submissions/${subs[0].id}/grade`, teacher.cookie, {
+      manualScores: { [ids.essay!]: 6 },
+      version: subs[0].version,
+    });
+    expect(over.body.code).toBe('INVALID_SCORES');
+    const graded = await put(`/submissions/${subs[0].id}/grade`, teacher.cookie, {
+      manualScores: { [ids.essay!]: 4 },
+      comment: 'Làm tốt',
+      version: subs[0].version,
+    }).expect(200);
+    expect(graded.body).toMatchObject({ score: 9, status: 'GRADED', published: false });
+
+    // Private until released.
+    const hidden = (await get(`/me/student/assignments/${id}`, kidA.cookie)).body.attempts[0];
+    expect([hidden.score, hidden.comment, hidden.graded]).toEqual([null, null, false]);
+    expect((await get('/me/student/grades', kidA.cookie).expect(200)).body.items).toHaveLength(0);
+
+    const released = await post(`/assignments/${id}/grades/publish`, teacher.cookie).expect(200);
+    expect(released.body.published).toBe(1);
+    const shown = (await get(`/me/student/assignments/${id}`, kidA.cookie)).body.attempts[0];
+    expect([shown.score, shown.comment]).toEqual([9, 'Làm tốt']);
+    const grades = (await get(`/me/children/${kidA.id}/grades`, parentA).expect(200)).body.items;
+    expect(grades[0]).toMatchObject({ score: 9, maxScore: 10 });
+    await get(`/me/children/${kidA.id}/grades`, parentB).expect(404);
+    const audit = await h.prisma.auditEvent.findFirst({
+      where: { action: 'grades.published', objectId: id },
+    });
+    expect(audit).not.toBeNull();
+  });
+
+  it('marks a quiz without essays at once, and limits attempts under concurrency', async () => {
+    const ids = await bankIds(['single', 'bool']);
+    const id = await quiz(Object.values(ids), { maxAttempts: 2 });
+    const starts = await Promise.all(
+      [1, 2, 3].map(() => post(`/me/student/assignments/${id}/start`, kidB.cookie)),
+    );
+    expect(starts.map((r) => r.status)).toEqual([200, 200, 200]);
+    expect(await h.prisma.submission.count({ where: { assignmentId: id } })).toBe(1);
+    await post(`/me/student/assignments/${id}/submit`, kidB.cookie, {
+      answers: { [ids.single!]: 1, [ids.bool!]: false },
+    }).expect(200);
+    const sub = await h.prisma.submission.findFirstOrThrow({ where: { assignmentId: id } });
+    expect([sub.status, sub.score]).toEqual(['GRADED', 2]);
+    await post(`/me/student/assignments/${id}/start`, kidB.cookie).expect(200);
+    await post(`/me/student/assignments/${id}/submit`, kidB.cookie, { answers: {} }).expect(200);
+    const third = await post(`/me/student/assignments/${id}/start`, kidB.cookie);
+    expect(third.body.code).toBe('ATTEMPTS_EXHAUSTED');
+    const bogus = await post(`/me/student/assignments/${id}/submit`, kidB.cookie, { answers: {} });
+    expect(bogus.body.code).toBe('NOT_STARTED');
+  });
+
+  it('flags a late finish instead of dropping it', async () => {
+    const ids = await bankIds(['single']);
+    const id = await quiz(Object.values(ids), { timeLimitMin: 1 });
+    await post(`/me/student/assignments/${id}/start`, kidA.cookie).expect(200);
+    await h.prisma.submission.updateMany({
+      where: { assignmentId: id },
+      data: { startedAt: new Date(Date.now() - 5 * 60_000) },
+    });
+    await post(`/me/student/assignments/${id}/submit`, kidA.cookie, {
+      answers: { [ids.single!]: 1 },
+    }).expect(200);
+    const row = await h.prisma.submission.findFirstOrThrow({ where: { assignmentId: id } });
+    expect([row.late, row.autoScore]).toEqual([true, 2]);
+  });
+
+  it('refuses a question of another course and an edit after publishing', async () => {
+    const otherCourse = await post('/courses', asAdmin, {
+      programId: (await h.prisma.course.findUniqueOrThrow({ where: { id: courseId } })).programId,
+      code: `C-${tag()}`,
+      name: 'Cấp 2',
+      level: 2,
+      ageMin: 6,
+      ageMax: 12,
+    }).expect(201);
+    const foreign = await post(
+      `/courses/${otherCourse.body.id}/questions`,
+      asAdmin,
+      closed.single,
+    ).expect(201);
+    const bad = await post(`/classes/${classId}/assignments`, teacher.cookie, {
+      kind: 'QUIZ',
+      title: 'x',
+      questionIds: [foreign.body.id],
+    });
+    expect(bad.body.code).toBe('INVALID_QUESTIONS');
+    const ids = await bankIds(['single']);
+    const id = await quiz(Object.values(ids));
+    const edit = await put(`/assignments/${id}`, teacher.cookie, {
+      kind: 'QUIZ',
+      title: 'đổi',
+      questionIds: Object.values(ids),
+      version: 1,
+    });
+    expect(edit.status).toBe(409);
+    await post(`/assignments/${id}/publish`, teacher.cookie).expect(409);
+  });
+});
+
+describe('a project', () => {
+  it('takes text or an https link, is graded on the sample rubric and resubmitted within limits', async () => {
+    const draft = await post(`/classes/${classId}/assignments`, teacher.cookie, {
+      kind: 'PROJECT',
+      title: 'Robot đầu tay',
+      maxAttempts: 2,
+      dueAt: new Date(Date.now() - 1000).toISOString(),
+    }).expect(201);
+    const id = draft.body.id as string;
+    await post(`/me/student/assignments/${id}/submit`, kidA.cookie, { text: 'x' }).expect(404);
+    const published = (await post(`/assignments/${id}/publish`, teacher.cookie).expect(200)).body;
+    expect(published.rubric).toHaveLength(4);
+    expect(published.maxScore).toBe(10);
+
+    const submit = (body: object) =>
+      post(`/me/student/assignments/${id}/submit`, kidA.cookie, body);
+    expect((await submit({})).body.code).toBe('EMPTY_SUBMISSION');
+    expect((await submit({ link: 'http://example.com/x' })).body.code).toBe('INVALID_LINK');
+    expect((await submit({ link: 'https://user:pw@example.com/x' })).body.code).toBe(
+      'INVALID_LINK',
+    );
+    expect((await submit({ link: 'javascript:alert(1)' })).body.code).toBe('INVALID_LINK');
+    await submit({ link: 'https://example.com/robot', text: 'Em đã làm xong' }).expect(200);
+
+    const [row] = (await get(`/assignments/${id}/submissions`, teacher.cookie)).body.items;
+    expect(row).toMatchObject({
+      late: true,
+      link: 'https://example.com/robot',
+      status: 'SUBMITTED',
+    });
+    const scores = {
+      'Hoàn thành yêu cầu': 4,
+      'Sáng tạo': 1,
+      'Trình bày, giải thích': 2,
+      'Tư duy logic': 2,
+    };
+    const tooMuch = await put(`/submissions/${row.id}/grade`, teacher.cookie, {
+      manualScores: { ...scores, 'Sáng tạo': 3 },
+      version: row.version,
+    });
+    expect(tooMuch.body.code).toBe('INVALID_SCORES');
+    const partial = await put(`/submissions/${row.id}/grade`, teacher.cookie, {
+      manualScores: { 'Sáng tạo': 1 },
+      version: row.version,
+    });
+    expect(partial.body.code).toBe('INVALID_SCORES');
+    const graded = await put(`/submissions/${row.id}/grade`, teacher.cookie, {
+      manualScores: scores,
+      version: row.version,
+    }).expect(200);
+    expect(graded.body.score).toBe(9);
+
+    await submit({ text: 'Làm lại' }).expect(200);
+    expect((await submit({ text: 'Lần ba' })).body.code).toBe('ATTEMPTS_EXHAUSTED');
+    await post(`/assignments/${id}/close`, teacher.cookie).expect(200);
+    await post(`/assignments/${id}/close`, teacher.cookie).expect(409);
+  });
+});
+
+describe('who can reach what', () => {
+  it('keeps other classes, branches and roles out', async () => {
+    const ids = await bankIds(['single']);
+    const id = await quiz(Object.values(ids));
+    await get(`/assignments/${id}`, otherTeacher.cookie).expect(404);
+    await get(`/assignments/${id}`, asSouthAcademic).expect(404);
+    await get(`/assignments/${id}/submissions`, otherTeacher.cookie).expect(404);
+    await get(`/assignments/${id}`, asAcademic).expect(200);
+    await get(`/assignments/${id}`, kidA.cookie).expect(403);
+    await get(`/classes/${classId}/gradebook`, otherTeacher.cookie).expect(404);
+    await post(`/classes/${classId}/assignments`, otherTeacher.cookie, {
+      kind: 'PROJECT',
+      title: 'x',
+    }).expect(404);
+
+    // A student outside the class cannot open or start it.
+    const strangerClass = await newClass(otherTeacher.id);
+    const stranger = await newKid(strangerClass);
+    await get(`/me/student/assignments/${id}`, stranger.cookie).expect(404);
+    await post(`/me/student/assignments/${id}/start`, stranger.cookie).expect(404);
+    expect((await get('/me/student/assignments', stranger.cookie)).body.items).toEqual([]);
+    // Staff and parents have no student portal.
+    await get('/me/student/assignments', teacher.cookie).expect(403);
+    await get('/me/student/assignments', parentA).expect(403);
+  });
+
+  it('does not let a dropped enrollment hand in work', async () => {
+    const ids = await bankIds(['single']);
+    const id = await quiz(Object.values(ids));
+    await post(`/me/student/assignments/${id}/start`, kidB.cookie).expect(200);
+    await h.prisma.enrollment.update({
+      where: { id: kidB.enrollmentId },
+      data: { status: 'DROPPED' },
+    });
+    await post(`/me/student/assignments/${id}/submit`, kidB.cookie, { answers: {} }).expect(404);
+    await h.prisma.enrollment.update({
+      where: { id: kidB.enrollmentId },
+      data: { status: 'ACTIVE' },
+    });
+  });
+});
+
+describe('gradebook and certificates', () => {
+  it('shows the best published grade and issues a certificate only when the rule is met', async () => {
+    const id = classId;
+    const sessions = await h.prisma.classSession.findMany({ where: { classId: id } });
+    const book = (await get(`/classes/${id}/gradebook`, teacher.cookie).expect(200)).body;
+    expect(book.rows.map((r: { studentId: string }) => r.studentId).sort()).toEqual(
+      [kidA.id, kidB.id].sort(),
+    );
+    const rowA = book.rows.find((r: { studentId: string }) => r.studentId === kidA.id);
+    expect(rowA.averagePercent).not.toBeNull();
+
+    const before = (await get(`/classes/${id}/certificates`, asAcademic).expect(200)).body;
+    expect(
+      before.items.find((i: { studentName: string }) => i.studentName).problems.length,
+    ).toBeGreaterThan(0);
+    const refused = await post(`/enrollments/${kidA.enrollmentId}/certificate`, asAcademic, {});
+    expect([refused.status, refused.body.code]).toEqual([400, 'NOT_ELIGIBLE']);
+    await get(`/classes/${id}/certificates`, teacher.cookie).expect(403);
+    await post(`/enrollments/${kidA.enrollmentId}/certificate`, asSouthAcademic, {}).expect(404);
+
+    // Both sessions held and attended; every assignment closed; grades published.
+    for (const s of sessions) {
+      await h.prisma.classSession.update({ where: { id: s.id }, data: { status: 'COMPLETED' } });
+      await h.prisma.attendance.create({
+        data: {
+          sessionId: s.id,
+          studentId: kidA.id,
+          enrollmentId: kidA.enrollmentId,
+          status: 'PRESENT',
+          recordedBy: teacher.id,
+        },
+      });
+    }
+    const open = await h.prisma.assignment.findMany({
+      where: { classId: id, status: 'PUBLISHED' },
+    });
+    for (const a of open) {
+      await post(`/assignments/${a.id}/grades/publish`, teacher.cookie).expect(200);
+      await post(`/assignments/${a.id}/close`, teacher.cookie).expect(200);
+    }
+    // Strict: a student with no work on a closed assignment averages 0 and is not eligible.
+    const issued = await post(`/enrollments/${kidA.enrollmentId}/certificate`, asAcademic, {
+      minAverage: 0,
+    }).expect(201);
+    expect(issued.body.code).toMatch(/^FT-[0-9A-F]{12}$/);
+    expect(
+      (await post(`/enrollments/${kidA.enrollmentId}/certificate`, asAcademic, { minAverage: 0 }))
+        .body.code,
+    ).toBe('ALREADY_ISSUED');
+    expect(
+      (await get('/me/student/certificates', kidA.cookie).expect(200)).body.items,
+    ).toHaveLength(1);
+    expect(
+      (await get(`/me/children/${kidA.id}/certificates`, parentA).expect(200)).body.items,
+    ).toHaveLength(1);
+    await get(`/me/children/${kidA.id}/certificates`, parentB).expect(404);
+
+    // Kid B never attended: no certificate.
+    expect(
+      (await post(`/enrollments/${kidB.enrollmentId}/certificate`, asAcademic, { minAverage: 0 }))
+        .body.code,
+    ).toBe('NOT_ELIGIBLE');
+
+    await post(`/certificates/${issued.body.id}/revoke`, asAcademic, {}).expect(400);
+    await post(`/certificates/${issued.body.id}/revoke`, asSouthAcademic, { reason: 'x' }).expect(
+      404,
+    );
+    await post(`/certificates/${issued.body.id}/revoke`, asAcademic, { reason: 'Cấp nhầm' }).expect(
+      200,
+    );
+    expect((await get('/me/student/certificates', kidA.cookie)).body.items).toEqual([]);
+    expect(
+      (await post(`/certificates/${issued.body.id}/revoke`, asAcademic, { reason: 'lần hai' }))
+        .status,
+    ).toBe(409);
+  });
+});

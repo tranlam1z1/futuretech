@@ -33,6 +33,8 @@ export type Permission =
   | 'leads:assign'
   /** Public website: `author` writes drafts, `publish` makes them visible and edits site settings. */
   | 'cms:read'
+  /** Quizzes, projects, grades of a class: its academic staff and its main teacher. Certificates need `classes:manage`. */
+  | 'assessment:work'
   | 'cms:author'
   | 'cms:publish'
   | 'classes:read'
@@ -77,6 +79,7 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     ...LEADS,
     ...CMS_AUTHOR,
     'cms:publish',
+    'assessment:work',
   ],
   DIRECTOR: [
     'users:read',
@@ -87,12 +90,32 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     'classes:read',
     'leads:read',
   ],
-  BRANCH_MANAGER: ['users:read', 'branches:read', ...STUDENT_STAFF, ...CLASSES, ...LEADS],
+  BRANCH_MANAGER: [
+    'users:read',
+    'branches:read',
+    ...STUDENT_STAFF,
+    ...CLASSES,
+    ...LEADS,
+    'assessment:work',
+  ],
   ADMISSIONS: ['branches:read', ...STUDENT_STAFF, 'leads:read', 'leads:work'],
   MARKETING: ['leads:read', ...CMS_AUTHOR],
   EDITOR: [...CMS_AUTHOR],
-  ACADEMIC: ['branches:read', ...STUDENT_STAFF, ...CURRICULUM, ...CLASSES, 'attendance:record'],
-  TEACHER: ['curriculum:read', 'curriculum:author', 'schedule:own', 'attendance:record'],
+  ACADEMIC: [
+    'branches:read',
+    ...STUDENT_STAFF,
+    ...CURRICULUM,
+    ...CLASSES,
+    'attendance:record',
+    'assessment:work',
+  ],
+  TEACHER: [
+    'curriculum:read',
+    'curriculum:author',
+    'schedule:own',
+    'attendance:record',
+    'assessment:work',
+  ],
   TEACHING_ASSISTANT: ['curriculum:read', 'schedule:own', 'attendance:record'],
   PARENT: ['children:read'],
   STUDENT: ['self:read'],

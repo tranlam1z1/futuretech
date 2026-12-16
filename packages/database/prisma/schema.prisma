@@ -310,6 +310,7 @@ model Course {
   resources      Resource[]
   classes        SchoolClass[]
   sitePage       SitePage?
+  questions      Question[]
 
   @@index([programId, level])
   @@map("courses")
@@ -442,6 +443,7 @@ model SchoolClass {
   assistants  ClassAssistant[]
   sessions    ClassSession[]
   enrollments Enrollment[]
+  assignments Assignment[]
 
   @@index([branchId])
   @@index([teacherId])
@@ -502,6 +504,8 @@ model Enrollment {
   student           Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
   class             SchoolClass      @relation(fields: [classId], references: [id], onDelete: Restrict)
   attendance        Attendance[]
+  submissions       Submission[]
+  certificate       Certificate?
 
   @@unique([studentId, classId])
   @@index([classId, status])
@@ -779,4 +783,127 @@ model SiteSetting {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("site_settings")
+}
+
+enum QuestionKind {
+  SINGLE
+  TRUE_FALSE
+  FILL_BLANK
+  ESSAY
+}
+
+enum AssignmentKind {
+  QUIZ
+  PROJECT
+}
+
+enum AssignmentStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum SubmissionStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+}
+
+/// Question bank of a course. Never deleted: deactivated, because assignments copy it anyway.
+model Question {
+  id        String       @id @default(uuid()) @db.Uuid
+  courseId  String       @map("course_id") @db.Uuid
+  kind      QuestionKind
+  prompt    String
+  /// SINGLE: the choices.
+  options   String[]
+  /// SINGLE: index, TRUE_FALSE: boolean, FILL_BLANK: accepted answers, ESSAY: null.
+  answer    Json?
+  points    Int          @default(1)
+  active    Boolean      @default(true)
+  createdBy String       @map("created_by") @db.Uuid
+  version   Int          @default(1)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  course    Course       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@index([courseId, active])
+  @@map("questions")
+}
+
+model Assignment {
+  id           String           @id @default(uuid()) @db.Uuid
+  classId      String           @map("class_id") @db.Uuid
+  kind         AssignmentKind
+  title        String
+  instructions String?
+  dueAt        DateTime?        @map("due_at") @db.Timestamptz(3)
+  status       AssignmentStatus @default(DRAFT)
+  /// QUIZ only.
+  timeLimitMin Int?             @map("time_limit_min")
+  maxAttempts  Int              @default(1) @map("max_attempts")
+  shuffle      Boolean          @default(false)
+  /// Question ids chosen while drafting; replaced by `questions` when published.
+  questionIds  String[]         @map("question_ids") @db.Uuid
+  /// Copy of the chosen questions, taken at publish: later bank edits change nothing here.
+  questions    Json?
+  /// PROJECT: [{ name, max }].
+  rubric       Json?
+  maxScore     Int              @default(0) @map("max_score")
+  createdBy    String           @map("created_by") @db.Uuid
+  publishedAt  DateTime?        @map("published_at") @db.Timestamptz(3)
+  version      Int              @default(1)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  class        SchoolClass      @relation(fields: [classId], references: [id], onDelete: Restrict)
+  submissions  Submission[]
+
+  @@index([classId, status])
+  @@map("assignments")
+}
+
+/// One attempt of one enrollment at one assignment.
+model Submission {
+  id           String           @id @default(uuid()) @db.Uuid
+  assignmentId String           @map("assignment_id") @db.Uuid
+  enrollmentId String           @map("enrollment_id") @db.Uuid
+  attempt      Int
+  status       SubmissionStatus @default(IN_PROGRESS)
+  startedAt    DateTime         @default(now()) @map("started_at") @db.Timestamptz(3)
+  submittedAt  DateTime?        @map("submitted_at") @db.Timestamptz(3)
+  late         Boolean          @default(false)
+  /// QUIZ: question order shown, and { questionId: answer }.
+  order        String[]
+  answers      Json?
+  /// PROJECT.
+  text         String?
+  link         String?
+  autoScore    Int?             @map("auto_score")
+  /// QUIZ essay points { questionId: n }; PROJECT rubric points { criterion: n }.
+  manualScores Json?            @map("manual_scores")
+  score        Int?
+  comment      String?
+  gradedBy     String?          @map("graded_by") @db.Uuid
+  gradedAt     DateTime?        @map("graded_at") @db.Timestamptz(3)
+  publishedAt  DateTime?        @map("published_at") @db.Timestamptz(3)
+  version      Int              @default(1)
+  assignment   Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  enrollment   Enrollment       @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+
+  @@unique([assignmentId, enrollmentId, attempt])
+  @@index([enrollmentId])
+  @@map("submissions")
+}
+
+model Certificate {
+  id             String      @id @default(uuid()) @db.Uuid
+  enrollmentId   String      @unique @map("enrollment_id") @db.Uuid
+  code           String      @unique
+  attendanceRate Int         @map("attendance_rate")
+  averageScore   Int         @map("average_score")
+  issuedBy       String      @map("issued_by") @db.Uuid
+  issuedAt       DateTime    @default(now()) @map("issued_at") @db.Timestamptz(3)
+  revokedAt      DateTime?   @map("revoked_at") @db.Timestamptz(3)
+  revokeReason   String?     @map("revoke_reason")
+  enrollment     Enrollment  @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+
+  @@map("certificates")
 }

@@ -197,3 +197,22 @@ describe('sign-in steps', () => {
     expect(nextStep({ ...base, grants: [at('TEACHER', 'b1')] })).toBeNull();
   });
 });
+
+describe('assessment (F09)', () => {
+  test('grading belongs to teachers and academic staff, never assistants, families or marketing', () => {
+    const has = (role: Grant['role']) =>
+      permissionsOf([at(role, 'b1')]).includes('assessment:work');
+    for (const role of ['ADMIN', 'BRANCH_MANAGER', 'ACADEMIC', 'TEACHER'] as const) {
+      expect(has(role)).toBe(true);
+    }
+    for (const role of [
+      'TEACHING_ASSISTANT',
+      'PARENT',
+      'STUDENT',
+      'MARKETING',
+      'DIRECTOR',
+    ] as const) {
+      expect(has(role)).toBe(false);
+    }
+  });
+});
