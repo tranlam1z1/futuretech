@@ -2,7 +2,7 @@ import type { Prisma } from '@futuretech/database';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { Db, IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
-import { requireScope } from '../../identity/application/users.js';
+import { type Page, paging, requireScope } from '../../identity/application/users.js';
 import {
   type Instalment,
   receivableStatus,
@@ -199,6 +199,8 @@ export async function confirmContract(
     if (contract.status !== 'DRAFT') {
       throw conflict('NOT_DRAFT', 'Chỉ xác nhận được hợp đồng nháp');
     }
+    // Locked, so the enrolment cannot be ended between this check and the confirmation.
+    await tx.$queryRaw`SELECT id FROM enrollments WHERE id = ${contract.enrollmentId}::uuid FOR UPDATE`;
     const enrollment = await tx.enrollment.findUniqueOrThrow({
       where: { id: contract.enrollmentId },
     });
@@ -289,25 +291,37 @@ export async function getContract(ctx: IdentityContext, actor: Actor, id: string
 export async function listContracts(
   ctx: IdentityContext,
   actor: Actor,
-  filter: { status?: 'DRAFT' | 'CONFIRMED' | 'CANCELLED'; classId?: string; branchId?: string },
+  filter: Page & {
+    status?: 'DRAFT' | 'CONFIRMED' | 'CANCELLED';
+    classId?: string;
+    branchId?: string;
+  },
 ) {
   const scope = requireScope(actor, 'finance:read');
   if (filter.branchId && !reaches(scope, filter.branchId)) throw notFound();
-  const rows = await ctx.prisma.contract.findMany({
-    where: {
-      branchId: filter.branchId ?? inScope(scope),
-      status: filter.status,
-      classId: filter.classId,
-    },
-    include,
-    orderBy: { number: 'desc' },
-    // shortcut: newest 200 only; paginate when a branch has more contracts than that.
-    take: 200,
-  });
+  const where: Prisma.ContractWhereInput = {
+    branchId: filter.branchId ?? inScope(scope),
+    status: filter.status,
+    classId: filter.classId,
+  };
+  const [rows, total] = await ctx.prisma.$transaction([
+    ctx.prisma.contract.findMany({
+      where,
+      include,
+      orderBy: { number: 'desc' },
+      ...paging(filter),
+    }),
+    ctx.prisma.contract.count({ where }),
+  ]);
   const classes = await ctx.prisma.schoolClass.findMany({
     where: { id: { in: [...new Set(rows.map((r) => r.classId))] } },
     select: { id: true, name: true },
   });
   const names = new Map(classes.map((c) => [c.id, c.name]));
-  return { items: rows.map((r) => view(r, names.get(r.classId) ?? '')) };
+  return {
+    items: rows.map((r) => view(r, names.get(r.classId) ?? '')),
+    total,
+    page: filter.page,
+    pageSize: filter.pageSize,
+  };
 }

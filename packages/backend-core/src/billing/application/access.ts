@@ -1,4 +1,4 @@
-import type { Prisma } from '@futuretech/database';
+import { Prisma } from '@futuretech/database';
 import { conflict, invalid, notFound } from '../../academic/application/access.js';
 import type { Db } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
@@ -50,6 +50,26 @@ export async function netPaid(db: Db, receivableIds: string[]): Promise<Map<stri
   }
   return net;
 }
+
+/** SQL condition keeping the column to the given branches; `undefined` means every branch. */
+export const inBranches = (column: Prisma.Sql, branches?: { in: string[] }): Prisma.Sql =>
+  branches ? Prisma.sql`${column} = ANY(${branches.in}::uuid[])` : Prisma.sql`TRUE`;
+
+/** One row per instalment of a confirmed contract with what has been paid on it, net of refunds. */
+export const balances = (branches?: { in: string[] }): Prisma.Sql => Prisma.sql`
+  SELECT r.id, r.seq, r.due_date, r.amount, c.number AS contract_number,
+    COALESCE(SUM(CASE WHEN p.kind = 'PAYMENT' THEN p.amount ELSE -p.amount END), 0) AS paid
+  FROM receivables r
+  JOIN contracts c ON c.id = r.contract_id AND c.status = 'CONFIRMED'
+  LEFT JOIN payments p ON p.receivable_id = r.id
+  WHERE ${inBranches(Prisma.sql`r.branch_id`, branches)}
+  GROUP BY r.id, c.number`;
+
+/** Over `balances`: what is still owed, and the part of it past its due date. float8: exact in JS. */
+export const owedColumns = (today: string): Prisma.Sql => Prisma.sql`
+  COALESCE(SUM(GREATEST(amount - paid, 0)), 0)::float8 AS outstanding,
+  COALESCE(SUM(GREATEST(amount - paid, 0)) FILTER (WHERE due_date < ${today}::date), 0)::float8
+    AS overdue`;
 
 export const isUnique = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && (error as { code?: string }).code === 'P2002';

@@ -4,7 +4,7 @@ Cập nhật: 2026-12-16
 
 ## Giai đoạn hiện tại
 
-**F07 — Học phí và hợp đồng: code xong, REVIEW** (chờ demo/UAT, D-048 đã xác nhận). Nhánh `feat/F07-billing`.
+**F07 — Học phí và hợp đồng: code xong, REVIEW** (chờ demo/UAT; D-048 đã xác nhận, D-049 chờ xác nhận). Nhánh `feat/F07-billing`.
 PRD ID hoàn thành: 0/143.
 
 ## Phase trước
@@ -45,13 +45,17 @@ Chưa nhánh nào merge vào `main`.
 | Quyền kế toán           | đạt (cơ sở khác 404, vai trò khác 403, hoàn phí chỉ quản lý)                             |
 | Blocker                 | Q04/Q05 (chính sách), thanh toán online P2/TBD                                           |
 
-## Kiểm thử gần nhất (2026-12-16, local, sau khi sửa theo security review F07)
+## Kiểm thử gần nhất (2026-12-16, local, sau phân trang F07)
 
-lint, typecheck, format, build: exit 0 · unit: exit 0 · integration: api 305/305 (DB mới `futuretech_f07r`), database 29/29 · E2E 34 passed, 2 skipped có sẵn (DB mới `futuretech_e2e_f07r`, TZ=UTC) · gitleaks (50 commit): không phát hiện. Security review độc lập F07: 2 HIGH, 7 MEDIUM, 5 LOW; đã sửa, trừ phân trang (xem Tồn đọng). Bản sửa chưa được review lại.
+lint, typecheck, format:check, build: exit 0 · unit: backend-core 223, web 114, api 7, ui 3 · integration: api 308/308, lệnh `test:integration` exit 0 (DB `futuretech_f07p`) · E2E 34 passed, 2 skipped có sẵn (DB mới `futuretech_e2e_f07p2`, TZ=UTC) · gitleaks (51 commit): không phát hiện.
+
+Lần đỏ đã gặp, chạy lại thì xanh, chưa rõ nguyên nhân: (1) một lần integration đỏ 2 test (hủy hợp đồng đua với thu tiền; tài khoản chưa đăng nhập xong), chạy lại 2 lần 308/308 và riêng billing 6 lần 26/26; (2) một lần E2E `integrations` đỏ vì màn đăng nhập báo "Không kết nối được máy chủ", chạy lại cả bộ 34/34.
+
+Security review độc lập (bản sửa F07 và phân trang): không CRITICAL/HIGH/MEDIUM, 3 LOW; đã sửa 2, còn 1 (xem Tồn đọng). Hai bản sửa đó chưa được review lại.
 
 ## Tồn đọng
 
-- F07: danh sách hợp đồng chỉ trả 200 bản mới nhất; danh sách công nợ và báo cáo tài chính đọc toàn bộ dòng (chưa phân trang, chưa tổng hợp bằng SQL).
+- F07: danh sách hợp đồng và công nợ chưa có ô tìm kiếm; tổng và dòng của danh sách công nợ đọc bằng các truy vấn rời, có thể lệch nhau khi đang thu tiền đồng thời (chỉ ảnh hưởng hiển thị).
 - F07: chính sách hoàn phí/bảo lưu/chuyển lớp chưa chốt (Q04); bảng giá và ưu đãi thật chưa có (Q05); chưa combo, ưu đãi tự động, hóa đơn điện tử (CRM-27), thanh toán online, ký số, nhắc nợ, cổng phụ huynh xem học phí (LMS-39/40), tư vấn viên lập hợp đồng.
 - F12: chưa báo cáo tài chính (CRM-41), doanh thu/CAC (F07, chi phí chiến dịch CRM-08), xuất Excel/PDF và gửi định kỳ (CRM-42), drill-down, báo cáo tiến độ theo khóa (có theo lớp ở F11), pilot/UAT thật. Định nghĩa KPI đã được xác nhận cùng D-047.
 - F11: chưa đọc cột PSE ONE (Q02), chưa nhập lớp/công nợ (F07), chưa webhook và API mở có khóa, chưa diễn tập hoàn tác lô nhập, chưa nhập Google Sheets trực tiếp (chỉ CSV), xuất chỉ học viên, báo cáo chưa có "thời gian học" và chưa lọc theo khóa/cơ sở trên UI.

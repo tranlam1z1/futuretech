@@ -19,6 +19,7 @@ import {
 import {
   cancelContractSchema,
   confirmContractSchema,
+  contractQuerySchema,
   contractDraftSchema,
   discountInputSchema,
   feePlanInputSchema,
@@ -54,11 +55,6 @@ const Q = (schema: z.ZodType) => Query(new ZodPipe(schema));
 type In<T extends z.ZodType> = z.infer<T>;
 
 const planQuery = z.object({ courseId: z.uuid().optional() });
-const contractQuery = z.object({
-  status: z.enum(['DRAFT', 'CONFIRMED', 'CANCELLED']).optional(),
-  classId: z.uuid().optional(),
-  branchId: z.uuid().optional(),
-});
 
 @ApiTags('billing')
 @Controller()
@@ -135,7 +131,10 @@ export class BillingController {
 
   @Get('contracts')
   @Require('finance:read')
-  contracts(@CurrentActor() actor: Actor, @Q(contractQuery) q: In<typeof contractQuery>) {
+  contracts(
+    @CurrentActor() actor: Actor,
+    @Q(contractQuerySchema) q: In<typeof contractQuerySchema>,
+  ) {
     return listContracts(this.ctx, actor, q);
   }
 

@@ -1,9 +1,11 @@
+import { Prisma } from '@futuretech/database';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
-import { requireScope } from '../../identity/application/users.js';
-import { receivableStatus, vnToday } from '../domain/money.js';
+import { type Page, paging, requireScope } from '../../identity/application/users.js';
+import { type ReceivableStatus, receivableStatus, vnToday } from '../domain/money.js';
 import {
+  balances,
   conflict,
   day,
   findReceivable,
@@ -12,6 +14,7 @@ import {
   lockContractOfReceivable,
   netPaid,
   notFound,
+  owedColumns,
   reaches,
   type Tx,
 } from './access.js';
@@ -138,55 +141,75 @@ export const recordRefund = (
   meta: RequestMeta,
 ) => record(ctx, actor, receivableId, { ...input, kind: 'REFUND' }, meta);
 
+/** The same rules as `receivableStatus`, over the columns of `balances`. */
+function statusFilter(status: ReceivableStatus, today: string): Prisma.Sql {
+  const late = Prisma.sql`due_date < ${today}::date`;
+  return {
+    PAID: Prisma.sql`paid >= amount`,
+    OVERDUE: Prisma.sql`paid < amount AND ${late}`,
+    PARTIAL: Prisma.sql`paid < amount AND paid > 0 AND NOT ${late}`,
+    OPEN: Prisma.sql`paid < amount AND paid <= 0 AND NOT ${late}`,
+  }[status];
+}
+
 export async function listReceivables(
   ctx: IdentityContext,
   actor: Actor,
-  filter: { status?: 'OPEN' | 'PARTIAL' | 'PAID' | 'OVERDUE'; branchId?: string },
+  filter: Page & { status?: ReceivableStatus; branchId?: string },
 ) {
   const scope = requireScope(actor, 'finance:read');
   if (filter.branchId && !reaches(scope, filter.branchId)) throw notFound();
-  // shortcut: every confirmed instalment is read and the status filtered here, because status is
-  // derived from payments. Move to SQL and paginate when this list gets slow.
-  const rows = await ctx.prisma.receivable.findMany({
-    where: { branchId: filter.branchId ?? inScope(scope), contract: { status: 'CONFIRMED' } },
+  const branches = filter.branchId ? { in: [filter.branchId] } : inScope(scope);
+  const today = vnToday();
+  const matching = Prisma.sql`(${balances(branches)}) b
+    WHERE ${filter.status ? statusFilter(filter.status, today) : Prisma.sql`TRUE`}`;
+  const { skip, take } = paging(filter);
+  // Status is derived from payments, so the database filters, counts and adds up.
+  const [[sums], ids] = await Promise.all([
+    ctx.prisma.$queryRaw<{ total: number; outstanding: number; overdue: number }[]>`
+      SELECT COUNT(*)::int AS total, ${owedColumns(today)} FROM ${matching}`,
+    ctx.prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM ${matching}
+      ORDER BY due_date, contract_number, seq LIMIT ${take} OFFSET ${skip}`,
+  ]);
+  const found = await ctx.prisma.receivable.findMany({
+    where: { id: { in: ids.map((r) => r.id) } },
     include: {
       contract: { include: { enrollment: { include: { student: { select: { name: true } } } } } },
     },
-    orderBy: [{ dueDate: 'asc' }, { contract: { number: 'asc' } }],
+    orderBy: [{ dueDate: 'asc' }, { contract: { number: 'asc' } }, { seq: 'asc' }],
   });
   const net = await netPaid(
     ctx.prisma,
-    rows.map((r) => r.id),
+    found.map((r) => r.id),
   );
   const classes = await ctx.prisma.schoolClass.findMany({
-    where: { id: { in: [...new Set(rows.map((r) => r.contract.classId))] } },
+    where: { id: { in: [...new Set(found.map((r) => r.contract.classId))] } },
     select: { id: true, name: true },
   });
   const classNames = new Map(classes.map((c) => [c.id, c.name]));
-  const today = vnToday();
-  const items = rows
-    .map((r) => {
-      const paid = net.get(r.id) ?? 0;
-      return {
-        id: r.id,
-        contractId: r.contractId,
-        contractNumber: r.contract.number,
-        studentName: r.contract.enrollment.student.name,
-        className: classNames.get(r.contract.classId) ?? '',
-        branchId: r.branchId,
-        seq: r.seq,
-        dueDate: day(r.dueDate),
-        amount: r.amount,
-        paid,
-        status: receivableStatus(r.amount, paid, day(r.dueDate), today),
-      };
-    })
-    .filter((r) => !filter.status || r.status === filter.status);
+  const items = found.map((r) => {
+    const paid = net.get(r.id) ?? 0;
+    return {
+      id: r.id,
+      contractId: r.contractId,
+      contractNumber: r.contract.number,
+      studentName: r.contract.enrollment.student.name,
+      className: classNames.get(r.contract.classId) ?? '',
+      branchId: r.branchId,
+      seq: r.seq,
+      dueDate: day(r.dueDate),
+      amount: r.amount,
+      paid,
+      status: receivableStatus(r.amount, paid, day(r.dueDate), today),
+    };
+  });
   return {
     items,
-    outstanding: items.reduce((sum, r) => sum + Math.max(r.amount - r.paid, 0), 0),
-    overdue: items
-      .filter((r) => r.status === 'OVERDUE')
-      .reduce((sum, r) => sum + r.amount - r.paid, 0),
+    page: filter.page,
+    pageSize: filter.pageSize,
+    total: sums!.total,
+    outstanding: sums!.outstanding,
+    overdue: sums!.overdue,
   };
 }

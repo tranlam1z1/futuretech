@@ -1,10 +1,11 @@
+import { Prisma } from '@futuretech/database';
 import { branchScope } from '../../identity/domain/access.js';
 import type { Db, IdentityContext } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
 import { requireScope } from '../../identity/application/users.js';
 import { periodOf, type ReportFilter } from '../../reporting/application/business-reports.js';
-import { receivableStatus, vnToday } from '../domain/money.js';
-import { day, inScope, netPaid, notFound, reaches } from './access.js';
+import { vnToday } from '../domain/money.js';
+import { balances, inBranches, inScope, notFound, owedColumns, reaches } from './access.js';
 
 interface Window {
   start: Date;
@@ -56,32 +57,42 @@ export async function financeReport(ctx: IdentityContext, actor: Actor, filter: 
   if (filter.branchId && !reaches(scope, filter.branchId)) throw notFound();
   const branches = filter.branchId ? { in: [filter.branchId] } : inScope(scope);
   const period = periodOf(filter);
-  // shortcut: rows are summed here, never capped (a cap would understate money). Aggregate in SQL
-  // when this gets slow.
-  const [contracts, payments, receivables, branchRows, courseRows] = await Promise.all([
-    ctx.prisma.contract.findMany({
-      where: {
-        status: 'CONFIRMED',
-        confirmedAt: { gte: period.start, lt: period.end },
-        branchId: branches,
-      },
-      select: { branchId: true, total: true, feePlan: { select: { courseId: true } } },
-    }),
-    ctx.prisma.payment.findMany({
-      where: { receivedAt: { gte: period.start, lt: period.end }, branchId: branches },
-      select: {
-        branchId: true,
-        kind: true,
-        amount: true,
-        receivable: {
-          select: { contract: { select: { feePlan: { select: { courseId: true } } } } },
-        },
-      },
-    }),
-    ctx.prisma.receivable.findMany({
-      where: { contract: { status: 'CONFIRMED' }, branchId: branches },
-      select: { id: true, amount: true, dueDate: true },
-    }),
+  const today = vnToday();
+  const from = period.start.toISOString();
+  const to = period.end.toISOString();
+  // Added up in the database, never capped (a cap would understate money).
+  const [sums, [owed], branchRows, courseRows] = await Promise.all([
+    ctx.prisma.$queryRaw<
+      {
+        branchId: string;
+        courseId: string;
+        contracted: number;
+        collected: number;
+        refunded: number;
+      }[]
+    >`
+      SELECT m.branch_id AS "branchId", f.course_id AS "courseId",
+        SUM(m.contracted)::float8 AS contracted, SUM(m.collected)::float8 AS collected,
+        SUM(m.refunded)::float8 AS refunded
+      FROM (
+        SELECT branch_id, fee_plan_id, total AS contracted, 0 AS collected, 0 AS refunded
+        FROM contracts
+        WHERE status = 'CONFIRMED'
+          AND confirmed_at >= ${from}::timestamptz AND confirmed_at < ${to}::timestamptz
+        UNION ALL
+        SELECT p.branch_id, c.fee_plan_id, 0,
+          CASE WHEN p.kind = 'PAYMENT' THEN p.amount ELSE 0 END,
+          CASE WHEN p.kind = 'REFUND' THEN p.amount ELSE 0 END
+        FROM payments p
+        JOIN receivables r ON r.id = p.receivable_id
+        JOIN contracts c ON c.id = r.contract_id
+        WHERE p.received_at >= ${from}::timestamptz AND p.received_at < ${to}::timestamptz
+      ) m
+      JOIN fee_plans f ON f.id = m.fee_plan_id
+      WHERE ${inBranches(Prisma.sql`m.branch_id`, branches)}
+      GROUP BY m.branch_id, f.course_id`,
+    ctx.prisma.$queryRaw<{ outstanding: number; overdue: number }[]>`
+      SELECT ${owedColumns(today)} FROM (${balances(branches)}) b`,
     ctx.prisma.branch.findMany({ select: { id: true, name: true } }),
     ctx.prisma.course.findMany({ select: { id: true, name: true } }),
   ]);
@@ -92,27 +103,12 @@ export async function financeReport(ctx: IdentityContext, actor: Actor, filter: 
     );
   const byBranch = group(new Map(branchRows.map((b) => [b.id, b.name])));
   const byCourse = group(new Map(courseRows.map((c) => [c.id, c.name])));
-  for (const c of contracts) {
-    byBranch.get(c.branchId)!.contracted += c.total;
-    byCourse.get(c.feePlan.courseId)!.contracted += c.total;
-  }
-  for (const p of payments) {
-    const field = p.kind === 'PAYMENT' ? 'collected' : 'refunded';
-    byBranch.get(p.branchId)![field] += p.amount;
-    byCourse.get(p.receivable.contract.feePlan.courseId)![field] += p.amount;
-  }
-  const net = await netPaid(
-    ctx.prisma,
-    receivables.map((r) => r.id),
-  );
-  const today = vnToday();
-  let outstanding = 0;
-  let overdue = 0;
-  for (const r of receivables) {
-    const paid = net.get(r.id) ?? 0;
-    const owed = Math.max(r.amount - paid, 0);
-    outstanding += owed;
-    if (receivableStatus(r.amount, paid, day(r.dueDate), today) === 'OVERDUE') overdue += owed;
+  for (const s of sums) {
+    for (const row of [byBranch.get(s.branchId)!, byCourse.get(s.courseId)!]) {
+      row.contracted += s.contracted;
+      row.collected += s.collected;
+      row.refunded += s.refunded;
+    }
   }
   const used = (rows: Map<string, MoneyRow>) =>
     [...rows.values()]
@@ -125,8 +121,8 @@ export async function financeReport(ctx: IdentityContext, actor: Actor, filter: 
       contracted: total((r) => r.contracted),
       collected: total((r) => r.collected),
       refunded: total((r) => r.refunded),
-      outstanding,
-      overdue,
+      outstanding: owed!.outstanding,
+      overdue: owed!.overdue,
     },
     byBranch: used(byBranch),
     byCourse: used(byCourse),

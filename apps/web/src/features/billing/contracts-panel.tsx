@@ -18,6 +18,7 @@ import {
   FormError,
   Input,
   LoadingState,
+  Pagination,
   Select,
   Table,
 } from '@futuretech/ui';
@@ -398,9 +399,10 @@ export function ContractsPanel({ canManage }: { canManage: boolean }) {
   const client = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string>();
+  const [page, setPage] = useState(1);
   const list = useQuery({
-    queryKey: ['contracts'],
-    queryFn: () => apiGet('/contracts', billingContractListSchema),
+    queryKey: ['contracts', page],
+    queryFn: () => apiGet(`/contracts?page=${page}`, billingContractListSchema),
   });
   return (
     <Card>
@@ -445,12 +447,14 @@ export function ContractsPanel({ canManage }: { canManage: boolean }) {
           ))}
         </Table>
       )}
+      {list.data && list.data.total > 0 && <Pagination {...list.data} onPage={setPage} />}
       {creating && (
         <NewContract
           onClose={() => setCreating(false)}
           onCreated={(id) => {
             setCreating(false);
             setOpenId(id);
+            setPage(1);
             void client.invalidateQueries({ queryKey: ['contracts'] });
           }}
         />

@@ -1913,7 +1913,7 @@ export const billingContractSchema = z.object({
     }),
   ),
 });
-export const billingContractListSchema = z.object({ items: z.array(billingContractSchema) });
+export const billingContractListSchema = page(billingContractSchema);
 
 export const paymentInputSchema = z.object({
   amount: positiveDong,
@@ -1929,29 +1929,30 @@ export const paymentResultSchema = paymentRow.extend({
   receivableId: z.string(),
   duplicate: z.boolean(),
 });
-export const receivableQuerySchema = z.object({
+export const contractQuerySchema = pageQuerySchema.omit({ search: true }).extend({
+  status: z.enum(['DRAFT', 'CONFIRMED', 'CANCELLED']).optional(),
+  classId: z.uuid().optional(),
+  branchId: z.uuid().optional(),
+});
+export const receivableQuerySchema = pageQuerySchema.omit({ search: true }).extend({
   status: receivableStatusSchema.optional(),
   branchId: z.uuid().optional(),
 });
-export const receivableListSchema = z.object({
-  items: z.array(
-    z.object({
-      id: z.string(),
-      contractId: z.string(),
-      contractNumber: z.number(),
-      studentName: z.string(),
-      className: z.string(),
-      branchId: z.string(),
-      seq: z.number(),
-      dueDate: z.string(),
-      amount: z.number(),
-      paid: z.number(),
-      status: receivableStatusSchema,
-    }),
-  ),
-  outstanding: z.number(),
-  overdue: z.number(),
-});
+export const receivableListSchema = page(
+  z.object({
+    id: z.string(),
+    contractId: z.string(),
+    contractNumber: z.number(),
+    studentName: z.string(),
+    className: z.string(),
+    branchId: z.string(),
+    seq: z.number(),
+    dueDate: z.string(),
+    amount: z.number(),
+    paid: z.number(),
+    status: receivableStatusSchema,
+  }),
+).extend({ outstanding: z.number(), overdue: z.number() });
 const moneyRow = z.object({
   id: z.string(),
   name: z.string(),

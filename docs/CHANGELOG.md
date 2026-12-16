@@ -1,5 +1,11 @@
 # Changelog
 
+## F07 — phân trang và tổng hợp bằng SQL (2026-12-16)
+
+- Đổi API: `GET /contracts` và `GET /receivables` nhận `page`, `pageSize` (mặc định 20, tối đa 100), trả `items`, `page`, `pageSize`, `total`. Tổng còn phải thu và quá hạn tính trên toàn bộ kết quả lọc.
+- Báo cáo tài chính và công nợ cộng trong database, không đọc toàn bộ dòng.
+- Sửa: phiên kết nối database luôn UTC; xác nhận hợp đồng khóa dòng ghi danh.
+
 ## F07 — sửa sau security review (2026-12-16)
 
 - Sửa: thu tiền và hủy hợp đồng khóa cùng một dòng hợp đồng; khoản nợ mới không còn bị đẩy khỏi danh sách; ngày không tồn tại, số tiền vượt giới hạn và khóa idempotency dùng lại với nội dung khác bị từ chối.

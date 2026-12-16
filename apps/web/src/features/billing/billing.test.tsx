@@ -21,7 +21,14 @@ const row = (extra: object = {}) => ({
   status: 'OVERDUE',
   ...extra,
 });
-const list = (items: object[]) => ({ items, outstanding: 1_000_000, overdue: 1_000_000 });
+const list = (items: object[], total = items.length) => ({
+  items,
+  page: 1,
+  pageSize: 20,
+  total,
+  outstanding: 1_000_000,
+  overdue: 1_000_000,
+});
 const report = {
   period: { from: '2026-11-18', to: '2026-12-17' },
   totals: { contracted: 0, collected: 0, refunded: 0, outstanding: 0, overdue: 0 },
@@ -132,7 +139,7 @@ test('offers no create or edit button to someone who may only read prices and co
   stubApi({
     'GET /fee-plans': () => [200, { items: [] }],
     'GET /discounts': () => [200, { items: [] }],
-    'GET /contracts': () => [200, { items: [] }],
+    'GET /contracts': () => [200, { items: [], page: 1, pageSize: 20, total: 0 }],
   });
   renderWithQuery(
     <>
@@ -143,4 +150,16 @@ test('offers no create or edit button to someone who may only read prices and co
   expect(await screen.findByText('Chưa có hợp đồng')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Thêm gói' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Lập hợp đồng' })).toBeNull();
+});
+
+test('turns the page of the debt list and goes back to page 1 when the filter changes', async () => {
+  const calls = stubApi({
+    'GET /receivables': () => [200, list([row()], 45)],
+    'GET /reports/finance': () => [200, report],
+  });
+  renderWithQuery(<ReceivablesPanel canManage={false} canRefund={false} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Trang sau' }));
+  await waitFor(() => expect(calls()).toContain('GET /receivables?page=2'));
+  fireEvent.change(screen.getByLabelText('Lọc theo trạng thái'), { target: { value: 'OVERDUE' } });
+  await waitFor(() => expect(calls()).toContain('GET /receivables?page=1&status=OVERDUE'));
 });

@@ -15,6 +15,7 @@ import {
   FormError,
   Input,
   LoadingState,
+  Pagination,
   Select,
   Table,
 } from '@futuretech/ui';
@@ -145,9 +146,10 @@ export function ReceivablesPanel({
 }) {
   const [status, setStatus] = useState('');
   const [action, setAction] = useState<{ row: Row; refund: boolean }>();
-  const q = status ? `?status=${status}` : '';
+  const [page, setPage] = useState(1);
+  const q = `?page=${page}${status ? `&status=${status}` : ''}`;
   const list = useQuery({
-    queryKey: ['receivables', status],
+    queryKey: ['receivables', status, page],
     queryFn: () => apiGet(`/receivables${q}`, receivableListSchema),
   });
   const [from, setFrom] = useState('');
@@ -210,7 +212,13 @@ export function ReceivablesPanel({
       <Card>
         <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
           <Field label="Lọc theo trạng thái">
-            <Select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <Select
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
+            >
               <option value="">Tất cả</option>
               {Object.entries(RECEIVABLE_LABELS).map(([v, l]) => (
                 <option key={v} value={v}>
@@ -273,6 +281,7 @@ export function ReceivablesPanel({
             ))}
           </Table>
         )}
+        {list.data && list.data.total > 0 && <Pagination {...list.data} onPage={setPage} />}
       </Card>
       {action && (
         <MoneyDialog row={action.row} refund={action.refund} onClose={() => setAction(undefined)} />

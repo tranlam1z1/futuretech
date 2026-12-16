@@ -57,7 +57,7 @@ async function newClass() {
       courseId,
       code: `F-${tag()}`.toUpperCase(),
       name: 'Lớp học phí',
-      capacity: 30,
+      capacity: 60,
       teacherId,
       assistantIds: [],
       startDate: first.toISOString().slice(0, 10),
@@ -114,6 +114,19 @@ async function confirmed(parts = 1) {
     version: number;
     receivables: { id: string; amount: number }[];
   };
+}
+
+type Due = { id: string; contractId: string; status: string; amount: number; paid: number };
+/** Every page of the debt list, so a test finds its row however much older debt there is. */
+async function allDue(query: string): Promise<Due[]> {
+  const items: Due[] = [];
+  for (let page = 1; ; page += 1) {
+    const res = await get(`/receivables?${query}&pageSize=100&page=${page}`, asAccountant).expect(
+      200,
+    );
+    items.push(...res.body.items);
+    if (items.length >= res.body.total || res.body.items.length === 0) return items;
+  }
 }
 
 beforeAll(async () => {
@@ -438,7 +451,8 @@ describe('debt', () => {
     const list = await get(`/receivables?status=OVERDUE&branchId=${north.id}`, asAccountant).expect(
       200,
     );
-    const mine = list.body.items.find((r: { contractId: string }) => r.contractId === created.id);
+    const rows = await allDue(`status=OVERDUE&branchId=${north.id}`);
+    const mine = rows.find((r) => r.contractId === created.id);
     expect(mine).toMatchObject({ status: 'OVERDUE', amount: 1_000_000, paid: 0 });
     expect(list.body.overdue).toBeGreaterThanOrEqual(1_000_000);
     const row = await h.prisma.enrollment.findUniqueOrThrow({ where: { id: enrollmentId } });
@@ -476,6 +490,70 @@ describe('reports and access', () => {
     });
   });
 
+  it('moves every total by exactly the money of one contract', async () => {
+    const read = async () =>
+      (await get(`/reports/finance?branchId=${north.id}`, asAccountant).expect(200)).body;
+    const debt = async () =>
+      (await get(`/receivables?branchId=${north.id}`, asAccountant).expect(200)).body;
+    const [before, debtBefore] = [await read(), await debt()];
+    const c = await confirmed();
+    const id = c.receivables[0]!.id;
+    const move = (kind: string, amount: number, extra: object = {}) =>
+      post(`/receivables/${id}/${kind}`, asAdmin, {
+        amount,
+        method: 'CASH',
+        idempotencyKey: key(),
+        ...extra,
+      }).expect(200);
+    await move('payments', 250_000);
+    await move('refunds', 50_000, { reason: 'Thu nhầm' });
+    const [after, debtAfter] = [await read(), await debt()];
+    const delta = (pick: (r: typeof after) => number) => pick(after) - pick(before);
+    expect(delta((r) => r.totals.contracted)).toBe(1_000_000);
+    expect(delta((r) => r.totals.collected)).toBe(250_000);
+    expect(delta((r) => r.totals.refunded)).toBe(50_000);
+    expect(delta((r) => r.totals.outstanding)).toBe(800_000);
+    expect(delta((r) => r.totals.overdue)).toBe(800_000);
+    expect(delta((r) => r.byCourse[0].contracted)).toBe(1_000_000);
+    expect(debtAfter.outstanding - debtBefore.outstanding).toBe(800_000);
+    expect(debtAfter.overdue - debtBefore.overdue).toBe(800_000);
+  });
+
+  it('filters the debt list by each status', async () => {
+    for (const status of ['OPEN', 'PARTIAL', 'PAID', 'OVERDUE']) {
+      const rows = await allDue(`branchId=${north.id}&status=${status}`);
+      expect(rows.filter((r) => r.status !== status)).toEqual([]);
+    }
+    const c = await confirmed(2);
+    const later = c.receivables[1]!.id;
+    const has = async (status: string) =>
+      (await allDue(`branchId=${north.id}&status=${status}`)).some((r) => r.id === later);
+    expect(await has('OPEN')).toBe(true);
+    const pay = (amount: number) =>
+      post(`/receivables/${later}/payments`, asAccountant, {
+        amount,
+        method: 'CASH',
+        idempotencyKey: key(),
+      }).expect(200);
+    await pay(1000);
+    expect(await has('PARTIAL')).toBe(true);
+    await pay(c.receivables[1]!.amount - 1000);
+    expect(await has('PAID')).toBe(true);
+  });
+
+  it('pages contracts newest first', async () => {
+    const older = await confirmed();
+    const newer = await confirmed();
+    const page = async (n: number) =>
+      (await get(`/contracts?branchId=${north.id}&pageSize=1&page=${n}`, asAccountant).expect(200))
+        .body;
+    const [first, second] = [await page(1), await page(2)];
+    expect(first).toMatchObject({ page: 1, pageSize: 1 });
+    expect(first.total).toBeGreaterThanOrEqual(2);
+    expect([first.items[0].id, second.items[0].id]).toEqual([newer.id, older.id]);
+    await get('/contracts?pageSize=101', asAccountant).expect(400);
+  });
+
   it('keeps other branches and other roles out', async () => {
     const c = await confirmed();
     await get(`/contracts/${c.id}`, asSouthAccountant).expect(404);
@@ -506,11 +584,11 @@ describe('review findings', () => {
         pay(c.receivables[0]!.id),
         post(`/contracts/${c.id}/cancel`, asAccountant, { version: c.version, reason: 'Hủy thử' }),
       ]);
-      expect([paid.status, cancelled.status].filter((s) => s === 200)).toHaveLength(1);
+      expect([paid.status, cancelled.status].sort()).toEqual([200, 409]);
     }
   });
 
-  it('keeps a new debt in the list behind a thousand older ones', async () => {
+  it('pages through a thousand older debts without losing the new one', async () => {
     const old = await confirmed();
     await h.prisma.receivable.createMany({
       data: Array.from({ length: 1000 }, (_, n) => ({
@@ -523,7 +601,13 @@ describe('review findings', () => {
     });
     const fresh = await confirmed();
     const list = await get(`/receivables?branchId=${north.id}`, asAccountant).expect(200);
-    expect(list.body.items.map((r: { id: string }) => r.id)).toContain(fresh.receivables[0]!.id);
+    expect(list.body.items).toHaveLength(20);
+    expect(list.body.total).toBeGreaterThan(1000);
+    // The sums cover the whole filtered list, not the page.
+    expect(list.body.outstanding).toBeGreaterThanOrEqual(1_000_000 + 1000);
+    const ids = (await allDue(`branchId=${north.id}`)).map((r) => r.id);
+    expect(ids).toContain(fresh.receivables[0]!.id);
+    expect(new Set(ids).size).toBe(ids.length);
     await h.prisma.receivable.deleteMany({ where: { contractId: old.id, seq: { gt: 1 } } });
   });
 
