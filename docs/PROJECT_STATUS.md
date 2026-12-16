@@ -23,7 +23,7 @@ PRD ID hoàn thành: 0/143.
 | F10 Cổng phụ huynh, thông báo | REVIEW; D-045 đã xác nhận | `feat/F10-parent-notifications` |
 | F11 Migration, liên thông     | REVIEW; D-046 đã xác nhận | `feat/F11-migration`            |
 
-Chưa nhánh nào merge vào `main`.
+Mọi nhánh đã merge vào `main` (fast-forward, `1149488`, 2026-12-16). Phase vẫn REVIEW: chưa UAT.
 
 ## Task F07
 
@@ -79,4 +79,4 @@ Q07/D05 (dữ liệu trẻ em). Q04 (chính sách học vụ, tài chính). Goog
 
 ## Tiếp theo
 
-Người dùng demo F07, rồi quyết định: UAT và merge các nhánh, hay bắt đầu P2.
+Người dùng demo F07, rồi quyết định: UAT hay bắt đầu P2.
