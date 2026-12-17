@@ -1,5 +1,12 @@
 # Handover
 
+## Bắt đầu nghiệm thu (2026-12-17)
+
+- Cổng tự động: lint, typecheck, format:check, build exit 0; unit: backend-core 223, web 116, api 7, ui 3; integration (DB tạm): api 306/306, database và worker đạt; E2E (DB tạm, TZ=UTC): 34 passed, 2 skipped. `npm audit`: 25 lỗ hổng (2 high, 23 moderate), chưa sửa. Lần E2E đầu đỏ 22 test vì hai server cũ giữ cổng 3000/3001; đã tắt (được người dùng đồng ý) và chạy lại đạt.
+- File đổi: `UAT_CHECKLIST.md` (mới), tài liệu trạng thái. Không đổi mã.
+- Blocker: chưa ai thử UAT; security review API mới chưa làm.
+- Task tiếp theo: người thử chạy checklist, security review.
+
 ## Kiểm E2E đợt 18 (2026-12-17)
 
 - E2E trên DB tạm (TZ=UTC): 34 passed, 2 skipped. Chạy trên cổng 3100/3101 vì 3000/3001 bị server cũ giữ; `localhost:3000` trong spec và CORS storage được sửa tạm, đã hoàn lại.

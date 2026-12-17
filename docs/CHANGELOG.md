@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17
+
+- Thêm `docs/UAT_CHECKLIST.md`; chạy lại cổng kiểm tự động trước UAT.
+
 ## Sửa sau E2E đợt 18 (2026-12-17)
 
 - nút lưu mẫu chứng chỉ trùng tên với nút `Lưu` (làm 4 spec đỏ), đổi thành `Cập nhật mẫu chứng chỉ`; `/certificates` vi phạm accessibility (`dl role=status`).
