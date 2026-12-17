@@ -17,6 +17,7 @@ describe('permissions', () => {
     expect(permissionsOf([at('CUSTOMER_CARE', 'b1')])).toEqual([
       'branches:read',
       'students:read',
+      'classes:read',
       'support:work',
     ]);
   });

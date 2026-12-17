@@ -18,6 +18,8 @@ export const workerEnvSchema = z.object({
   VAPID_PUBLIC_KEY: vapidPublic,
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().optional(),
+  /** B18 (D-065): job applications are deleted this many days after they arrive; 0 keeps them. */
+  APPLICATION_RETENTION_DAYS: z.coerce.number().int().min(0).max(3650).default(365),
 });
 
 export const apiEnvSchema = z.object({

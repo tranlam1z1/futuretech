@@ -1,5 +1,14 @@
 # Changelog
 
+## Quyết định thay PO, D-065 (2026-12-17)
+
+- Giáo viên bắt đầu buổi muộn tới hết ngày hôm sau; học vụ hoàn thành được buổi quá giờ đã điểm danh.
+- Lead tái đăng ký liên kết thẳng hồ sơ học viên cũ; doanh thu tư vấn viên tính theo lead nhập học gần nhất trước hợp đồng.
+- Chăm sóc khách hàng xem được lịch lớp.
+- Bảo lưu tối đa 2 lần mỗi ghi danh; hộp hoàn phí hiện số tiền gợi ý theo chính sách.
+- Phụ huynh bật/tắt đồng ý đăng ảnh của con trên cổng; nhân viên ghi từ phiếu giấy. Ảnh website phải gắn trẻ đã đồng ý; rút đồng ý thì ảnh tự gỡ.
+- Worker xóa hồ sơ ứng tuyển cũ hơn 365 ngày.
+
 ## Giới hạn .xlsx (2026-12-17)
 
 - Nhập Excel từ chối tệp giải nén quá 40 MB hoặc quá 500 mục, kể cả khi tệp khai báo sai kích thước.

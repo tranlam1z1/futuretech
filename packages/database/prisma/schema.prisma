@@ -229,6 +229,7 @@ model Student {
   attendance  Attendance[]
   reports     LearningReport[]
   messages    StudentMessage[]
+  consents    StudentConsent[]
 
   @@index([branchId, name])
   @@map("students")
@@ -678,7 +679,7 @@ model Lead {
   lostReason     String?     @map("lost_reason")
   lostNote       String?     @map("lost_note")
   tags           String[]
-  studentId      String?     @unique @map("student_id") @db.Uuid
+  studentId      String?     @map("student_id") @db.Uuid
   /// Trial time the family picked on the website; staff still confirm it.
   trialSlotId    String?     @map("trial_slot_id") @db.Uuid
   mergedIntoId   String?     @map("merged_into_id") @db.Uuid
@@ -697,6 +698,7 @@ model Lead {
   @@index([branchId, phone])
   @@index([branchId, email])
   @@index([assigneeId, stage])
+  @@index([studentId])
   @@index([trialSlotId])
   @@map("leads")
 }
@@ -1205,6 +1207,10 @@ model MediaAsset {
   alt        String
   /// Groups the library; on the gallery page it is the album name.
   folder     String      @default("")
+  /// Q07 (D-065): pupils who can be recognised in it; each had public consent when added.
+  studentIds String[]    @default([]) @map("student_ids") @db.Uuid
+  /// Set when one of them withdraws consent: the file then leaves the public site.
+  withdrawn  Boolean     @default(false)
   ready      Boolean     @default(false)
   uploadedBy String      @map("uploaded_by") @db.Uuid
   createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1715,4 +1721,32 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+enum ConsentPurpose {
+  /// Photos or videos in which the child can be recognised, on the website or social media.
+  PUBLIC_MEDIA
+}
+
+enum ConsentSource {
+  PARENT_PORTAL
+  STAFF_RECORD
+}
+
+/// Q07 (D-065): consent given or withdrawn for one child. Append-only; the latest row counts,
+/// and no row means no consent.
+model StudentConsent {
+  id         String         @id @default(uuid()) @db.Uuid
+  studentId  String         @map("student_id") @db.Uuid
+  purpose    ConsentPurpose
+  granted    Boolean
+  source     ConsentSource
+  /// Paper form reference or other note when staff record it.
+  note       String?
+  recordedBy String         @map("recorded_by") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  student    Student        @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, purpose, createdAt])
+  @@map("student_consents")
 }

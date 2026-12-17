@@ -12,6 +12,7 @@ import {
   listReceivables,
   recordPayment,
   recordRefund,
+  refundQuoteFor,
   type RequestMeta,
   saveDiscount,
   saveFeePlan,
@@ -201,6 +202,12 @@ export class BillingController {
     @Meta() meta: RequestMeta,
   ) {
     return recordPayment(this.ctx, actor, id, body, meta);
+  }
+
+  @Get('receivables/:id/refund-quote')
+  @Require('finance:refund')
+  refundQuote(@CurrentActor() actor: Actor, @Id() id: string) {
+    return refundQuoteFor(this.ctx, actor, id);
   }
 
   @Post('receivables/:id/refunds')

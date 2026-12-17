@@ -19,12 +19,17 @@ async function compress(file: File): Promise<File> {
   return blob && blob.size < file.size ? new File([blob], file.name, { type: file.type }) : file;
 }
 
-export async function uploadMedia(original: File, alt: string, folder = '') {
+export async function uploadMedia(
+  original: File,
+  alt: string,
+  folder = '',
+  studentIds: string[] = [],
+) {
   const file = await compress(original);
   const ticket = await apiSend(
     'POST',
     '/cms/media',
-    { fileName: file.name, mimeType: file.type, size: file.size, alt, folder },
+    { fileName: file.name, mimeType: file.type, size: file.size, alt, folder, studentIds },
     mediaUploadSchema,
   );
   const sent = await fetch(ticket.uploadUrl, {

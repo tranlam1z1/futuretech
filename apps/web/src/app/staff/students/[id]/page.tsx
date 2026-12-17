@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { use } from 'react';
+import { ConsentCard } from '../../../../features/students/consent-card';
 import { TransferHistory } from '../../../../features/students/transfer-history';
 import { StudentDetailView } from '../../../../features/students/student-detail';
 import { WithStudentAccess } from '../../../../features/students/students-page';
@@ -21,6 +22,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
         {(canManage) => (
           <>
             <StudentDetailView id={id} canManage={canManage} />
+            <ConsentCard base={`/students/${id}`} staff={{ canManage }} />
             <TransferHistory studentId={id} />
           </>
         )}

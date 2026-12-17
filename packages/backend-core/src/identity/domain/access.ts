@@ -127,7 +127,8 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
   ],
   ACCOUNTANT: ['branches:read', 'classes:read', 'finance:read', 'finance:manage'],
   ADMISSIONS: ['branches:read', ...STUDENT_STAFF, 'leads:read', 'leads:work', 'support:work'],
-  CUSTOMER_CARE: ['branches:read', 'students:read', 'support:work'],
+  // D-065 (B4): reads class schedules too, to answer families; still no leads or money.
+  CUSTOMER_CARE: ['branches:read', 'students:read', 'classes:read', 'support:work'],
   MARKETING: ['leads:read', 'reports:read', ...CMS_AUTHOR, 'campaigns:manage'],
   EDITOR: [...CMS_AUTHOR],
   ACADEMIC: [

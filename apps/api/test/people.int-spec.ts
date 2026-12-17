@@ -510,3 +510,120 @@ describe('one-tap re-enrolment', () => {
     await expect(h.prisma.ticket.count({ where: { studentId: child.id } })).resolves.toBe(1);
   });
 });
+
+describe('consent to public photos (Q07, D-065)', () => {
+  const put = (path: string, cookie: string, body: object) =>
+    call(h, 'put', path, cookie).send(body);
+  let asEditor: string;
+  beforeAll(async () => {
+    asEditor = await signInAs(h, await createUser(h, { grants: [{ role: 'EDITOR' }] }));
+  });
+  const media = (studentIds: string[]) =>
+    post('/cms/media', asEditor, {
+      fileName: 'lop.jpg',
+      mimeType: 'image/jpeg',
+      size: 1000,
+      alt: 'Giờ học',
+      studentIds,
+    });
+
+  it('starts at no, is given by a verified parent, and is checked before a photo goes up', async () => {
+    const child = await newStudent();
+    const other = await newStudent();
+    const parent = await parentOf(child.id);
+    expect(
+      (await get(`/me/children/${child.id}/consents`, parent.cookie).expect(200)).body,
+    ).toMatchObject({ granted: false, history: [] });
+    expect((await media([child.id])).status).toBe(400);
+    const search = `/cms/consented-students?q=${encodeURIComponent(child.name)}`;
+    expect((await get(search, asEditor).expect(200)).body.items).toEqual([]);
+
+    await put(`/me/children/${other.id}/consents/public-media`, parent.cookie, {
+      granted: true,
+    }).expect(404);
+    const given = await put(`/me/children/${child.id}/consents/public-media`, parent.cookie, {
+      granted: true,
+    }).expect(200);
+    expect(given.body).toMatchObject({ granted: true });
+    expect((await get(search, asEditor).expect(200)).body.items).toEqual([
+      expect.objectContaining({ id: child.id }),
+    ]);
+    expect((await media([child.id])).status).toBe(201);
+    expect((await media([child.id, other.id])).status).toBe(400);
+    await get(`/cms/consented-students?q=x`, asNorth).expect(403);
+  });
+
+  it('is recorded by staff only with a reference, within their branch', async () => {
+    const child = await newStudent();
+    const path = `/students/${child.id}/consents/public-media`;
+    await put(path, asNorth, { granted: true }).expect(400);
+    await put(path, asSouth, { granted: true, note: 'Phiếu 12' }).expect(404);
+    const saved = await put(path, asNorth, { granted: true, note: 'Phiếu 12' }).expect(200);
+    expect(saved.body.history[0]).toMatchObject({ source: 'STAFF_RECORD', note: 'Phiếu 12' });
+    await get(`/students/${child.id}/consents`, asSouth).expect(404);
+  });
+
+  it('takes the photos off the public site as soon as it is withdrawn', async () => {
+    const child = await newStudent();
+    const parent = await parentOf(child.id);
+    const path = `/me/children/${child.id}/consents/public-media`;
+    await put(path, parent.cookie, { granted: true }).expect(200);
+    const asset = await h.prisma.mediaAsset.create({
+      data: {
+        key: `media/${randomUUID()}`,
+        fileName: 'a.jpg',
+        mimeType: 'image/jpeg',
+        size: 1,
+        alt: 'Ảnh lớp',
+        ready: true,
+        studentIds: [child.id],
+        uploadedBy: randomUUID(),
+      },
+    });
+    const block = await h.prisma.siteBlock.create({
+      data: {
+        kind: 'GALLERY',
+        title: `Q07 ${randomUUID()}`,
+        mediaId: asset.id,
+        published: true,
+        createdBy: randomUUID(),
+      },
+    });
+    const shown = async () =>
+      ((await get('/public/blocks?kind=GALLERY', '').expect(200)).body.items as { id: string }[])
+        .map((b) => b.id)
+        .includes(block.id);
+    expect(await shown()).toBe(true);
+
+    await put(path, parent.cookie, { granted: false }).expect(200);
+    expect(await shown()).toBe(false);
+    await get(`/public/media/${asset.id}`, '').expect(404);
+    const event = await h.prisma.auditEvent.findFirst({
+      where: { objectId: child.id, action: 'consent.withdrawn' },
+    });
+    expect(event?.data).toMatchObject({ withdrawnMedia: 1, source: 'PARENT_PORTAL' });
+  });
+});
+
+describe('job application retention (B18, D-065)', () => {
+  it('deletes applications older than the period and keeps newer ones', async () => {
+    const { purgeOldApplications } = await import('@futuretech/backend-core');
+    const make = (daysAgo: number) =>
+      h.prisma.jobApplication.create({
+        data: {
+          name: 'Ứng viên giả lập',
+          email: `${randomUUID()}@example.test`,
+          position: 'Giáo viên',
+          message: 'x',
+          createdAt: new Date(Date.now() - daysAgo * 24 * 60 * 60_000),
+        },
+      });
+    const [old, fresh] = [await make(400), await make(10)];
+    expect(await purgeOldApplications(h.prisma, 0)).toBe(0);
+    expect(await purgeOldApplications(h.prisma, 365)).toBeGreaterThanOrEqual(1);
+    await expect(h.prisma.jobApplication.findUnique({ where: { id: old.id } })).resolves.toBeNull();
+    await expect(
+      h.prisma.jobApplication.findUnique({ where: { id: fresh.id } }),
+    ).resolves.not.toBeNull();
+  });
+});

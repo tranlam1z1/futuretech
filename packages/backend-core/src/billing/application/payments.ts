@@ -4,6 +4,7 @@ import type { IdentityContext, RequestMeta } from '../../identity/application/co
 import type { Actor } from '../../identity/application/sessions.js';
 import { type Page, paging, requireScope } from '../../identity/application/users.js';
 import { type ReceivableStatus, receivableStatus, vnToday } from '../domain/money.js';
+import { refundQuote } from '../domain/refund.js';
 import {
   balances,
   conflict,
@@ -225,5 +226,41 @@ export async function listReceivables(
     total: sums!.total,
     outstanding: sums!.outstanding,
     overdue: sums!.overdue,
+  };
+}
+
+/**
+ * What the refund policy (D-065) suggests for the whole contract of this instalment. Sessions of
+ * a per-session contract are the number bought; of a per-course one, the class's sessions from
+ * the enrolment on. Used: those that have started, up to the day the enrolment ended.
+ */
+export async function refundQuoteFor(ctx: IdentityContext, actor: Actor, receivableId: string) {
+  const row = await findReceivable(ctx.prisma, actor, receivableId, 'finance:refund');
+  const contract = row.contract;
+  const [enrollment, receivables] = await Promise.all([
+    ctx.prisma.enrollment.findUniqueOrThrow({ where: { id: contract.enrollmentId } }),
+    ctx.prisma.receivable.findMany({ where: { contractId: contract.id }, select: { id: true } }),
+  ]);
+  const paidBy = await netPaid(
+    ctx.prisma,
+    receivables.map((r) => r.id),
+  );
+  const paid = [...paidBy.values()].reduce((a, b) => a + b, 0);
+  const sessions = { classId: contract.classId, status: { not: 'CANCELLED' as const } };
+  const until = new Date(Math.min(Date.now(), enrollment.endedAt?.getTime() ?? Infinity));
+  const [scheduled, used] = await Promise.all([
+    contract.unit === 'COURSE'
+      ? ctx.prisma.classSession.count({
+          where: { ...sessions, startsAt: { gte: enrollment.startedAt } },
+        })
+      : Promise.resolve(contract.quantity),
+    ctx.prisma.classSession.count({
+      where: { ...sessions, startsAt: { gte: enrollment.startedAt, lte: until } },
+    }),
+  ]);
+  return {
+    contractId: contract.id,
+    paid,
+    ...refundQuote({ total: contract.total, paid, sessionsBought: scheduled, sessionsUsed: used }),
   };
 }

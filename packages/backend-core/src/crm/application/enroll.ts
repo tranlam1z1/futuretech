@@ -64,13 +64,9 @@ export async function enrollLead(
         update: {},
       });
     }
-    // The column holds one lead per student. A returning student keeps the first lead's link and
-    // this lead records the profile in its enrolment event (see `enrolledStudentId`).
-    const taken = await tx.lead.count({ where: { studentId, id: { not: id } } });
-    await guarded(tx, id, input.version, {
-      stage: 'ENROLLED',
-      ...(taken ? {} : { studentId }),
-    });
+    // B2b (D-065): a returning student's new lead points straight at the same profile. Leads
+    // enrolled before that kept the link only in their event (see `enrolledStudentId`).
+    await guarded(tx, id, input.version, { stage: 'ENROLLED', studentId });
     await addEvent(tx, id, 'ENROLLED', actor.userId, null, {
       studentId,
       reused: !!input.studentId,

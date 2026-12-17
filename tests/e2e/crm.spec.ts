@@ -119,6 +119,8 @@ test('admissions staff take a lead from the website form to a recorded call', as
   await staff.getByLabel('Hạn (ngày)').fill('2030-01-01');
   await staff.getByRole('button', { name: 'Giao việc' }).click();
   await staff.getByRole('navigation').getByRole('link', { name: 'Việc của tôi' }).click();
+  // The lead page also lists the task; check only once the task page has replaced it.
+  await expect(staff.getByRole('heading', { name: 'Việc của tôi' })).toBeVisible();
   await expect(staff.getByText(`Gọi lại ${run}`)).toBeVisible();
   await staff.getByRole('button', { name: `Xong: Gọi lại ${run}` }).click();
   await expect(staff.getByText(`Gọi lại ${run}`)).toHaveCount(0);

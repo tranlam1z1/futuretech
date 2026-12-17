@@ -1,17 +1,20 @@
 import {
   type Actor,
+  childConsents,
   childSchedule,
   getChild,
   getOwnProfile,
   listChildren,
   ownSchedule,
+  type RequestMeta,
+  setChildConsent,
 } from '@futuretech/backend-core';
-import { scheduleQuerySchema } from '@futuretech/contracts';
-import { Controller, Get, Inject, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import { parentConsentInputSchema, scheduleQuerySchema } from '@futuretech/contracts';
+import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Put, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Require } from '../../common/access.decorators.js';
-import { CurrentActor } from '../../common/request-context.js';
-import { ZodPipe } from '../../common/zod.js';
+import { CurrentActor, Meta } from '../../common/request-context.js';
+import { ApiZodBody, ZodPipe } from '../../common/zod.js';
 import { Dependencies } from '../../infra/dependencies.js';
 
 @ApiTags('portal')
@@ -41,6 +44,25 @@ export class PortalController {
     // The same object rule as the profile: a verified link to this very account.
     await getChild(this.dependencies.identity, actor, id);
     return childSchedule(this.dependencies.identity, id, range);
+  }
+
+  @Get('children/:id/consents')
+  @Require('children:read')
+  consents(@CurrentActor() actor: Actor, @Param('id', ParseUUIDPipe) id: string) {
+    return childConsents(this.dependencies.identity, actor, id);
+  }
+
+  /** Q07: a verified parent gives or withdraws consent for public photos of their child. */
+  @Put('children/:id/consents/public-media')
+  @Require('children:read')
+  @ApiZodBody(parentConsentInputSchema)
+  setConsent(
+    @CurrentActor() actor: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(parentConsentInputSchema)) body: { granted: boolean },
+    @Meta() meta: RequestMeta,
+  ) {
+    return setChildConsent(this.dependencies.identity, actor, id, body, meta);
   }
 
   @Get('student/schedule')

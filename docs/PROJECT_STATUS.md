@@ -1,5 +1,13 @@
 # Project Status
 
+## Quyết định thay PO, D-065 (2026-12-17, REVIEW)
+
+- Mã: B1 (bắt đầu muộn, học vụ hoàn thành buổi quá giờ đã điểm danh), B2b (bỏ unique lead–học viên), B3 (gán doanh thu theo lead gần nhất trước hợp đồng), B4 (CSKH xem lịch lớp), B18 (xóa hồ sơ ứng tuyển sau 365 ngày), Q04 (bảo lưu tối đa 2 lần; gợi ý hoàn phí), Q07 (đồng ý đăng ảnh của phụ huynh; ảnh công khai phải gắn trẻ đã đồng ý; rút đồng ý thì gỡ ảnh).
+- Migration `20261224000000_po_delegated_policies` (chỉ thêm, đổi index, điền bù liên kết lead); đã áp vào DB dev.
+- Kiểm tra: format:check, lint 10/10, typecheck 10/10, `tsc -p tests`, build 6/6 exit 0; unit backend-core 242, web 120, ui 3; integration (DB tạm, đã xóa) api 314/314, database 29, worker 2; `prisma migrate diff` rỗng; câu điền bù chạy thử đúng trong giao dịch rollback.
+- E2E (DB tạm, TZ=UTC, web cổng 3100 vì 3000 bị tiến trình khác giữ): 29 passed, 2 skipped, 5 failed lần đầu. 3 lỗi do spec gắn cứng origin 3000: chạy bản sao tạm đổi origin thì assessment đạt, crm lộ lỗi chờ trang (đã sửa spec, 4/4 đạt). curriculum ×2 (tải tệp, CORS kho lưu trữ chỉ cho 3000): **chưa kiểm được**.
+- Chưa E2E cho màn mới (thẻ đồng ý, gắn trẻ vào ảnh, gợi ý hoàn phí, nút hoàn thành buổi đã qua); có unit web cho thẻ đồng ý. Q07 chưa được luật sư rà soát: chưa dùng dữ liệu thật.
+
 ## Việc không phụ thuộc ai (2026-12-17)
 
 - .xlsx: đã giới hạn dung lượng sau giải nén (D-064). backend-core typecheck, lint, unit 235/235, prettier đạt. Chưa chạy integration, E2E cho thay đổi này.

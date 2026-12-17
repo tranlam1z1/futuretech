@@ -10,6 +10,8 @@ import {
   listStudents,
   type RequestMeta,
   revokeStudentAccess,
+  setStudentConsent,
+  studentConsents,
   updateGuardian,
   updateStudent,
 } from '@futuretech/backend-core';
@@ -20,6 +22,7 @@ import {
   addGuardianSchema,
   type PageQuery,
   pageQuerySchema,
+  staffConsentInputSchema,
   type StudentInput,
   studentInputSchema,
   type UpdateGuardianInput,
@@ -37,6 +40,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -95,6 +99,25 @@ export class StudentsController {
     @Meta() meta: RequestMeta,
   ) {
     return updateStudent(this.ctx, actor, id, body, meta);
+  }
+
+  @Get('students/:id/consents')
+  @Require('students:read')
+  consents(@CurrentActor() actor: Actor, @Id() id: string) {
+    return studentConsents(this.ctx, actor, id);
+  }
+
+  /** Q07: from a signed paper form or a parent's request; the note says which. */
+  @Put('students/:id/consents/public-media')
+  @Require('students:manage')
+  @ApiZodBody(staffConsentInputSchema)
+  setConsent(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Body(new ZodPipe(staffConsentInputSchema)) body: { granted: boolean; note: string },
+    @Meta() meta: RequestMeta,
+  ) {
+    return setStudentConsent(this.ctx, actor, id, body, meta);
   }
 
   @Post('students/:id/guardians')

@@ -9,6 +9,7 @@ import { FamilyResults } from '../assessment/family-results';
 import { PortalSchedule } from '../academic/portal-schedule';
 import { ChildExtras } from '../family/family-panels';
 import { MessagesCard } from '../family/messages-card';
+import { ConsentCard } from '../students/consent-card';
 import { ProfileCard } from './profile-card';
 
 /** Only children with a verified link come back from the server. */
@@ -55,6 +56,7 @@ export function ParentView() {
       <FamilyResults key={current.id} base={`/me/children/${current.id}`} />
       <ChildExtras key={`extra-${current.id}`} childId={current.id} />
       <MessagesCard key={`messages-${current.id}`} path={`/me/children/${current.id}/messages`} />
+      <ConsentCard key={`consent-${current.id}`} base={`/me/children/${current.id}`} />
     </>
   );
 }

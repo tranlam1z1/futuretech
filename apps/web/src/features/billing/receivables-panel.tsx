@@ -4,6 +4,7 @@ import {
   financeReportSchema,
   paymentResultSchema,
   receivableListSchema,
+  refundQuoteSchema,
 } from '@futuretech/contracts';
 import {
   Button,
@@ -26,6 +27,13 @@ import { apiGet, apiSend } from '../../lib/api-client';
 import { METHOD_LABELS, RECEIVABLE_LABELS, vnd } from './format';
 
 type Row = z.infer<typeof receivableListSchema>['items'][number];
+
+/** D-065 (Q04). */
+const REFUND_RULES = {
+  NOT_STARTED: 'chưa học buổi nào: hoàn toàn bộ',
+  BEFORE_HALF: 'chưa quá nửa khóa: hoàn phần chưa học, trừ 10% phí',
+  PAST_HALF: 'đã học từ nửa khóa: không hoàn, có thể bảo lưu',
+} as const;
 
 function MoneyDialog({ row, refund, onClose }: { row: Row; refund: boolean; onClose: () => void }) {
   const client = useQueryClient();
@@ -56,6 +64,11 @@ function MoneyDialog({ row, refund, onClose }: { row: Row; refund: boolean; onCl
     },
   });
   const left = refund ? row.paid : row.amount - row.paid;
+  const quote = useQuery({
+    queryKey: ['refund-quote', row.id],
+    queryFn: () => apiGet(`/receivables/${row.id}/refund-quote`, refundQuoteSchema),
+    enabled: refund,
+  });
   return (
     <Dialog
       title={`${refund ? 'Hoàn phí' : 'Ghi thu'} – ${row.studentName}, đợt ${row.seq}`}
@@ -72,6 +85,14 @@ function MoneyDialog({ row, refund, onClose }: { row: Row; refund: boolean; onCl
         <p className="text-sm text-muted-foreground">
           {refund ? 'Đã thu' : 'Còn phải thu'}: {vnd(left)}. Phiếu đã ghi không sửa hay xóa được.
         </p>
+        {refund && quote.data && (
+          <p className="text-sm" role="note">
+            Theo chính sách hoàn phí, cả hợp đồng được hoàn{' '}
+            <strong>{vnd(quote.data.amount)}</strong> ({REFUND_RULES[quote.data.rule]}; đã học{' '}
+            {quote.data.sessionsUsed}/{quote.data.sessionsBought} buổi, đã thu{' '}
+            {vnd(quote.data.paid)}).
+          </p>
+        )}
         <Field label="Số tiền (đồng)">
           <Input
             name="amount"

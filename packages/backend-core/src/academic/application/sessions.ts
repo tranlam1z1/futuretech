@@ -15,6 +15,7 @@ import {
   stale,
   visibleSessions,
 } from './access.js';
+import { attendanceWindowEnd } from '../domain/schedule.js';
 import { sessionItem } from './classes.js';
 import { pinLesson } from './pin.js';
 import { asScheduleConflict, findConflict, scheduleConflict } from './scheduling.js';
@@ -195,16 +196,36 @@ export async function moveSession(
         throw forbidden('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này');
       }
     }
-    if (!(FROM[step] as readonly string[]).includes(session.status)) {
+    const now = Date.now();
+    // B1 (D-065): the academic office may close a session nobody started once it is over, as
+    // long as attendance was taken; it then counts like any other completed session.
+    const closingLate =
+      step === 'complete' &&
+      manages &&
+      (OPEN as readonly string[]).includes(session.status) &&
+      now > session.endsAt.getTime();
+    if (!closingLate && !(FROM[step] as readonly string[]).includes(session.status)) {
       throw conflict('INVALID_STATE', 'Trạng thái buổi học không cho phép thao tác này');
     }
+    if (closingLate) {
+      const taken = await tx.attendance.count({
+        where: { sessionId: id, status: { not: 'EXPECTED' } },
+      });
+      if (!taken) {
+        throw conflict(
+          'NO_ATTENDANCE',
+          'Buổi chưa có điểm danh, cần điểm danh trước khi hoàn thành',
+        );
+      }
+    }
     if (step === 'start') {
-      const now = Date.now();
       if (now < session.startsAt.getTime() - START_EARLY_MS) {
         throw conflict('TOO_EARLY', 'Chưa đến giờ bắt đầu buổi học');
       }
-      if (now > session.endsAt.getTime()) {
-        throw conflict('TOO_LATE', 'Buổi học đã kết thúc');
+      // Teachers may start late while they may still take attendance (to the end of the next
+      // day); after that only the academic office can.
+      if (!manages && now > attendanceWindowEnd(session.startsAt).getTime()) {
+        throw conflict('TOO_LATE', 'Đã quá hạn bắt đầu buổi học, hãy liên hệ học vụ');
       }
     }
     if (step === 'cancel') {
@@ -228,6 +249,7 @@ export async function moveSession(
       objectType: 'session',
       objectId: id,
       branchId: session.class.branchId,
+      ...(closingLate ? { data: { late: true, from: session.status } } : {}),
     });
   });
   return item(await findSession(ctx.prisma, actor, id));

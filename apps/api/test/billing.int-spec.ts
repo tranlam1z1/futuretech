@@ -393,6 +393,26 @@ describe('receipts', () => {
     );
   });
 
+  it('suggests a refund by the D-065 policy, to managers only', async () => {
+    const c = await confirmed();
+    const id = c.receivables[0]!.id;
+    await post(`/receivables/${id}/payments`, asAccountant, {
+      amount: 600_000,
+      method: 'CASH',
+      idempotencyKey: key(),
+    }).expect(200);
+    await get(`/receivables/${id}/refund-quote`, asAccountant).expect(403);
+    // The class starts in the future: no session used, everything paid comes back.
+    const quote = await get(`/receivables/${id}/refund-quote`, asManager).expect(200);
+    expect(quote.body).toMatchObject({
+      contractId: c.id,
+      paid: 600_000,
+      rule: 'NOT_STARTED',
+      amount: 600_000,
+      sessionsUsed: 0,
+    });
+  });
+
   it('leaves refunds to managers, with a reason, up to what was paid', async () => {
     const c = await confirmed();
     const id = c.receivables[0]!.id;

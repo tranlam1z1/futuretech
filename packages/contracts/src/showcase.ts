@@ -80,6 +80,8 @@ export const createMediaSchema = z.object({
   /** Screen readers and search engines read this: required, not optional. */
   alt: z.string().trim().min(1).max(200),
   folder: z.string().trim().max(60).default(''),
+  /** Q07: children who can be recognised in it; each needs their parents' public consent. */
+  studentIds: z.array(z.uuid()).max(30).default([]),
 });
 export type CreateMediaInput = z.infer<typeof createMediaSchema>;
 export const mediaUploadSchema = z.object({ id: z.uuid(), uploadUrl: z.string() });
@@ -90,9 +92,35 @@ export const mediaViewSchema = z.object({
   mimeType: z.string(),
   size: z.number(),
   alt: z.string(),
+  /** Q07: a parent withdrew consent; the file is no longer public. */
+  withdrawn: z.boolean().optional(),
   createdAt: z.string(),
 });
 export const mediaListSchema = z.object({ items: z.array(mediaViewSchema) });
+
+/** Q07: children an editor may tag in a public photo. */
+export const consentedStudentListSchema = z.object({
+  items: z.array(z.object({ id: z.uuid(), name: z.string(), branchName: z.string() })),
+});
+
+export const consentSchema = z.object({
+  purpose: z.literal('PUBLIC_MEDIA'),
+  granted: z.boolean(),
+  history: z.array(
+    z.object({
+      granted: z.boolean(),
+      source: z.enum(['PARENT_PORTAL', 'STAFF_RECORD']),
+      note: z.string().nullable(),
+      recordedBy: z.string(),
+      at: z.string(),
+    }),
+  ),
+});
+export const parentConsentInputSchema = z.object({ granted: z.boolean() });
+export const staffConsentInputSchema = z.object({
+  granted: z.boolean(),
+  note: z.string().trim().min(3).max(300),
+});
 
 export const subscribeSchema = z.object({
   email: z.email().max(200).toLowerCase(),

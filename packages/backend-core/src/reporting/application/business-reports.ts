@@ -5,6 +5,7 @@ import type { Actor } from '../../identity/application/sessions.js';
 import { requireScope } from '../../identity/application/users.js';
 import { branchScope } from '../../identity/domain/access.js';
 import { revenueOf } from '../../billing/application/finance-report.js';
+import { ownerAt } from '../domain/attribution.js';
 
 const DAY = 24 * 60 * 60_000;
 const VN_OFFSET = '+07:00';
@@ -160,20 +161,37 @@ async function revenueByConsultant(
     select: {
       kind: true,
       amount: true,
-      receivable: { select: { contract: { select: { studentId: true } } } },
+      receivable: { select: { contract: { select: { studentId: true, createdAt: true } } } },
     },
   });
   const leads = await ctx.prisma.lead.findMany({
-    where: { studentId: { in: payments.map((p) => p.receivable.contract.studentId) } },
-    select: { studentId: true, assigneeId: true },
+    where: {
+      studentId: { in: [...new Set(payments.map((p) => p.receivable.contract.studentId))] },
+    },
+    select: {
+      studentId: true,
+      assigneeId: true,
+      createdAt: true,
+      events: {
+        where: { kind: 'ENROLLED' },
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        select: { createdAt: true },
+      },
+    },
   });
-  const owner = new Map(leads.map((l) => [l.studentId!, l.assigneeId]));
+  const byStudent = new Map<string, { assigneeId: string | null; at: number }[]>();
+  for (const l of leads) {
+    const list = byStudent.get(l.studentId!) ?? [];
+    list.push({ assigneeId: l.assigneeId, at: (l.events[0]?.createdAt ?? l.createdAt).getTime() });
+    byStudent.set(l.studentId!, list);
+  }
   const totals = new Map<string | null, number>();
   for (const p of payments) {
-    const student = p.receivable.contract.studentId;
-    if (!owner.has(student)) continue;
-    const id = owner.get(student)!;
-    totals.set(id, (totals.get(id) ?? 0) + (p.kind === 'PAYMENT' ? p.amount : -p.amount));
+    const { studentId, createdAt } = p.receivable.contract;
+    const owner = ownerAt(byStudent.get(studentId) ?? [], createdAt.getTime());
+    if (owner === undefined) continue;
+    totals.set(owner, (totals.get(owner) ?? 0) + (p.kind === 'PAYMENT' ? p.amount : -p.amount));
   }
   return totals;
 }

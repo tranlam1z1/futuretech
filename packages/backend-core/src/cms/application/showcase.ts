@@ -13,6 +13,7 @@ import type { IdentityContext, RequestMeta } from '../../identity/application/co
 import type { Actor } from '../../identity/application/sessions.js';
 import { requireScope } from '../../identity/application/users.js';
 import { DomainError } from '../../identity/domain/errors.js';
+import { consentedIds, requireConsent } from '../../people/application/consents.js';
 
 const notFound = () => new DomainError('not_found', 'NOT_FOUND', 'Không tìm thấy dữ liệu');
 const invalid = (message: string) => new DomainError('validation', 'VALIDATION', message);
@@ -26,6 +27,8 @@ export async function createMedia(
   requireScope(actor, 'cms:author');
   const problem = uploadProblem(input.mimeType, input.size);
   if (problem) throw invalid(problem);
+  // Q07: only children whose parents agreed may be shown on the public site.
+  await requireConsent(ctx.prisma, input.studentIds);
   const key = `media/${randomUUID()}`;
   const row = await ctx.prisma.mediaAsset.create({
     data: { ...input, key, uploadedBy: actor.userId },
@@ -55,8 +58,11 @@ export async function completeMedia(
     throw invalid('Nội dung tệp không đúng loại đã khai');
   }
   await storage.remove(`${row.key}.upload`);
+  // A parent may have withdrawn consent between the upload request and now.
+  const yes = await consentedIds(ctx.prisma, row.studentIds);
+  const withdrawn = row.withdrawn || row.studentIds.some((s) => !yes.has(s));
   await ctx.prisma.$transaction(async (tx) => {
-    await tx.mediaAsset.update({ where: { id }, data: { ready: true } });
+    await tx.mediaAsset.update({ where: { id }, data: { ready: true, withdrawn } });
     await recordAudit(tx, meta, {
       actorId: actor.userId,
       action: 'cms.media_added',
@@ -81,6 +87,7 @@ export async function listMedia(ctx: IdentityContext, actor: Actor) {
       size: r.size,
       alt: r.alt,
       folder: r.folder,
+      withdrawn: r.withdrawn,
       createdAt: r.createdAt.toISOString(),
     })),
   };
@@ -89,7 +96,11 @@ export async function listMedia(ctx: IdentityContext, actor: Actor) {
 /** A short-lived link to the file. Public only while a visible block uses it; staff always. */
 export async function mediaLink(ctx: IdentityContext, storage: Storage, id: string, actor?: Actor) {
   const row = await ctx.prisma.mediaAsset.findFirst({
-    where: { id, ready: true, ...(actor ? {} : { blocks: { some: visibleNow() } }) },
+    where: {
+      id,
+      ready: true,
+      ...(actor ? {} : { withdrawn: false, blocks: { some: visibleNow() } }),
+    },
   });
   if (actor) requireScope(actor, 'cms:read');
   if (!row) throw notFound();
@@ -131,7 +142,12 @@ const view = (row: Row) => ({
 
 export async function listPublicBlocks(ctx: IdentityContext, kind?: BlockKind) {
   const rows = await ctx.prisma.siteBlock.findMany({
-    where: { ...visibleNow(), ...(kind ? { kind } : {}) },
+    where: {
+      ...visibleNow(),
+      ...(kind ? { kind } : {}),
+      // Q07: a photo whose child's parents withdrew consent leaves the site with its block.
+      OR: [{ mediaId: null }, { media: { withdrawn: false } }],
+    },
     include,
     orderBy: [{ sort: 'asc' }, { createdAt: 'desc' }],
     take: 200,

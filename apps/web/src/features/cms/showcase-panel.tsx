@@ -6,6 +6,7 @@ import {
   type BlockView,
   blockListSchema,
   blockViewSchema,
+  consentedStudentListSchema,
   MEDIA_TYPES,
   mediaListSchema,
 } from '@futuretech/contracts';
@@ -33,10 +34,27 @@ const toIso = (value: string) => (value ? new Date(`${value}:00+07:00`).toISOStr
 
 function MediaUpload() {
   const client = useQueryClient();
+  // Q07: children who can be recognised; only those whose parents agreed can be picked.
+  const [tagged, setTagged] = useState<{ id: string; name: string }[]>([]);
   const upload = useMutation({
     mutationFn: ({ file, alt, folder }: { file: File; alt: string; folder: string }) =>
-      uploadMedia(file, alt, folder),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['cms-media'] }),
+      uploadMedia(
+        file,
+        alt,
+        folder,
+        tagged.map((t) => t.id),
+      ),
+    onSuccess: () => {
+      setTagged([]);
+      return client.invalidateQueries({ queryKey: ['cms-media'] });
+    },
+  });
+  const [search, setSearch] = useState('');
+  const found = useQuery({
+    queryKey: ['consented-students', search],
+    queryFn: () =>
+      apiGet(`/cms/consented-students?q=${encodeURIComponent(search)}`, consentedStudentListSchema),
+    enabled: search.trim().length >= 2,
   });
   return (
     <form
@@ -68,9 +86,53 @@ function MediaUpload() {
       <Button type="submit" disabled={upload.isPending}>
         Tải lên
       </Button>
-      <p className="w-full text-sm text-muted-foreground">
-        Chỉ đăng ảnh trẻ em khi phụ huynh đã đồng ý.
-      </p>
+      <div className="w-full space-y-1 text-sm">
+        <Field label="Trẻ nhận ra được trong ảnh (tìm theo tên)">
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} maxLength={100} />
+        </Field>
+        {found.data && (
+          <ul aria-label="Học viên đã được phụ huynh đồng ý" className="flex flex-wrap gap-2">
+            {found.data.items.length === 0 && (
+              <li className="text-muted-foreground">
+                Không có học viên nào tên này mà phụ huynh đã đồng ý đăng ảnh.
+              </li>
+            )}
+            {found.data.items
+              .filter((s) => !tagged.some((t) => t.id === s.id))
+              .map((s) => (
+                <li key={s.id}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setTagged([...tagged, { id: s.id, name: s.name }])}
+                  >
+                    Thêm {s.name} ({s.branchName})
+                  </Button>
+                </li>
+              ))}
+          </ul>
+        )}
+        {tagged.length > 0 && (
+          <p>
+            Trong ảnh:{' '}
+            {tagged.map((t) => (
+              <Button
+                key={t.id}
+                type="button"
+                variant="outline"
+                aria-label={`Bỏ ${t.name}`}
+                onClick={() => setTagged(tagged.filter((x) => x.id !== t.id))}
+              >
+                {t.name} ×
+              </Button>
+            ))}
+          </p>
+        )}
+        <p className="text-muted-foreground">
+          Chỉ đăng ảnh có trẻ khi phụ huynh đã đồng ý; ghi tên mọi trẻ nhận ra được. Khi phụ huynh
+          rút lại đồng ý, ảnh tự gỡ khỏi website.
+        </p>
+      </div>
     </form>
   );
 }
@@ -160,6 +222,7 @@ function BlockDialog({
             {media.data?.items.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.folder ? `${m.folder} / ${m.alt}` : m.alt}
+                {m.withdrawn ? ' (đã gỡ: phụ huynh rút đồng ý)' : ''}
               </option>
             ))}
           </Select>

@@ -1,5 +1,30 @@
 # Decision Log
 
+## D-065 (2026-12-17, PO ủy quyền: "tự làm hết, không cần hỏi lại")
+
+Agent tự chốt các câu đang chờ PO. Tất cả là mặc định sửa được; PO muốn đổi thì ghi quyết định mới.
+
+- **B1 buổi quá giờ chưa bấm "Bắt đầu":** giáo viên được bắt đầu muộn tới hết ngày hôm sau (bằng hạn điểm danh). Học vụ/quản lý cơ sở được hoàn thành buổi đã qua giờ còn ở trạng thái Dự kiến/Đã xác nhận nếu buổi đã có điểm danh; audit ghi `late: true`. Buổi đó tính vào chứng chỉ, báo cáo như mọi buổi hoàn thành.
+- **B2b:** bỏ unique `leads.student_id` (migration chỉ đổi index, không xóa dữ liệu). Lead tái đăng ký trỏ thẳng hồ sơ cũ; lead cũ chỉ có liên kết trong sự kiện được điền bù.
+- **B3 (thay phần doanh thu của D-057):** tiền thu ròng của mỗi hợp đồng tính cho người phụ trách lead nhập học gần nhất trước ngày lập hợp đồng; không có thì lead đầu tiên; học viên không qua lead thì không tính cho ai.
+- **B4, B8:** CUSTOMER_CARE thêm `classes:read` (xem lịch lớp để trả lời phụ huynh); vẫn không xem lead, tiền. Phần còn lại giữ D-061.
+- **B5, B13:** giữ D-062 (đã xác nhận): không quét mã độc.
+- **B9, B14, B16, B19:** giữ D-061, D-062 và quyền `curriculum:author` như đang chạy.
+- **B11 lương, hoa hồng; B15 KPI, JD:** agent không tự đặt con số tiền lương, hoa hồng. Hệ thống giữ chấm công, chỉ tiêu theo cơ sở và báo cáo tư vấn viên (lead, chuyển đổi, doanh thu theo B3). Tính lương làm ngoài hệ thống tới khi có bảng lương thật.
+- **B17:** tư vấn viên không ghi danh vào lớp; học vụ ghi danh.
+- **B18:** hồ sơ ứng tuyển tự xóa sau 365 ngày kể từ khi nộp (`APPLICATION_RETENTION_DAYS`, 0 = giữ). Worker chạy mỗi ngày.
+- **Q04 bảo lưu:** tối đa 2 lần mỗi ghi danh, cần lý do. **Chuyển lớp** cùng khóa: hợp đồng, tiền giữ nguyên; khác khóa: cho nghỉ, hoàn theo chính sách, lập hợp đồng mới.
+- **Q04 hoàn phí:** chưa học buổi nào: hoàn toàn bộ đã thu; học chưa tới nửa số buổi: hoàn phần đã thu vượt giá trị buổi đã học, trừ 10%; từ nửa khóa: không hoàn, chỉ bảo lưu. Buổi đã diễn ra tính là đã học dù vắng. Hệ thống chỉ gợi ý; quản lý vẫn tự ghi số tiền, có audit.
+- **Q05 ưu đãi:** mỗi hợp đồng một ưu đãi, không cộng dồn (như đang chạy). Bảng giá thật do quản lý nhập.
+- **Q07 dữ liệu trẻ em:**
+  - Đăng ảnh, video có trẻ nhận ra được lên website, mạng xã hội cần đồng ý của phụ huynh đã xác minh (bật trên cổng phụ huynh) hoặc phiếu giấy do nhân viên ghi kèm số phiếu. Không có bản ghi = không đồng ý.
+  - Tải ảnh lên thư viện website phải chọn trẻ có trong ảnh; chỉ chọn được trẻ đã đồng ý. Rút đồng ý thì ảnh tự gỡ khỏi website; đồng ý lại không tự đăng lại.
+  - Ảnh trong báo cáo sau buổi chỉ gửi riêng gia đình của trẻ, không cần đồng ý này.
+  - Lưu giữ: hồ sơ học viên và chứng từ tiền không tự xóa. Yêu cầu xóa, xuất dữ liệu của phụ huynh xử lý thủ công qua phiếu phản hồi.
+  - Mã hóa: dùng mã hóa ổ đĩa/volume máy chủ và bản sao lưu đã mã hóa; không mã hóa từng trường trong ứng dụng.
+  - **Cần luật sư rà soát** theo NĐ 13/2023 và Luật Bảo vệ dữ liệu cá nhân trước khi dùng dữ liệu thật; agent không xác nhận được tuân thủ pháp lý.
+- Vẫn BLOCKED vì cần tài khoản, bên ngoài (không phải quyết định): B12, Q08, Q02, Q09, Google OAuth/SMS, GA4/Pixel, nội dung thương hiệu Q01/Q12.
+
 ## D-064 (2026-12-17, chờ xác nhận)
 
 - Nhập .xlsx: giải nén thử từng mục trước khi đọc, tổng tối đa 40 MB, tối đa 500 mục, không nhận ZIP64. Không tin kích thước khai báo trong tệp.

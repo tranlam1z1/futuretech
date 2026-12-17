@@ -1,5 +1,17 @@
 # Handover
 
+## Quyết định thay PO, D-065 (2026-12-17)
+
+- PO giao: "tự làm hết, không cần hỏi lại". Quyết định ở D-065; `BLOCKERS_AND_DECISIONS.md` có ghi chú đầu trang.
+- File mới: `billing/domain/refund{,.spec}.ts`, `reporting/domain/attribution{,.spec}.ts`, `people/application/consents.ts`, `operations/application/retention.ts`, `web/src/features/students/consent-card{,.test}.tsx`, migration `20261224000000_po_delegated_policies`.
+- File sửa chính: `academic/application/{sessions,enrollments}.ts`, `crm/application/enroll.ts`, `reporting/application/business-reports.ts`, `billing/application/payments.ts`, `cms/application/showcase.ts`, `identity/domain/access.ts`, `env.ts`, `schema.prisma`, controller billing/portal/showcase/students, `worker/src/main.ts`, `.env.example` (`APPLICATION_RETENTION_DAYS`), UI session-lifecycle, receivables-panel, showcase-panel, parent-view, trang hồ sơ học viên, `tests/e2e/crm.spec.ts` (chờ trang việc trước khi kiểm).
+- API mới: `GET/PUT /students/:id/consents[/public-media]`, `GET/PUT /me/children/:id/consents[/public-media]`, `GET /cms/consented-students?q=`, `GET /receivables/:id/refund-quote`. `POST /cms/media` nhận `studentIds`.
+- Lệnh đã chạy: `db:generate`, `format:check`, `lint`, `typecheck`, `tsc -p tests/tsconfig.json`, `test`, `build`, integration api/database/worker trên DB tạm `futuretech_d065` (đã xóa), `prisma migrate diff`, `db:migrate:deploy` trên DB dev, Playwright với config tạm cổng 3100 (đã xóa).
+- Kết quả thật: tất cả cổng tĩnh và unit đạt; integration api 314/314; E2E xem PROJECT_STATUS (curriculum tải tệp chưa kiểm được ở cổng 3100).
+- Không đụng: thay đổi .xlsx chưa commit của phiên khác.
+- Blocker: Q07 cần luật sư rà soát trước dữ liệu thật; lương/hoa hồng (B11) cần bảng lương thật; mục C vẫn chờ tài khoản bên ngoài.
+- Task tiếp theo: E2E trên cổng 3000 (khi tiến trình đang giữ cổng được tắt) gồm curriculum; thử tay thẻ đồng ý, gắn trẻ vào ảnh, gợi ý hoàn phí, nút "Hoàn thành buổi đã qua"; PO xem lại D-065; commit khi được phép.
+
 ## Việc không phụ thuộc ai (2026-12-17)
 
 - File đổi: `packages/backend-core/src/integrations/application/xlsx{,.spec}.ts`, tài liệu.

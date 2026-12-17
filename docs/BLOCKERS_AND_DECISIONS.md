@@ -1,5 +1,7 @@
 # Blocker và câu hỏi cần xác nhận
 
+> **2026-12-17: PO ủy quyền agent tự quyết (D-065).** B1, B2b, B3, B4, B5, B8–B11, B13–B19, Q04, Q05, Q07 đã có quyết định mặc định và mã tương ứng; xem D-065. Bảng dưới giữ để tra lịch sử. Còn mở: Q07 cần luật sư rà soát trước dữ liệu thật; mục C (tài khoản, dịch vụ ngoài) và B12 vẫn BLOCKED.
+
 ## Bổ sung đợt 9
 
 | Mã  | Câu hỏi                                                                                       | Đang áp dụng                                    |

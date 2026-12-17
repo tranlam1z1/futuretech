@@ -137,6 +137,7 @@ async function findEnrollment(db: Db, actor: Actor, id: string) {
 }
 
 type Change = 'hold' | 'resume' | 'drop' | 'complete';
+export const MAX_HOLDS = 2;
 const FROM: Record<Change, string[]> = {
   hold: ['ACTIVE'],
   resume: ['HOLD'],
@@ -161,6 +162,15 @@ export async function changeEnrollment(
       throw conflict('INVALID_STATE', 'Trạng thái ghi danh không cho phép thao tác này');
     }
     if (change === 'resume') await requireSeat(tx, row.classId, row.class.capacity);
+    if (change === 'hold') {
+      // D-065 (Q04): a place is held at most twice per enrolment.
+      const holds = await tx.auditEvent.count({
+        where: { objectType: 'enrollment', objectId: id, action: 'enrollment.held' },
+      });
+      if (holds >= MAX_HOLDS) {
+        throw conflict('HOLD_LIMIT', `Mỗi ghi danh chỉ bảo lưu tối đa ${MAX_HOLDS} lần`);
+      }
+    }
     const ended = change === 'drop' || change === 'complete';
     const updated = await tx.enrollment.update({
       where: { id },

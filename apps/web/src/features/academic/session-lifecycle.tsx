@@ -20,6 +20,8 @@ export function SessionLifecycle({ session }: { session: SessionDetail }) {
     (session.status === 'TEACHING' || session.status === 'COMPLETED') &&
     me.data?.permissions.includes('assessment:work');
   const [confirming, setConfirming] = useState(false);
+  // When the page was opened; the server checks the time again.
+  const [openedAt] = useState(() => Date.now());
   const move = useMutation({
     mutationFn: (step: 'confirm' | 'start' | 'complete') =>
       apiAction(`/sessions/${session.id}/${step}`),
@@ -59,6 +61,13 @@ export function SessionLifecycle({ session }: { session: SessionDetail }) {
             Bắt đầu buổi học
           </Button>
         )}
+        {(session.status === 'PLANNED' || session.status === 'CONFIRMED') &&
+          session.canManage &&
+          new Date(session.endsAt).getTime() < openedAt && (
+            <Button variant="outline" disabled={move.isPending} onClick={() => setConfirming(true)}>
+              Hoàn thành buổi đã qua
+            </Button>
+          )}
         {session.status === 'TEACHING' && session.canRecord && (
           <Button disabled={move.isPending} onClick={() => setConfirming(true)}>
             Hoàn thành buổi học
@@ -81,6 +90,8 @@ export function SessionLifecycle({ session }: { session: SessionDetail }) {
         <Dialog title={`Hoàn thành buổi ${session.number}`} onClose={() => setConfirming(false)}>
           <p className="mb-3 text-sm">
             Sau khi hoàn thành, buổi không mở lại được. Hãy kiểm tra điểm danh trước.
+            {session.status !== 'TEACHING' &&
+              ' Buổi chưa được bắt đầu; chỉ hoàn thành được khi đã điểm danh.'}
           </p>
           <FormError message={move.error?.message} />
           <div className="mt-3 flex justify-end gap-2">

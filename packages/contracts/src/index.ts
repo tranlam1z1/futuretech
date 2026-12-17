@@ -2070,6 +2070,15 @@ export const paymentResultSchema = paymentRow.extend({
   receivableId: z.string(),
   duplicate: z.boolean(),
 });
+/** D-065 refund policy: a suggestion for the whole contract, not a limit. */
+export const refundQuoteSchema = z.object({
+  contractId: z.string(),
+  paid: z.number().int(),
+  rule: z.enum(['NOT_STARTED', 'BEFORE_HALF', 'PAST_HALF']),
+  amount: z.number().int(),
+  sessionsBought: z.number().int(),
+  sessionsUsed: z.number().int(),
+});
 export const contractQuerySchema = pageQuerySchema.extend({
   status: z.enum(['DRAFT', 'CONFIRMED', 'CANCELLED']).optional(),
   classId: z.uuid().optional(),

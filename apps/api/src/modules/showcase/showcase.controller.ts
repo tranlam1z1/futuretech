@@ -5,6 +5,7 @@ import {
   listJobApplications,
   checkCertificate,
   completeMedia,
+  consentedStudents,
   courseFacts,
   pageExtras,
   restoreRevision,
@@ -198,6 +199,13 @@ export class ShowcaseController {
     @Meta() meta: RequestMeta,
   ) {
     return updateBlock(this.ctx, actor, id, body, meta);
+  }
+
+  /** Q07: children an editor may tag in a public photo (parents agreed). */
+  @Get('cms/consented-students')
+  @Require('cms:author')
+  consented(@CurrentActor() actor: Actor, @Query('q') q?: string) {
+    return consentedStudents(this.ctx, actor, String(q ?? '').slice(0, 100));
   }
 
   @Get('cms/media')

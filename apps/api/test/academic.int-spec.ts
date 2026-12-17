@@ -461,6 +461,18 @@ describe('enrolments', () => {
       'enrollment.transferred',
     ]);
   });
+
+  it('holds a place at most twice per enrolment (Q04)', async () => {
+    const made = await createClass({ startDay: 185 });
+    const kid = await newStudent();
+    const id = (await enroll(made.res.body.id, kid.id).expect(201)).body.id as string;
+    for (let i = 0; i < 2; i++) {
+      await post(`/enrollments/${id}/hold`, asNorth, { reason: 'Gia đình bận' }).expect(200);
+      await post(`/enrollments/${id}/resume`, asNorth).expect(200);
+    }
+    const third = await post(`/enrollments/${id}/hold`, asNorth, { reason: 'Lần ba' });
+    expect([third.status, third.body.code]).toEqual([409, 'HOLD_LIMIT']);
+  });
 });
 
 describe('makeup', () => {
@@ -609,6 +621,35 @@ describe('attendance', () => {
       200,
     );
     await mark(old.sessionId, asSouth, [record]).expect(404);
+  });
+
+  it('lets a teacher start late until the end of the next day (B1)', async () => {
+    const recent = await started(30);
+    await post(`/sessions/${recent.sessionId}/confirm`, asNorth).expect(200);
+    await post(`/sessions/${recent.sessionId}/start`, recent.t.cookie).expect(200);
+
+    const old = await started(24 * 4);
+    await post(`/sessions/${old.sessionId}/confirm`, asNorth).expect(200);
+    const late = await post(`/sessions/${old.sessionId}/start`, old.t.cookie);
+    expect([late.status, late.body.code]).toEqual([409, 'TOO_LATE']);
+  });
+
+  it('lets the academic office close a past session nobody started, once attendance is taken (B1)', async () => {
+    const old = await started(24 * 4);
+    const early = await post(`/sessions/${old.sessionId}/complete`, asNorth);
+    expect([early.status, early.body.code]).toEqual([409, 'NO_ATTENDANCE']);
+    await mark(old.sessionId, asNorth, [{ studentId: old.kids[0]!.id, status: 'PRESENT' }]).expect(
+      200,
+    );
+    const teacher = await post(`/sessions/${old.sessionId}/complete`, old.t.cookie);
+    expect([teacher.status, teacher.body.code]).toEqual([409, 'INVALID_STATE']);
+    await post(`/sessions/${old.sessionId}/complete`, asSouth).expect(404);
+    const done = await post(`/sessions/${old.sessionId}/complete`, asNorth).expect(200);
+    expect(done.body.status).toBe('COMPLETED');
+    const audit = await h.prisma.auditEvent.findFirst({
+      where: { objectId: old.sessionId, action: 'session.completed' },
+    });
+    expect(audit?.data).toMatchObject({ late: true, from: 'PLANNED' });
   });
 
   it('is open to the assistant and closed to other teachers', async () => {

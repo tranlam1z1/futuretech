@@ -1,6 +1,7 @@
 import {
   createPushJob,
   createReminderJob,
+  createRetentionJob,
   loadDotEnv,
   logRedactPaths,
   parseEnv,
@@ -52,6 +53,19 @@ if (push) {
   ).unref();
 }
 
+const RETENTION_INTERVAL_MS = 24 * 60 * 60_000;
+const retention = createRetentionJob(env.DATABASE_URL, {
+  applicationDays: env.APPLICATION_RETENTION_DAYS,
+});
+// Idempotent: deleting what is already gone deletes nothing.
+const purge = () =>
+  retention
+    .run()
+    .then((deleted) => log.info({ deleted }, 'retention done'))
+    .catch((err: unknown) => log.error({ err }, 'retention failed'));
+void purge();
+setInterval(() => void purge(), RETENTION_INTERVAL_MS).unref();
+
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 async function shutdown(signal: string): Promise<void> {
@@ -62,6 +76,7 @@ async function shutdown(signal: string): Promise<void> {
     await worker.close(); // waits for the active job
     await connection.quit();
     await reminders.close();
+    await retention.close();
     await push?.close();
     process.exit(0);
   } catch (err) {
