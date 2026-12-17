@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Button, Card, Field, Input, Select } from '@futuretech/ui';
-import { getSchedule, listPages } from '../../../lib/public-api';
+import { getSchedule, listPages, siteUrl } from '../../../lib/public-api';
 import { getT } from '../../../lib/locale';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t('Lịch khai giảng', 'Class schedule') };
+  return {
+    title: t('Lịch khai giảng', 'Class schedule'),
+    alternates: { canonical: `${siteUrl()}/schedule` },
+  };
 }
 
 type Props = { searchParams: Promise<{ branch?: string; course?: string; age?: string }> };

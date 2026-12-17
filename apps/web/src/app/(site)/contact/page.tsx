@@ -2,12 +2,19 @@ import type { Metadata } from 'next';
 import { PageBody } from '../../../components/page-body';
 import { FacebookFeed } from '../../../features/site/facebook-feed';
 import { LeadForm } from '../../../features/site/lead-form';
-import { getBranches, getPage, getSite, getTrialSlots, listPages } from '../../../lib/public-api';
+import {
+  getBranches,
+  getPage,
+  getSite,
+  getTrialSlots,
+  listPages,
+  siteUrl,
+} from '../../../lib/public-api';
 import { getT } from '../../../lib/locale';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t('Liên hệ', 'Contact') };
+  return { title: t('Liên hệ', 'Contact'), alternates: { canonical: `${siteUrl()}/contact` } };
 }
 
 export default async function Page({

@@ -10,14 +10,14 @@ import { today } from '../../lib/time';
 const anything = { safeParse: (data: unknown) => ({ success: true as const, data }) };
 const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
 
-function campaign() {
+function campaign(variant?: string) {
   const query = new URLSearchParams(window.location.search);
   const pick = (key: string) => query.get(`utm_${key}`)?.slice(0, 150) || undefined;
   return {
     source: pick('source'),
     medium: pick('medium'),
     campaign: pick('campaign'),
-    content: pick('content'),
+    content: [variant, pick('content')].filter(Boolean).join('|').slice(0, 150) || undefined,
     term: pick('term'),
   };
 }
@@ -29,6 +29,7 @@ export function LeadForm({
   defaultProgram,
   slots = [],
   quick = false,
+  variant,
 }: {
   branches: { code: string; name: string }[];
   programs?: string[];
@@ -37,6 +38,8 @@ export function LeadForm({
   slots?: { id: string; branchCode: string; startsAt: string; title: string }[];
   /** The short home-page variant: no email or question. */
   quick?: boolean;
+  /** Which version of an A/B tested landing page the visitor saw. */
+  variant?: string;
 }) {
   const [branchCode, setBranchCode] = useState(branches[0]?.code ?? '');
   const t = useT();
@@ -74,7 +77,7 @@ export function LeadForm({
           trialSlotId: text(form, 'trialSlotId') || undefined,
           consent: true,
           website: text(form, 'website'),
-          utm: campaign(),
+          utm: campaign(variant),
         });
       }}
     >

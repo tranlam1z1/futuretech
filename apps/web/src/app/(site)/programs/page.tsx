@@ -1,15 +1,21 @@
 import { Button, Field, Input, Select } from '@futuretech/ui';
 import type { Metadata } from 'next';
 import { CourseCard } from '../../../components/course-card';
-import { listPages } from '../../../lib/public-api';
+import { listPages, siteUrl } from '../../../lib/public-api';
 import { getT } from '../../../lib/locale';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getT();
-  return { title: t('Khóa học', 'Courses') };
-}
-
 type Props = { searchParams: Promise<{ age?: string; level?: string; program?: string }> };
+
+/** `?program=` is the own page of one training area, with its own title and address. */
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const t = await getT();
+  const { program } = await searchParams;
+  const query = program ? `?${new URLSearchParams({ program })}` : '';
+  return {
+    title: program ?? t('Khóa học', 'Courses'),
+    alternates: { canonical: `${siteUrl()}/programs${query}` },
+  };
+}
 
 /**
  * Every published course, so the filters cover the whole catalogue.
@@ -41,7 +47,20 @@ export default async function Page({ searchParams }: Props) {
   );
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">{t('Khóa học', 'Courses')}</h1>
+      <h1 className="mb-4 text-2xl font-semibold">{program || t('Khóa học', 'Courses')}</h1>
+      {programs.length > 1 && (
+        <nav aria-label={t('Mảng đào tạo', 'Training area')} className="mb-4 flex flex-wrap gap-3">
+          {programs.map((name) => (
+            <a
+              key={name}
+              href={`/programs?${new URLSearchParams({ program: name })}`}
+              className="flex min-h-11 items-center underline"
+            >
+              {name}
+            </a>
+          ))}
+        </nav>
+      )}
       <form className="mb-4 flex flex-wrap items-end gap-3">
         <div className="w-56">
           <Field label={t('Mảng đào tạo', 'Training area')}>

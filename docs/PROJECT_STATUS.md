@@ -1,5 +1,24 @@
 # Project Status
 
+## Đợt 13 (2026-12-17, UNVERIFIED)
+
+- WEB-17: A/B test. Đăng trang `lp-x-b` cạnh `lp-x` thì khách vào `lp-x` được chia hai bản; lead ghi bản đã xem ở `utmContent` (xem ở chi tiết lead, CSV). Chỉ đếm lead, không đếm lượt xem.
+- WEB-03: mỗi mảng đào tạo có địa chỉ, tiêu đề riêng (`/programs?program=…`) và liên kết trên trang khóa học.
+- Đã chạy: `prettier --write`, `typecheck` (10/10). Không chạy test, lint, build, ứng dụng.
+- Việc còn lại chờ PO/bên ngoài (`BLOCKERS_AND_DECISIONS.md`) hoặc cần thêm thư viện.
+- Task tiếp theo: `npm run db:migrate:deploy`, lint, test, build, mở website kiểm.
+
+## Đợt 12 (2026-12-17, UNVERIFIED)
+
+- WEB-21: canonical cho trang chủ, tin tức, khóa học, lịch khai giảng, liên hệ, `/c/*`.
+- WEB-07: khối nội dung có link video TikTok thì nhúng trình phát.
+- WEB-18 (PARTIAL): nút nổi "Chat qua Messenger/Zalo" khi site đã cấu hình link. Chưa có chatbot.
+- WEB-27: nút đổi cỡ chữ (100%/125%). Chưa rà soát tương phản.
+- Đã chạy: `prettier --write`, `typecheck` (10/10). Không chạy test, lint, build, ứng dụng.
+- `PROJECT_PROGRESS_REPORT.md` đã cũ: nhiều mục "còn thiếu" đã có mã từ đợt 10–11 trở đi; chưa chấm lại.
+- Còn lại chủ yếu chờ PO/bên ngoài (`BLOCKERS_AND_DECISIONS.md`). Làm được nhưng chưa làm: WEB-17 (A/B test).
+- Task tiếp theo: `npm run db:migrate:deploy`, lint, test, build, mở website kiểm.
+
 ## Đợt 11 (2026-12-17, UNVERIFIED)
 
 - WEB-26 (PARTIAL): website công khai có nút chuyển Việt/Anh. Nội dung tiếng Anh của trang `<slug>` là trang CMS `en-<slug>` (loại Trang) đã đăng; khối nội dung tiếng Anh đặt ô trang `/en…`. Chưa dịch: cổng nhân viên, giáo viên, phụ huynh, học viên, trang đăng nhập, thông báo lỗi từ API, tên chương trình.

@@ -1,13 +1,18 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CourseCard } from '../../components/course-card';
 import { PageBody } from '../../components/page-body';
 import { LeadForm } from '../../features/site/lead-form';
 import { BlockCard } from '../../components/block-card';
-import { getBlocks, getBranches, getPage, getSite, listPages } from '../../lib/public-api';
+import { getBlocks, getBranches, getPage, getSite, listPages, siteUrl } from '../../lib/public-api';
 import { getT } from '../../lib/locale';
 
 const FEATURED = 3;
+
+export function generateMetadata(): Metadata {
+  return { alternates: { canonical: siteUrl() } };
+}
 
 export default async function HomePage() {
   const t = await getT();

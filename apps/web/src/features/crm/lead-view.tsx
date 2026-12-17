@@ -55,7 +55,9 @@ export function LeadView({ id }: { id: string }) {
   if (lead.isError)
     return <ErrorState description={lead.error.message} onRetry={() => void lead.refetch()} />;
   const l = lead.data;
-  const utm = [l.utm.source, l.utm.medium, l.utm.campaign].filter(Boolean).join(' / ');
+  const utm = [l.utm.source, l.utm.medium, l.utm.campaign, l.utm.content]
+    .filter(Boolean)
+    .join(' / ');
 
   return (
     <div className="space-y-4">

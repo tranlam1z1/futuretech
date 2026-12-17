@@ -1,5 +1,17 @@
 # Changelog
 
+## Đợt 13 (2026-12-17, UNVERIFIED)
+
+- WEB-17: A/B test. Đăng trang `lp-x-b` cạnh `lp-x` thì khách vào `lp-x` được chia hai bản; lead ghi bản đã xem ở `utmContent` (xem ở chi tiết lead, CSV). Chỉ đếm lead, không đếm lượt xem.
+- WEB-03: mỗi mảng đào tạo có địa chỉ, tiêu đề riêng (`/programs?program=…`) và liên kết trên trang khóa học.
+- Đã chạy: `prettier --write`, `typecheck` (10/10). Không chạy test, lint, build, ứng dụng.
+- Việc còn lại chờ PO/bên ngoài (`BLOCKERS_AND_DECISIONS.md`) hoặc cần thêm thư viện.
+- Task tiếp theo: `npm run db:migrate:deploy`, lint, test, build, mở website kiểm.
+
+## Đợt 12 (2026-12-17, UNVERIFIED)
+
+- Canonical các trang website; nhúng video TikTok; nút chat Messenger/Zalo; nút đổi cỡ chữ.
+
 ## Đợt 11 (2026-12-17, UNVERIFIED)
 
 - WEB-26 (PARTIAL): website công khai có nút chuyển Việt/Anh. Nội dung tiếng Anh của trang `<slug>` là trang CMS `en-<slug>` (loại Trang) đã đăng; khối nội dung tiếng Anh đặt ô trang `/en…`. Chưa dịch: cổng nhân viên, giáo viên, phụ huynh, học viên, trang đăng nhập, thông báo lỗi từ API, tên chương trình.

@@ -488,7 +488,7 @@ export async function exportLeads(ctx: IdentityContext, actor: Actor, meta: Requ
     data: { count: rows.length },
   });
   const header = ['Mã', 'Cơ sở', 'Phụ huynh', 'Điện thoại', 'Email', 'Con', 'Chương trình'];
-  header.push('Nguồn', 'Chiến dịch', 'Bước', 'Đồng ý liên hệ', 'Ngày tạo');
+  header.push('Nguồn', 'Chiến dịch', 'Nội dung quảng cáo', 'Bước', 'Đồng ý liên hệ', 'Ngày tạo');
   return toCsv([
     header,
     ...rows.map((l) => [
@@ -501,6 +501,7 @@ export async function exportLeads(ctx: IdentityContext, actor: Actor, meta: Requ
       l.program ?? '',
       l.source,
       l.utmCampaign ?? '',
+      l.utmContent ?? '',
       l.stage,
       l.consent ? 'Có' : 'Không',
       l.createdAt.toISOString().slice(0, 10),

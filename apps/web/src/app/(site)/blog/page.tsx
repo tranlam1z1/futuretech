@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Card } from '@futuretech/ui';
 import { dayKey } from '../../../lib/time';
-import { listPages } from '../../../lib/public-api';
+import { listPages, siteUrl } from '../../../lib/public-api';
 import { getT } from '../../../lib/locale';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t('Tin tức', 'News') };
+  return { title: t('Tin tức', 'News'), alternates: { canonical: `${siteUrl()}/blog` } };
 }
 
 const PAGE_SIZE = 12;

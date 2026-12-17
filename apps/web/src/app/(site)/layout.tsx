@@ -139,6 +139,29 @@ export default async function Layout({ children }: { children: ReactNode }) {
             )}
           </div>
         </footer>
+        {(site.social.messenger || site.social.zalo) && (
+          <div className="sticky bottom-0 flex justify-end gap-2 p-2">
+            {(
+              [
+                ['Messenger', site.social.messenger],
+                ['Zalo', site.social.zalo],
+              ] as const
+            ).map(
+              ([name, url]) =>
+                url && (
+                  <a
+                    key={name}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium shadow focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    {t('Chat qua', 'Chat on')} {name}
+                  </a>
+                ),
+            )}
+          </div>
+        )}
         <ConsentTracking tracking={site.tracking} />
         <PagePopup items={popups?.items ?? []} />
       </div>
