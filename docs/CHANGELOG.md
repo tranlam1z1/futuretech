@@ -1,5 +1,12 @@
 # Changelog
 
+## Hoàn tất test P1 (2026-12-17)
+
+- Gợi ý ưu đãi không còn bỏ sót ưu đãi hết hạn đúng hôm nay. Lịch công khai, lớp và bảng giá trên trang khóa học, hạn mặc định phiếu hỗ trợ tính ngày theo giờ Việt Nam (trước đây lệch một ngày từ 0 đến 7 giờ sáng).
+- Người soạn nội dung của một cơ sở chỉ gắn được trẻ của cơ sở đó vào ảnh.
+- Webhook từ chối thêm các địa chỉ IPv6 dạng `::a.b.c.d`.
+- Thêm component test cho 14 màn P1 và integration test cho điểm theo chương, tự cấp chứng chỉ.
+
 ## Kiểm chứng P1 (2026-12-17)
 
 - Báo cáo kênh tính đúng chi phí mỗi lead và CAC cho chiến dịch bắt đầu vào ngày cuối kỳ báo cáo.

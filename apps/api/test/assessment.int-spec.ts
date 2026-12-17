@@ -715,3 +715,134 @@ describe('P1 verification: question kinds, project files, certificate template',
     ).toBeGreaterThan(0);
   });
 });
+
+describe('P1 verification: chapter scores and certificates issued on completion', () => {
+  const rubric = (scores: [number, number, number, number]) => ({
+    'Hoàn thành yêu cầu': scores[0],
+    'Sáng tạo': scores[1],
+    'Trình bày, giải thích': scores[2],
+    'Tư duy logic': scores[3],
+  });
+
+  async function project(inClass: string, extra: object = {}) {
+    const draft = await post(`/classes/${inClass}/assignments`, teacher.cookie, {
+      kind: 'PROJECT',
+      title: `Dự án ${tag()}`,
+      maxAttempts: 1,
+      ...extra,
+    }).expect(201);
+    await post(`/assignments/${draft.body.id}/publish`, teacher.cookie).expect(200);
+    return draft.body.id as string;
+  }
+
+  async function handInAndGrade(id: string, kid: Kid, scores: [number, number, number, number]) {
+    await post(`/me/student/assignments/${id}/submit`, kid.cookie, { text: 'Bài của em' }).expect(
+      200,
+    );
+    const sub = (await get(`/assignments/${id}/submissions`, teacher.cookie)).body.items.find(
+      (s: { studentId: string }) => s.studentId === kid.id,
+    );
+    await put(`/submissions/${sub.id}/grade`, teacher.cookie, {
+      manualScores: rubric(scores),
+      version: sub.version,
+    }).expect(200);
+  }
+
+  it('groups published scores by chapter in the gradebook (LMS-29)', async () => {
+    const chapter = async (title: string) =>
+      (await post(`/courses/${courseId}/chapters`, asAdmin, { title }).expect(201)).body
+        .id as string;
+    const one = await chapter(`Chương máy ${tag()}`);
+    const two = await chapter(`Chương cảm biến ${tag()}`);
+    await chapter(`Chương trống ${tag()}`);
+    const inClass = await newClass(teacher.id, 700);
+    const kid = await newKid(inClass);
+    const quiet = await newKid(inClass);
+    const a1 = await project(inClass, { chapterId: one });
+    const a2 = await project(inClass, { chapterId: two });
+    await handInAndGrade(a1, kid, [4, 2, 2, 2]); // 10/10
+    await handInAndGrade(a2, kid, [2, 1, 1, 1]); // 5/10
+
+    // Not published yet: the gradebook shows the score, but no chapter share.
+    let book = (await get(`/classes/${inClass}/gradebook`, teacher.cookie).expect(200)).body;
+    let row = book.rows.find((r: { studentId: string }) => r.studentId === kid.id);
+    expect(row.chapters.map((c: { percent: number | null }) => c.percent)).toEqual([null, null]);
+
+    await post(`/assignments/${a1}/grades/publish`, teacher.cookie).expect(200);
+    await post(`/assignments/${a2}/grades/publish`, teacher.cookie).expect(200);
+    book = (await get(`/classes/${inClass}/gradebook`, teacher.cookie).expect(200)).body;
+    row = book.rows.find((r: { studentId: string }) => r.studentId === kid.id);
+    const titleOf = async (chapterId: string) =>
+      (await h.prisma.chapter.findUniqueOrThrow({ where: { id: chapterId } })).title;
+    // Only chapters that have work, in course order; the empty chapter is left out.
+    expect(row.chapters).toEqual([
+      { title: await titleOf(one), percent: 100 },
+      { title: await titleOf(two), percent: 50 },
+    ]);
+    expect(row.averagePercent).toBe(75);
+    const silent = book.rows.find((r: { studentId: string }) => r.studentId === quiet.id);
+    expect(silent.chapters.map((c: { percent: number | null }) => c.percent)).toEqual([null, null]);
+    // A chapter of another course is refused.
+    const otherCourse = (
+      await post('/courses', asAdmin, {
+        programId: (await h.prisma.course.findUniqueOrThrow({ where: { id: courseId } })).programId,
+        code: `C-${tag()}`,
+        name: 'Khóa khác',
+        level: 2,
+        ageMin: 6,
+        ageMax: 12,
+      }).expect(201)
+    ).body.id as string;
+    const foreign = (
+      await post(`/courses/${otherCourse}/chapters`, asAdmin, { title: 'Lạ' }).expect(201)
+    ).body.id as string;
+    await post(`/classes/${inClass}/assignments`, teacher.cookie, {
+      kind: 'PROJECT',
+      title: 'Sai chương',
+      chapterId: foreign,
+    }).expect(400);
+  });
+
+  it('issues the certificate by itself when an eligible enrolment is completed (LMS-33)', async () => {
+    const inClass = await newClass(teacher.id, 760);
+    const good = await newKid(inClass);
+    const absent = await newKid(inClass);
+    const id = await project(inClass);
+    await handInAndGrade(id, good, [4, 2, 2, 2]);
+    await post(`/assignments/${id}/grades/publish`, teacher.cookie).expect(200);
+    await post(`/assignments/${id}/close`, teacher.cookie).expect(200);
+    const sessions = await h.prisma.classSession.findMany({ where: { classId: inClass } });
+    for (const s of sessions) {
+      await h.prisma.classSession.update({ where: { id: s.id }, data: { status: 'COMPLETED' } });
+      await h.prisma.attendance.create({
+        data: {
+          sessionId: s.id,
+          studentId: good.id,
+          enrollmentId: good.enrollmentId,
+          status: 'PRESENT',
+          recordedBy: teacher.id,
+        },
+      });
+    }
+
+    await post(`/enrollments/${good.enrollmentId}/complete`, asAcademic).expect(200);
+    // Not eligible: the enrolment still completes, without a certificate and without an error.
+    await post(`/enrollments/${absent.enrollmentId}/complete`, asAcademic).expect(200);
+
+    const list = (await get(`/classes/${inClass}/certificates`, asAcademic).expect(200)).body;
+    const of = (kid: Kid) =>
+      list.items.find((i: { enrollmentId: string }) => i.enrollmentId === kid.enrollmentId);
+    expect(of(good).certificate).toMatchObject({ revoked: false });
+    expect(of(good).certificate.code).toMatch(/^FT-[0-9A-F]{12}$/);
+    expect(of(absent).certificate).toBeNull();
+    expect(of(absent).problems.length).toBeGreaterThan(0);
+    expect(
+      (await get('/me/student/certificates', good.cookie).expect(200)).body.items,
+    ).toHaveLength(1);
+    expect(
+      await h.prisma.auditEvent.count({
+        where: { objectId: of(good).certificate.id },
+      }),
+    ).toBeGreaterThanOrEqual(1);
+  });
+});

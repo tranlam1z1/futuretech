@@ -358,3 +358,7 @@ Nhận tệp học viên và ảnh, video lớp học: PDF, ảnh, MP4, SB3, t�
 ## D-064 (2026-12-17, chờ xác nhận)
 
 `overrides` ép `exceljs` dùng `unzipper` ^0.12.5 và `uuid` ^11.1.1 (bản đã vá) thay vì hạ `exceljs` như `npm audit fix --force` đề nghị. Webhook chỉ gửi sự kiện cũ hơn 60 giây, để giao dịch đang mở kịp commit trước khi con trỏ đi qua; giao dịch kéo dài hơn 60 giây vẫn có thể bị sót.
+
+## D-066 (2026-12-17, agent quyết theo ủy quyền "tự làm hết" của PO, chờ xác nhận)
+
+Người soạn nội dung website chỉ có quyền ở một cơ sở thì chỉ tìm và gắn vào ảnh trẻ của cơ sở đó; người soạn toàn hệ thống không đổi (nguyên tắc deny by default, AGENTS.md). Ngày "hôm nay" ở mọi truy vấn cột ngày (`@db.Date`) lấy theo giờ Việt Nam qua `vn-day.ts`. Webhook từ chối mọi địa chỉ IPv6 bắt đầu bằng `::`.

@@ -553,6 +553,40 @@ describe('consent to public photos (Q07, D-065)', () => {
     await get(`/cms/consented-students?q=x`, asNorth).expect(403);
   });
 
+  it('lets an author of one branch find and tag only that branch’s children', async () => {
+    const asSouthEditor = await signInAs(
+      h,
+      await createUser(h, { grants: [{ role: 'EDITOR', branchId: south.id }] }),
+    );
+    const northChild = await newStudent(north.id);
+    const southChild = await newStudent(south.id);
+    for (const child of [northChild, southChild]) {
+      const parent = await parentOf(child.id);
+      await put(`/me/children/${child.id}/consents/public-media`, parent.cookie, {
+        granted: true,
+      }).expect(200);
+    }
+    const find = async (name: string, cookie: string) =>
+      (
+        (await get(`/cms/consented-students?q=${encodeURIComponent(name)}`, cookie).expect(200))
+          .body.items as { id: string }[]
+      ).map((i) => i.id);
+    expect(await find(northChild.name, asSouthEditor)).toEqual([]);
+    expect(await find(southChild.name, asSouthEditor)).toEqual([southChild.id]);
+    // An organisation-wide editor still finds both.
+    expect(await find(northChild.name, asEditor)).toEqual([northChild.id]);
+    const upload = (studentIds: string[]) =>
+      post('/cms/media', asSouthEditor, {
+        fileName: 'lop.jpg',
+        mimeType: 'image/jpeg',
+        size: 1000,
+        alt: 'Giờ học',
+        studentIds,
+      });
+    await upload([northChild.id]).expect(404);
+    await upload([southChild.id]).expect(201);
+  });
+
   it('is recorded by staff only with a reference, within their branch', async () => {
     const child = await newStudent();
     const path = `/students/${child.id}/consents/public-media`;

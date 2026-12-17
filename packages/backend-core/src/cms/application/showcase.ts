@@ -24,11 +24,11 @@ export async function createMedia(
   actor: Actor,
   input: CreateMediaInput,
 ) {
-  requireScope(actor, 'cms:author');
+  const scope = requireScope(actor, 'cms:author');
   const problem = uploadProblem(input.mimeType, input.size);
   if (problem) throw invalid(problem);
   // Q07: only children whose parents agreed may be shown on the public site.
-  await requireConsent(ctx.prisma, input.studentIds);
+  await requireConsent(ctx.prisma, input.studentIds, scope);
   const key = `media/${randomUUID()}`;
   const row = await ctx.prisma.mediaAsset.create({
     data: { ...input, key, uploadedBy: actor.userId },

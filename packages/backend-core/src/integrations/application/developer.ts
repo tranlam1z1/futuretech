@@ -138,8 +138,9 @@ export function isPrivateAddress(address: string): boolean {
     );
   }
   const v6 = address.toLowerCase();
-  // IPv4-mapped, NAT64 and local forms: refused whole rather than parsed.
-  return v6 === '::' || v6 === '::1' || /^(::ffff:|64:ff9b:|2002:|f[cd]|fe[89a-f]|ff)/.test(v6);
+  // Anything starting with "::" (unspecified, loopback, IPv4-mapped and IPv4-compatible),
+  // NAT64, 6to4 and local forms: refused whole rather than parsed. No public address does.
+  return /^(::|64:ff9b:|2002:|f[cd]|fe[89a-f]|ff)/.test(v6);
 }
 
 const refused = () => new Error('Địa chỉ nội bộ bị từ chối');

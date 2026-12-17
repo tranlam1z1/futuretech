@@ -1,6 +1,7 @@
 import { sanitizeLessonHtml } from '../../curriculum/domain/content.js';
 import type { IdentityContext } from '../../identity/application/context.js';
 import { DomainError } from '../../identity/domain/errors.js';
+import { vnDay } from '../../vn-day.js';
 import { type Snapshot } from './pages.js';
 
 const notFound = () => new DomainError('not_found', 'NOT_FOUND', 'Không tìm thấy trang');
@@ -150,8 +151,7 @@ export async function publicBranches(ctx: IdentityContext) {
 const SCHEDULE_DAYS = 90;
 /** Classes about to open: no teachers, no students, and only whether a seat is left. */
 export async function publicSchedule(ctx: IdentityContext, branchId?: string) {
-  const from = new Date();
-  from.setUTCHours(0, 0, 0, 0);
+  const from = vnDay();
   const to = new Date(from.getTime() + SCHEDULE_DAYS * 24 * 3600_000);
   const rows = await ctx.prisma.schoolClass.findMany({
     where: {

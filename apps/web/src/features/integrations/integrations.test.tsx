@@ -123,3 +123,91 @@ test('class progress shows an empty class and an API error', async () => {
   renderWithQuery(<ClassProgress classId="c2" />);
   await waitFor(() => expect(screen.getByText('Không tìm thấy dữ liệu')).toBeTruthy());
 });
+
+type Reply = [status: number, body: unknown];
+const ready = () => ({
+  'GET /branches': (): Reply => [200, { items: [branch], total: 1, page: 1, pageSize: 100 }],
+  'GET /imports': (): Reply => [200, { items: [] }],
+});
+
+test('CRM-46: an .xlsx file is turned into CSV by the server, then imported', async () => {
+  const sent: unknown[] = [];
+  stubApi({
+    ...ready(),
+    'POST /imports/xlsx': (body) => {
+      sent.push(body);
+      return [200, { text: 'ma_ngoai\nX1' }];
+    },
+    'POST /imports/students': (body) => {
+      sent.push(body);
+      return [200, result({ errors: 0, items: [] })];
+    },
+  });
+  renderWithQuery(<ImportsPanel />);
+  await screen.findByRole('option', { name: 'Cơ sở Bắc' });
+  fireEvent.change(screen.getByLabelText('Cơ sở'), { target: { value: branch.id } });
+  fireEvent.change(screen.getByLabelText('Tệp CSV'), {
+    target: { files: [new File(['PK'], 'hv.XLSX')] },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Chạy thử' }));
+  expect(await screen.findByText(/Chạy thử: sẽ tạo 1/)).toBeTruthy();
+  expect(sent[0]).toEqual({ data: btoa('PK') });
+  expect(sent[1]).toMatchObject({ text: 'ma_ngoai\nX1', commit: false });
+});
+
+test('CRM-46: a Google Sheets link is read by the server instead of a file', async () => {
+  const sent: unknown[] = [];
+  const link = 'https://docs.google.com/spreadsheets/d/e/abc/pub?output=csv';
+  stubApi({
+    ...ready(),
+    'POST /imports/sheet': (body) => {
+      sent.push(body);
+      return [200, { text: 'ma_ngoai\nG1' }];
+    },
+    'POST /imports/students': (body) => {
+      sent.push(body);
+      return [200, result({ errors: 0, items: [] })];
+    },
+  });
+  renderWithQuery(<ImportsPanel />);
+  await screen.findByRole('option', { name: 'Cơ sở Bắc' });
+  fireEvent.change(screen.getByLabelText('Cơ sở'), { target: { value: branch.id } });
+  fireEvent.change(screen.getByLabelText('Hoặc liên kết CSV của Google Sheets'), {
+    target: { value: link },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Chạy thử' }));
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent[0]).toEqual({ url: link });
+  expect(sent[1]).toMatchObject({ text: 'ma_ngoai\nG1', branchId: branch.id });
+});
+
+test('CRM-46: the import buttons wait for a branch and a file', async () => {
+  stubApi(ready());
+  renderWithQuery(<ImportsPanel />);
+  await screen.findByRole('option', { name: 'Cơ sở Bắc' });
+  expect(screen.getByRole('button', { name: 'Chạy thử' }).hasAttribute('disabled')).toBe(true);
+  expect(screen.getByRole('button', { name: 'Nhập thật' }).hasAttribute('disabled')).toBe(true);
+});
+
+test('CRM-46: exports students as a CSV download', async () => {
+  const saved: string[] = [];
+  // jsdom has no object URLs.
+  URL.createObjectURL = () => 'blob:x';
+  URL.revokeObjectURL = () => undefined;
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    saved.push(this.download);
+  });
+  stubApi({
+    ...ready(),
+    'GET /exports/students': () => [
+      200,
+      { filename: 'hoc-vien-2026-12-17.csv', count: 1, csv: 'ma\n1' },
+    ],
+  });
+  renderWithQuery(<ImportsPanel />);
+  fireEvent.click(screen.getByRole('button', { name: 'Xuất học viên (CSV)' }));
+  await waitFor(() => expect(saved).toEqual(['hoc-vien-2026-12-17.csv']));
+  click.mockRestore();
+});

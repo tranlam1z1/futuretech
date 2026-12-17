@@ -223,6 +223,25 @@ describe('prices and discounts', () => {
     await post('/discounts', asAdmin, { ...body, code: `X${tag()}`, value: 101 }).expect(400);
     await post('/discounts', asAccountant, { ...body, code: `Y${tag()}` }).expect(404);
   });
+
+  it('still suggests a discount on its last valid day in Vietnam', async () => {
+    const vnToday = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+    const lastDay = (
+      await post('/discounts', asAdmin, {
+        code: `EB${tag()}`,
+        name: 'Đăng ký sớm',
+        kind: 'EARLY',
+        type: 'PERCENT',
+        value: 5,
+        validFrom: '2020-01-01',
+        validTo: vnToday,
+        active: true,
+      }).expect(201)
+    ).body;
+    // The class opens in 500 days, so an early-bird discount applies.
+    const res = await get(`/discount-hints/${await enrolment()}`, asAccountant).expect(200);
+    expect(res.body.items.map((i: { discountId: string }) => i.discountId)).toContain(lastDay.id);
+  });
 });
 
 describe('contracts', () => {

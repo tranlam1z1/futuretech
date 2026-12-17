@@ -1,5 +1,16 @@
 # Handover
 
+## Hoàn tất test P1 (2026-12-17)
+
+- File mới: `packages/backend-core/src/vn-day{,.spec}.ts`, `integrations/application/webhook-delivery.spec.ts`; web: `features/crm/crm-p1.test.tsx`, `features/integrations/developer.test.tsx`, `features/site/{form-data,public-pages}.test.tsx`, `features/cms/media-library.test.tsx`, `features/assessment/lms-p1.test.tsx`.
+- File sửa: `billing/application/growth.ts`, `billing/domain/money.ts` (re-export `vnToday`), `cms/application/{public,publishing,showcase}.ts`, `operations/application/tickets.ts`, `people/application/consents.ts`, `integrations/application/developer{,.spec}.ts`; test `apps/api/test/{assessment,billing,people}.int-spec.ts`, `apps/web/src/features/integrations/integrations.test.tsx`; tài liệu.
+- Lệnh đã chạy: `vitest` từng file, `npm run format:check|lint|typecheck|test|build`, `npm run test:integration` hai lần trên DB tạm `futuretech_vnday`, `futuretech_vnday2`; `db:migrate:deploy`, `db:seed`, `npx playwright test` trên DB tạm `futuretech_e2e_vnday` với `TZ=UTC E2E_WEB_PORT=3005`. Các DB tạm đã xóa.
+- Kết quả thật: tất cả đạt (xem PROJECT_STATUS). Lần đầu chạy riêng `cms.int-spec` trên DB dùng chung `futuretech_test` đỏ 1 test ("lists only published posts") vì bài hẹn giờ từ lần chạy cũ đã tới giờ đăng; trên DB sạch đạt. Nên chạy integration trên DB tạm hoặc dọn `futuretech_test`.
+- E2E: `.env` dev đặt `APP_ORIGIN=http://localhost:3005`, kho lưu trữ nhận origin này, nên chạy E2E với `E2E_WEB_PORT=3005` khi cổng 3000 bận (cổng 3000 vẫn do một tiến trình Node khác giữ, không tắt).
+- Mẹo test: jsdom không đưa tệp gán qua `fireEvent.change` vào `FormData`; xem `media-library.test.tsx` cho cách thay `FormData` và nộp form trực tiếp.
+- Blocker: UAT cần người thử; Q02, Q07, Q08, Q09 chờ PO/bên ngoài; review bảo mật độc lập.
+- Task tiếp theo: UAT; P1 PARTIAL không phụ thuộc bên ngoài (CRM-09, CRM-25, CRM-30, LMS-12, LMS-16, WEB-21); commit khi được phép.
+
 ## Kiểm chứng P1 (2026-12-17)
 
 - File mới: `apps/api/test/crm-p1.int-spec.ts` (CRM-05, 11, 14, 46, WEB-32), `apps/api/test/website-p1.int-spec.ts` (WEB-01, 04, 06, 07, 09, 28, 29), `tests/e2e/website-pages.spec.ts` (trang công khai P1).

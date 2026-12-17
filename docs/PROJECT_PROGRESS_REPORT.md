@@ -1,6 +1,6 @@
 # FutureTech — Báo cáo tiến độ triển khai mã nguồn
 
-Cập nhật: **2026-12-17** · Branch `main` · Commit `f32ea25` (D-065) cộng test P1 chưa commit. Chấm lại 31 mã P1 UNVERIFIED sau khi viết test.
+Cập nhật: **2026-12-17** · Branch `test/p1-verification` · Commit `faa4bc7` cộng thay đổi chưa commit (hoàn tất P1). Chấm lại 14 mã P1 UNVERIFIED cuối cùng sau khi viết test màn hình.
 
 ## Cách chấm
 
@@ -12,34 +12,36 @@ Cập nhật: **2026-12-17** · Branch `main` · Commit `f32ea25` (D-065) cộng
 - Bằng chứng: yêu cầu `[SOURCE]` trong PRD, nhật ký đợt 9–18 và D-065, tìm kiếm trong contracts, schema, route, trang web. **Không đọc toàn bộ mã.**
 - 26 mã DONE cũ giữ nguyên; toàn bộ integration (345) và E2E (34/36 đạt) chạy lại đều xanh, trừ curriculum ×2 do môi trường (dưới).
 - Đợt kiểm chứng P1 (2026-12-17): thêm 31 integration test và 1 E2E (2 project). Kết quả: format, lint 10/10, typecheck 10/10, unit (backend-core 26 file, web 20 file, api 7, ui 1 file), build 6/6 đạt; integration api 345/345 trên DB tạm `futuretech_p1v`; E2E trên DB tạm `futuretech_e2e_p1v`, cổng web 3100 (3000 bị một ứng dụng khác giữ): 34 passed, 2 skipped, 2 failed (`curriculum.spec`: kho lưu trữ chỉ nhận CORS từ `APP_ORIGIN` cổng 3000, chưa kiểm được).
+- Đợt hoàn tất P1 (2026-12-17): component test cho 14 màn P1 (`apps/web/src/features/{crm/crm-p1,integrations/developer,site/form-data,site/public-pages,cms/media-library,assessment/lms-p1}.test.tsx`, thêm vào `integrations.test.tsx`); integration test cho điểm theo chương (LMS-29), tự cấp chứng chỉ khi hoàn thành (LMS-33), phạm vi cơ sở khi gắn trẻ vào ảnh (LMS-47); unit test gửi webhook thành công có chữ ký (CRM-46, giả lập DNS và HTTPS vì thiết kế cấm gửi tới máy nội bộ). Kết quả: format, lint 10/10, typecheck 10/10, unit (backend-core 250, web 165, api 7, ui 3), build 6/6 đạt; integration api 349/349, database, worker đạt trên DB tạm; E2E trên DB tạm, cổng web 3005 (khớp `APP_ORIGIN` của kho lưu trữ): 36 passed, 2 skipped, 0 failed, gồm cả `curriculum.spec`.
+- Giới hạn còn lại của 14 mã: CRM-46 chưa gửi tới webhook hay Google Sheets thật; WEB-32 chưa chạy với khóa reCAPTCHA thật; WEB-07, WEB-24 chỉ kiểm địa chỉ nhúng, không tải YouTube, TikTok, Facebook thật; LMS-47 vẫn cần luật sư rà soát (Q07) trước dữ liệu thật.
 - Đổi sau D-065: CRM-26 PARTIAL → UNVERIFIED (gợi ý hoàn phí, giới hạn bảo lưu); INT-14 PARTIAL → UNVERIFIED (lead tái đăng ký trỏ thẳng hồ sơ cũ); LMS-47 BLOCKED → UNVERIFIED (bản ghi đồng ý của phụ huynh, vẫn cần luật sư rà soát). Các mã khác chỉ đổi ghi chú.
 
 ## 1. Tổng tiến độ
 
 | Chỉ số                           | Giá trị            | Lần trước |
 | -------------------------------- | ------------------ | --------- |
-| Requirement DONE, toàn dự án     | **43/143 = 30,1%** | 26/143    |
-| Requirement DONE, P1 (MVP)       | **43/76 = 56,6%**  | 26/76     |
+| Requirement DONE, toàn dự án     | **57/143 = 39,9%** | 43/143    |
+| Requirement DONE, P1 (MVP)       | **57/76 = 75,0%**  | 43/76     |
 | DONE + UNVERIFIED, toàn dự án    | 91/143 = 63,6%     | 91/143    |
 | DONE + UNVERIFIED, P1            | 57/76 = 75,0%      | 57/76     |
 | Requirement đã có mã, toàn dự án | 126/143 = 88,1%    | 126/143   |
 | Requirement đã có mã, P1         | 75/76 = 98,7%      | 75/76     |
 | Task phát triển DONE, toàn plan  | 35/87 = 40,2%      | 35/87     |
 
-17 mã P1 lên DONE nhờ test mới. 14 mã P1 còn UNVERIFIED: server đã có test nhưng màn hình hoặc một phần phạm vi chưa có test (mục 6). Chưa mã nào qua UAT.
+14 mã P1 lên DONE nhờ test màn hình mới. P1 không còn mã UNVERIFIED; 19 mã P1 còn lại là 18 PARTIAL và 1 BLOCKED (mục 7, 8), phần lớn chờ tài khoản bên ngoài hoặc PO. Chưa mã nào qua UAT.
 
 ## 2. Theo priority và hệ thống
 
 | Phạm vi     | Tổng | DONE | UNVERIFIED | PARTIAL | TODO | BLOCKED | DONE  | DONE + UNVERIFIED |
 | ----------- | ---- | ---- | ---------- | ------- | ---- | ------- | ----- | ----------------- |
-| Toàn dự án  | 143  | 43   | 48         | 35      | 11   | 6       | 30,1% | 63,6%             |
-| P1          | 76   | 43   | 14         | 18      | 0    | 1       | 56,6% | 75,0%             |
+| Toàn dự án  | 143  | 57   | 34         | 35      | 11   | 6       | 39,9% | 63,6%             |
+| P1          | 76   | 57   | 0          | 18      | 0    | 1       | 75,0% | 75,0%             |
 | P2          | 39   | 0    | 26         | 10      | 3    | 0       | 0,0%  | 66,7%             |
 | P3          | 14   | 0    | 5          | 5       | 4    | 0       | 0,0%  | 35,7%             |
 | TBD         | 14   | 0    | 3          | 2       | 4    | 5       | 0,0%  | 21,4%             |
-| Website     | 33   | 12   | 14         | 6       | 1    | 0       | 36,4% | 78,8%             |
-| CRM         | 47   | 15   | 13         | 16      | 2    | 1       | 31,9% | 59,6%             |
-| LMS         | 49   | 16   | 18         | 11      | 4    | 0       | 32,7% | 69,4%             |
+| Website     | 33   | 18   | 8          | 6       | 1    | 0       | 54,5% | 78,8%             |
+| CRM         | 47   | 18   | 10         | 16      | 2    | 1       | 38,3% | 59,6%             |
+| LMS         | 49   | 21   | 13         | 11      | 4    | 0       | 42,9% | 69,4%             |
 | Integration | 14   | 0    | 3          | 2       | 4    | 5       | 0,0%  | 21,4%             |
 
 ## 3. Theo phase và work package
@@ -47,17 +49,17 @@ Cập nhật: **2026-12-17** · Branch `main` · Commit `f32ea25` (D-065) cộng
 | Phase | Tên                        | Task phát triển DONE | Tổng | DONE | UNVERIFIED | PARTIAL | TODO | BLOCKED |
 | ----- | -------------------------- | -------------------- | ---- | ---- | ---------- | ------- | ---- | ------- |
 | F00   | Bootstrap                  | 8/8                  | 0    | 0    | 0          | 0       | 0    | 0       |
-| F01   | Identity, tổ chức, bảo mật | 2/4                  | 10   | 5    | 1          | 4       | 0    | 0       |
+| F01   | Identity, tổ chức, bảo mật | 2/4                  | 10   | 6    | 0          | 4       | 0    | 0       |
 | F02   | Hồ sơ học viên, phụ huynh  | 2/4                  | 3    | 3    | 0          | 0       | 0    | 0       |
-| F03   | CRM tuyển sinh             | 2/4                  | 10   | 4    | 2          | 4       | 0    | 0       |
-| F04   | Website, CMS               | 1/4                  | 18   | 11   | 6          | 1       | 0    | 0       |
+| F03   | CRM tuyển sinh             | 2/4                  | 10   | 6    | 0          | 4       | 0    | 0       |
+| F04   | Website, CMS               | 1/4                  | 18   | 17   | 0          | 1       | 0    | 0       |
 | F05   | Chương trình, học liệu     | 4/4                  | 5    | 3    | 0          | 2       | 0    | 0       |
 | F06   | Học vụ, lịch, điểm danh    | 4/4                  | 6    | 3    | 0          | 3       | 0    | 0       |
 | F07   | Học phí, hợp đồng          | 4/4                  | 3    | 1    | 0          | 2       | 0    | 0       |
 | F08   | Giảng dạy tại lớp          | 4/4                  | 4    | 4    | 0          | 0       | 0    | 0       |
-| F09   | Bài tập, chứng chỉ         | 1/4                  | 5    | 2    | 3          | 0       | 0    | 0       |
-| F10   | Cổng phụ huynh, thông báo  | 1/4                  | 4    | 1    | 1          | 1       | 0    | 1       |
-| F11   | Migration, liên thông      | 1/4                  | 4    | 2    | 1          | 1       | 0    | 0       |
+| F09   | Bài tập, chứng chỉ         | 1/4                  | 5    | 5    | 0          | 0       | 0    | 0       |
+| F10   | Cổng phụ huynh, thông báo  | 1/4                  | 4    | 2    | 0          | 1       | 0    | 1       |
+| F11   | Migration, liên thông      | 1/4                  | 4    | 3    | 0          | 1       | 0    | 0       |
 | F12   | Báo cáo, pilot P1          | 1/4                  | 4    | 4    | 0          | 0       | 0    | 0       |
 | F21   | Kho, HR, lương, KPI        | 0/4                  | 4    | 0    | 2          | 2       | 0    | 0       |
 | F22   | CRM mở rộng                | 0/4                  | 12   | 0    | 7          | 3       | 2    | 0       |
@@ -72,9 +74,9 @@ Cập nhật: **2026-12-17** · Branch `main` · Commit `f32ea25` (D-065) cộng
 - API: 307 route trong `apps/api/src` (đếm decorator).
 - Database: 84 model, 41 thư mục migration.
 
-## 5. Đã hoàn thành (43)
+## 5. Đã hoàn thành (57)
 
-17 mã cuối bảng lên DONE trong đợt kiểm chứng P1; test tương ứng ở `apps/api/test/{crm-p1,website-p1}.int-spec.ts`, các spec assessment, billing, notifications, reports, teaching và `tests/e2e/website-pages.spec.ts`.
+14 mã cuối bảng lên DONE trong đợt hoàn tất P1 (component test cho màn hình, thêm integration test cho phần server còn thiếu). 17 mã trước đó lên DONE trong đợt kiểm chứng P1; test tương ứng ở `apps/api/test/{crm-p1,website-p1}.int-spec.ts`, các spec assessment, billing, notifications, reports, teaching và `tests/e2e/website-pages.spec.ts`.
 
 | Mã     | Chức năng                                                 | Priority |
 | ------ | --------------------------------------------------------- | -------- |
@@ -121,59 +123,59 @@ Cập nhật: **2026-12-17** · Branch `main` · Commit `f32ea25` (D-065) cộng
 | CRM-26 | Thu học phí & công nợ                                     | P1       |
 | CRM-39 | Báo cáo hiệu suất tư vấn viên                             | P1       |
 | CRM-40 | Báo cáo hiệu quả kênh/chiến dịch                          | P1       |
+| LMS-25 | Nộp & chấm dự án                                          | P1       |
+| LMS-29 | Sổ điểm & nhận xét                                        | P1       |
+| LMS-33 | Chứng chỉ điện tử                                         | P1       |
+| LMS-37 | Nhật ký học tập gửi phụ huynh                             | P1       |
+| LMS-47 | An toàn trẻ em                                            | P1       |
+| WEB-02 | Giới thiệu 8-bit                                          | P1       |
+| WEB-07 | Thư viện ảnh / video hoạt động                            | P1       |
+| WEB-12 | Liên hệ & bản đồ                                          | P1       |
+| WEB-24 | Chia sẻ & liên kết mạng xã hội                            | P1       |
+| WEB-29 | Thư viện media                                            | P1       |
+| WEB-32 | Quản lý form & dữ liệu gửi về                             | P1       |
+| CRM-05 | Phân phối lead tự động                                    | P1       |
+| CRM-14 | Gắn thẻ & phân nhóm                                       | P1       |
+| CRM-46 | Import/Export dữ liệu & API                               | P1       |
 
-## 6. Chờ xác minh (48 mã UNVERIFIED)
+## 6. Chờ xác minh (34 mã UNVERIFIED)
 
-| Mã     | Chức năng                                       | Priority | Đã viết                                                              | Lưu ý                                                                                                                              |
-| ------ | ----------------------------------------------- | -------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| LMS-04 | Dự phòng khi mạng yếu                           | P2       | Tải trang bài giảng kèm tệp đính kèm, video                          | Chưa thử mất mạng thật                                                                                                             |
-| LMS-10 | Hồ sơ năng lực học viên                         | P2       | Huy hiệu, chứng chỉ, dự án, khóa đã hoàn thành                       | —                                                                                                                                  |
-| LMS-15 | Hướng dẫn lắp ráp LEGO/robot từng bước          | P2       | Ảnh từng bước, danh sách linh kiện                                   | Không có hình 3D                                                                                                                   |
-| LMS-25 | Nộp & chấm dự án                                | P1       | Nộp chữ, link, tệp, MP4; chấm rubric                                 | API có test (chữ, link, MP4, rubric, quyền); màn nộp dự án chưa có test                                                            |
-| LMS-28 | Rubric chấm dự án                               | P2       | Rubric mẫu theo khóa, có số bản                                      | —                                                                                                                                  |
-| LMS-29 | Sổ điểm & nhận xét                              | P1       | Điểm theo buổi, chương, khóa; nhận xét định kỳ                       | API có test (điểm theo buổi, nhận xét định kỳ); điểm theo chương và màn sổ điểm chưa có test                                       |
-| LMS-30 | Cuộc thi trực tuyến                             | P3       | Nhiều vòng, chấm, công bố kết quả                                    | —                                                                                                                                  |
-| LMS-32 | Nhiệm vụ & chuỗi ngày học                       | P3       | Chuỗi tuần, nhiệm vụ tuần                                            | —                                                                                                                                  |
-| LMS-33 | Chứng chỉ điện tử                               | P1       | Mẫu tiêu đề, lời, người ký; QR; tự cấp; bản in                       | API có test (cấp, thu hồi, tra cứu công khai, mẫu); tự cấp, bản in, QR chưa có test                                                |
-| LMS-34 | Tra cứu & xác thực chứng chỉ công khai          | P2       | Trang tra cứu chứng chỉ công khai                                    | —                                                                                                                                  |
-| LMS-36 | Diễn đàn / hỏi đáp theo lớp                     | P2       | Hỏi đáp theo lớp, ẩn bài, báo trả lời                                | —                                                                                                                                  |
-| LMS-37 | Nhật ký học tập gửi phụ huynh                   | P1       | Báo cáo sau buổi, nhận xét, ảnh/video từng em                        | API có test (báo cáo, ảnh chỉ tới gia đình của trẻ); màn tải ảnh chưa có test                                                      |
-| LMS-40 | Đăng ký khoá tiếp theo / tái đăng ký            | P2       | Gợi ý khóa, đăng ký một chạm chờ học vụ duyệt                        | D-059                                                                                                                              |
-| LMS-44 | Phát hiện học viên có nguy cơ bỏ học            | P3       | Cảnh báo vắng, điểm thấp, bỏ bài                                     | Ngưỡng D-057 chờ xác nhận                                                                                                          |
-| LMS-45 | Báo cáo chất lượng giáo viên                    | P2       | Hoàn thành, chuyên cần, hài lòng theo giáo viên                      | D-057                                                                                                                              |
-| LMS-46 | Ứng dụng di động / PWA cho học viên & phụ huynh | P2       | Cài như ứng dụng, thông báo đẩy                                      | Push chưa chạy với khóa VAPID thật                                                                                                 |
-| LMS-47 | An toàn trẻ em                                  | P1       | Đồng ý đăng ảnh của phụ huynh, chỉ gắn trẻ đã đồng ý, gỡ ảnh khi rút | API và thẻ đồng ý có test; màn gắn trẻ vào ảnh chưa có test; cần luật sư rà soát (Q07)                                             |
-| LMS-49 | API / Webhook mở                                | P2       | API key, API mở, webhook                                             | Chưa security review                                                                                                               |
-| WEB-02 | Giới thiệu 8-bit                                | P1       | Trang /about: giáo viên, cơ sở vật chất, đối tác                     | Trang /about chưa có test                                                                                                          |
-| WEB-07 | Thư viện ảnh / video hoạt động                  | P1       | Album theo thư mục, nhúng YouTube, TikTok                            | Ảnh theo album có API test và E2E; video YouTube/TikTok chưa có test                                                               |
-| WEB-08 | Sản phẩm học viên                               | P2       | Sản phẩm học viên, duyệt đăng                                        | Chỉ gắn trẻ đã đồng ý (Q07, D-065)                                                                                                 |
-| WEB-10 | Cuộc thi & sự kiện                              | P2       | Trang cuộc thi, đăng ký, kết quả                                     | —                                                                                                                                  |
-| WEB-11 | Tuyển dụng                                      | P2       | Tin tuyển dụng, form ứng tuyển, xử lý hồ sơ                          | Tự xóa hồ sơ sau 365 ngày (B18, D-065)                                                                                             |
-| WEB-12 | Liên hệ & bản đồ                                | P1       | Cơ sở, chỉ đường, Zalo, Messenger, hotline                           | Form liên hệ có E2E; nút Zalo, Messenger, bản đồ chưa có test                                                                      |
-| WEB-15 | Đăng ký khoá học trực tuyến                     | P2       | Chọn lớp, thông tin học viên, ghi nhận đăng ký                       | Chỗ giữ sau khi nhân viên xác nhận                                                                                                 |
-| WEB-17 | Landing page chiến dịch                         | P2       | Landing page, UTM, A/B test                                          | A/B chỉ đếm lead                                                                                                                   |
-| WEB-18 | Chat widget & chatbot                           | P2       | Nút chat Messenger/Zalo, gọi hotline                                 | Chatbot AI là tùy chọn về sau theo PRD                                                                                             |
-| WEB-19 | Popup / thanh thông báo khuyến mại              | P2       | Popup theo thời gian, trang, cuộn, rời trang                         | Rời trang chỉ nhận trên máy có chuột                                                                                               |
-| WEB-24 | Chia sẻ & liên kết mạng xã hội                  | P1       | Nút chia sẻ, feed Fanpage, TikTok                                    | Nút chia sẻ có E2E; feed Fanpage, TikTok chưa có test                                                                              |
-| WEB-27 | Chế độ sáng/tối, truy cập                       | P3       | Sáng/tối, cỡ chữ, sửa tương phản                                     | Mới kiểm tương phản token màu                                                                                                      |
-| WEB-29 | Thư viện media                                  | P1       | Upload, thu nhỏ ảnh, thư mục                                         | API có test (thư mục, kiểm nội dung tệp, quyền); màn thư viện media chưa có test                                                   |
-| WEB-32 | Quản lý form & dữ liệu gửi về                   | P1       | Xem, xuất CSV/Excel, gán lead, reCAPTCHA                             | Xuất CSV/Excel có API test; nút xuất và reCAPTCHA (cần khóa thật) chưa có test                                                     |
-| CRM-02 | Chuyển học viên giữa các cơ sở                  | P2       | Lịch sử chuyển; công nợ, hợp đồng đi theo                            | D-059                                                                                                                              |
-| CRM-05 | Phân phối lead tự động                          | P1       | Luật phân lead, cảnh báo tồn                                         | API có test (luật theo nguồn, chương trình; cảnh báo lead tồn 24 giờ); màn luật chưa có test                                       |
-| CRM-07 | Chấm điểm & phân loại lead                      | P2       | Chấm điểm lead theo quy tắc                                          | Công thức chưa duyệt                                                                                                               |
-| CRM-14 | Gắn thẻ & phân nhóm                             | P1       | Phân khúc tuổi, chương trình, khu vực, giá trị                       | API có test (phân khúc theo tuổi, chương trình, khu vực, thẻ, phạm vi cơ sở); màn chưa có test                                     |
-| CRM-15 | Quản lý tệp đính kèm                            | P2       | Tệp đính kèm hợp đồng, biên nhận, học viên, nhân viên                | Không quét mã độc                                                                                                                  |
-| CRM-20 | Kịch bản tự động hoá (Workflow)                 | P2       | Nhắc học thử, sinh nhật, học phí, tái đăng ký, khảo sát              | Chỉ trong ứng dụng                                                                                                                 |
-| CRM-22 | Quản lý khiếu nại / phản hồi                    | P2       | Phiếu, trạng thái, hạn mặc định 48 giờ                               | D-061                                                                                                                              |
-| CRM-23 | Khảo sát hài lòng (CSAT/NPS)                    | P3       | Mời khảo sát khi xong khóa, điểm, NPS                                | —                                                                                                                                  |
-| CRM-32 | Quản lý thiết bị & kit học tập                  | P2       | Mượn trả, bảo trì, kiểm kê                                           | —                                                                                                                                  |
-| CRM-33 | Hồ sơ giáo viên & nhân viên                     | P2       | Hợp đồng, chứng chỉ, lịch dạy                                        | —                                                                                                                                  |
-| CRM-36 | Quản lý chiến dịch                              | P2       | Ngân sách, kết quả, doanh thu, ROI                                   | —                                                                                                                                  |
-| CRM-45 | Ứng dụng di động / PWA cho nhân viên            | P2       | Xem lead, gọi, ghi chú, điểm danh; cài như ứng dụng                  | Chưa rà soát trên điện thoại thật                                                                                                  |
-| CRM-46 | Import/Export dữ liệu & API                     | P1       | Nhập CSV, .xlsx, Google Sheets; API, webhook                         | API có test (.xlsx, chặn link ngoài Google, API key, chặn webhook nội bộ); gửi webhook thật, Sheets thật, màn cài đặt chưa có test |
-| INT-08 | Phần mềm học coding & robotics bên ngoài        | TBD      | Mở liên kết từ bài học                                               | SSO chỉ khi phần mềm hỗ trợ                                                                                                        |
-| INT-09 | Google Analytics 4, Tag Manager, Meta Pixel     | TBD      | GA4, GTM, Meta Pixel                                                 | Cần tài khoản thật                                                                                                                 |
-| INT-14 | CRM ⇄ LMS ⇄ Website                             | TBD      | Một hồ sơ học viên; lead tái đăng ký trỏ thẳng hồ sơ cũ              | B2b (D-065); lead cũ được điền bù liên kết                                                                                         |
+| Mã     | Chức năng                                       | Priority | Đã viết                                                 | Lưu ý                                      |
+| ------ | ----------------------------------------------- | -------- | ------------------------------------------------------- | ------------------------------------------ |
+| LMS-04 | Dự phòng khi mạng yếu                           | P2       | Tải trang bài giảng kèm tệp đính kèm, video             | Chưa thử mất mạng thật                     |
+| LMS-10 | Hồ sơ năng lực học viên                         | P2       | Huy hiệu, chứng chỉ, dự án, khóa đã hoàn thành          | —                                          |
+| LMS-15 | Hướng dẫn lắp ráp LEGO/robot từng bước          | P2       | Ảnh từng bước, danh sách linh kiện                      | Không có hình 3D                           |
+| LMS-28 | Rubric chấm dự án                               | P2       | Rubric mẫu theo khóa, có số bản                         | —                                          |
+| LMS-30 | Cuộc thi trực tuyến                             | P3       | Nhiều vòng, chấm, công bố kết quả                       | —                                          |
+| LMS-32 | Nhiệm vụ & chuỗi ngày học                       | P3       | Chuỗi tuần, nhiệm vụ tuần                               | —                                          |
+| LMS-34 | Tra cứu & xác thực chứng chỉ công khai          | P2       | Trang tra cứu chứng chỉ công khai                       | —                                          |
+| LMS-36 | Diễn đàn / hỏi đáp theo lớp                     | P2       | Hỏi đáp theo lớp, ẩn bài, báo trả lời                   | —                                          |
+| LMS-40 | Đăng ký khoá tiếp theo / tái đăng ký            | P2       | Gợi ý khóa, đăng ký một chạm chờ học vụ duyệt           | D-059                                      |
+| LMS-44 | Phát hiện học viên có nguy cơ bỏ học            | P3       | Cảnh báo vắng, điểm thấp, bỏ bài                        | Ngưỡng D-057 chờ xác nhận                  |
+| LMS-45 | Báo cáo chất lượng giáo viên                    | P2       | Hoàn thành, chuyên cần, hài lòng theo giáo viên         | D-057                                      |
+| LMS-46 | Ứng dụng di động / PWA cho học viên & phụ huynh | P2       | Cài như ứng dụng, thông báo đẩy                         | Push chưa chạy với khóa VAPID thật         |
+| LMS-49 | API / Webhook mở                                | P2       | API key, API mở, webhook                                | Chưa security review                       |
+| WEB-08 | Sản phẩm học viên                               | P2       | Sản phẩm học viên, duyệt đăng                           | Chỉ gắn trẻ đã đồng ý (Q07, D-065)         |
+| WEB-10 | Cuộc thi & sự kiện                              | P2       | Trang cuộc thi, đăng ký, kết quả                        | —                                          |
+| WEB-11 | Tuyển dụng                                      | P2       | Tin tuyển dụng, form ứng tuyển, xử lý hồ sơ             | Tự xóa hồ sơ sau 365 ngày (B18, D-065)     |
+| WEB-15 | Đăng ký khoá học trực tuyến                     | P2       | Chọn lớp, thông tin học viên, ghi nhận đăng ký          | Chỗ giữ sau khi nhân viên xác nhận         |
+| WEB-17 | Landing page chiến dịch                         | P2       | Landing page, UTM, A/B test                             | A/B chỉ đếm lead                           |
+| WEB-18 | Chat widget & chatbot                           | P2       | Nút chat Messenger/Zalo, gọi hotline                    | Chatbot AI là tùy chọn về sau theo PRD     |
+| WEB-19 | Popup / thanh thông báo khuyến mại              | P2       | Popup theo thời gian, trang, cuộn, rời trang            | Rời trang chỉ nhận trên máy có chuột       |
+| WEB-27 | Chế độ sáng/tối, truy cập                       | P3       | Sáng/tối, cỡ chữ, sửa tương phản                        | Mới kiểm tương phản token màu              |
+| CRM-02 | Chuyển học viên giữa các cơ sở                  | P2       | Lịch sử chuyển; công nợ, hợp đồng đi theo               | D-059                                      |
+| CRM-07 | Chấm điểm & phân loại lead                      | P2       | Chấm điểm lead theo quy tắc                             | Công thức chưa duyệt                       |
+| CRM-15 | Quản lý tệp đính kèm                            | P2       | Tệp đính kèm hợp đồng, biên nhận, học viên, nhân viên   | Không quét mã độc                          |
+| CRM-20 | Kịch bản tự động hoá (Workflow)                 | P2       | Nhắc học thử, sinh nhật, học phí, tái đăng ký, khảo sát | Chỉ trong ứng dụng                         |
+| CRM-22 | Quản lý khiếu nại / phản hồi                    | P2       | Phiếu, trạng thái, hạn mặc định 48 giờ                  | D-061                                      |
+| CRM-23 | Khảo sát hài lòng (CSAT/NPS)                    | P3       | Mời khảo sát khi xong khóa, điểm, NPS                   | —                                          |
+| CRM-32 | Quản lý thiết bị & kit học tập                  | P2       | Mượn trả, bảo trì, kiểm kê                              | —                                          |
+| CRM-33 | Hồ sơ giáo viên & nhân viên                     | P2       | Hợp đồng, chứng chỉ, lịch dạy                           | —                                          |
+| CRM-36 | Quản lý chiến dịch                              | P2       | Ngân sách, kết quả, doanh thu, ROI                      | —                                          |
+| CRM-45 | Ứng dụng di động / PWA cho nhân viên            | P2       | Xem lead, gọi, ghi chú, điểm danh; cài như ứng dụng     | Chưa rà soát trên điện thoại thật          |
+| INT-08 | Phần mềm học coding & robotics bên ngoài        | TBD      | Mở liên kết từ bài học                                  | SSO chỉ khi phần mềm hỗ trợ                |
+| INT-09 | Google Analytics 4, Tag Manager, Meta Pixel     | TBD      | GA4, GTM, Meta Pixel                                    | Cần tài khoản thật                         |
+| INT-14 | CRM ⇄ LMS ⇄ Website                             | TBD      | Một hồ sơ học viên; lead tái đăng ký trỏ thẳng hồ sơ cũ | B2b (D-065); lead cũ được điền bù liên kết |
 
 ## 7. Đang triển khai (35 mã PARTIAL)
 
@@ -239,21 +241,20 @@ Cập nhật: **2026-12-17** · Branch `main` · Commit `f32ea25` (D-065) cộng
 
 ## 9. Vấn đề và rủi ro
 
-| Mức        | Vấn đề                                                                                                                                                         |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cao        | Security review API mở, webhook, tệp mới do agent tự đọc mã, chưa review độc lập                                                                               |
-| Cao        | Chưa TLS, chưa mã hóa dữ liệu trẻ em; MFA đã bỏ (D-050, NFR-03 không đạt)                                                                                      |
-| Cao        | `npm audit`: còn 22 lỗ hổng mức vừa, không còn mức cao                                                                                                         |
-| Trung bình | P1 đã có test server; P2, P3 và 14 màn P1 (mục 6) chưa có test riêng                                                                                           |
-| Trung bình | Lấy "hôm nay" theo ngày UTC ở bảng giá còn hiệu lực, gợi ý ưu đãi, lịch công khai, tự đăng nội dung: lệch một ngày từ 0 đến 7 giờ sáng giờ Việt Nam (chưa sửa) |
-| Đã sửa     | Báo cáo kênh (CRM-40) bỏ sót chi phí của chiến dịch bắt đầu đúng ngày cuối kỳ báo cáo (so ngày `@db.Date` với mốc giờ Việt Nam); đã sửa và có test             |
+| Mức        | Vấn đề                                                                                                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cao        | Security review API mở, webhook, tệp, nhập .xlsx/Sheets, mã đăng nhập học viên do agent làm (2026-12-17, sửa 2 điểm); chưa có review độc lập                                                                 |
+| Cao        | Chưa TLS, chưa mã hóa dữ liệu trẻ em; MFA đã bỏ (D-050, NFR-03 không đạt)                                                                                                                                    |
+| Cao        | `npm audit`: còn 22 lỗ hổng mức vừa, không còn mức cao                                                                                                                                                       |
+| Trung bình | P1 đã có test server và màn hình; P2, P3 phần lớn chưa có test riêng                                                                                                                                         |
+| Đã sửa     | "Hôm nay" theo ngày UTC ở gợi ý ưu đãi, lịch công khai, lớp và bảng giá trên trang khóa học, hạn mặc định phiếu hỗ trợ; gợi ý ưu đãi còn bỏ sót ưu đãi hết hạn đúng hôm nay. Dùng chung `vn-day.ts`, có test |
+| Đã sửa     | Báo cáo kênh (CRM-40) bỏ sót chi phí của chiến dịch bắt đầu đúng ngày cuối kỳ báo cáo (so ngày `@db.Date` với mốc giờ Việt Nam); đã sửa và có test                                                           |
 
 Câu hỏi đang chờ PO và bên ngoài: `BLOCKERS_AND_DECISIONS.md`. Vài câu (B4, B5, B8, B19, Q10) đã được D-061, D-062 trả lời.
 
 ## 10. Task tiếp theo
 
 1. UAT theo `UAT_CHECKLIST.md`.
-2. Viết component test hoặc E2E cho 14 màn P1 còn UNVERIFIED (mục 6), rồi chấm lại.
-3. Chạy `curriculum.spec` trên cổng 3000 (hoặc đặt `APP_ORIGIN` của kho lưu trữ theo cổng chạy thử).
-4. Sửa cách lấy "hôm nay" theo giờ Việt Nam ở các truy vấn ngày (mục 9).
-5. Trả lời câu hỏi trong `BLOCKERS_AND_DECISIONS.md`.
+2. Trả lời câu hỏi trong `BLOCKERS_AND_DECISIONS.md` (Q02, Q07, Q08, Q09) để gỡ 18 mã P1 PARTIAL và 1 BLOCKED.
+3. Làm phần P1 PARTIAL không phụ thuộc bên ngoài: CRM-09 (thêm bước pipeline), CRM-25 (gói combo, tự áp ưu đãi), CRM-30 (số buổi giữ khi bảo lưu), LMS-12 (chặn theo điều kiện mở khóa), LMS-16 (ghi danh tự do, thời hạn truy cập), WEB-21 (đo Core Web Vitals).
+4. Review bảo mật độc lập trước Production; TLS, mã hóa volume, sao lưu ngoài máy.

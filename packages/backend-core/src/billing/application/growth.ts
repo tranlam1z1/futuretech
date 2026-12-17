@@ -5,6 +5,7 @@ import type { IdentityContext, RequestMeta } from '../../identity/application/co
 import type { Actor } from '../../identity/application/sessions.js';
 import { requireScope } from '../../identity/application/users.js';
 import { DomainError } from '../../identity/domain/errors.js';
+import { vnDay } from '../../vn-day.js';
 
 const DAY = 24 * 3600_000;
 const scopeWhere = (scope: 'all' | string[]) =>
@@ -117,7 +118,7 @@ export async function discountHints(ctx: IdentityContext, actor: Actor, enrollme
   if (!enrollment || (scope !== 'all' && !scope.includes(enrollment.class.branchId))) {
     throw new DomainError('not_found', 'NOT_FOUND', 'Không tìm thấy dữ liệu');
   }
-  const today = new Date();
+  const today = vnDay();
   const [discounts, siblings] = await Promise.all([
     ctx.prisma.discount.findMany({
       where: {
