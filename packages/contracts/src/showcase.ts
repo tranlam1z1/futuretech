@@ -58,6 +58,7 @@ export const blockViewSchema = z.object({
   mediaId: z.uuid().nullable(),
   mediaType: z.string().nullable(),
   mediaAlt: z.string().nullable(),
+  mediaFolder: z.string().nullable().optional(),
   sort: z.number(),
   published: z.boolean(),
   startsAt: z.string().nullable(),
@@ -75,10 +76,12 @@ export const createMediaSchema = z.object({
   size: z.number().int().min(1),
   /** Screen readers and search engines read this: required, not optional. */
   alt: z.string().trim().min(1).max(200),
+  folder: z.string().trim().max(60).default(''),
 });
 export type CreateMediaInput = z.infer<typeof createMediaSchema>;
 export const mediaUploadSchema = z.object({ id: z.uuid(), uploadUrl: z.string() });
 export const mediaViewSchema = z.object({
+  folder: z.string().optional(),
   id: z.uuid(),
   fileName: z.string(),
   mimeType: z.string(),

@@ -39,7 +39,8 @@ export function ProgressReport() {
       </div>
       <p className="mb-2 text-sm text-muted-foreground">
         Chuyên cần tính trên các buổi đã điểm danh. Hoàn thành bài là số bài đã nộp trên số bài đã
-        giao. Điểm trung bình chỉ tính bài đã công bố. Thời gian học chưa có dữ liệu.
+        giao. Điểm trung bình chỉ tính bài đã công bố. Thời gian học là tổng thời lượng theo lịch
+        của các buổi có mặt.
       </p>
       <Table
         label="Tiến độ theo lớp"
@@ -51,6 +52,7 @@ export function ProgressReport() {
           'Chuyên cần',
           'Hoàn thành bài',
           'Điểm TB',
+          'Giờ học',
         ]}
       >
         {items.map((c) => (
@@ -66,6 +68,7 @@ export function ProgressReport() {
             <td>{pct(c.attendanceRate)}</td>
             <td>{pct(c.completionRate)}</td>
             <td>{pct(c.averageScore)}</td>
+            <td>{c.learnedHours}</td>
           </tr>
         ))}
       </Table>
@@ -94,7 +97,7 @@ export function ClassProgress({ classId }: { classId: string }) {
       ) : (
         <Table
           label="Tiến độ theo học viên"
-          headers={['Học viên', 'Chuyên cần', 'Bài đã nộp', 'Hoàn thành bài', 'Điểm TB']}
+          headers={['Học viên', 'Chuyên cần', 'Bài đã nộp', 'Hoàn thành bài', 'Điểm TB', 'Giờ học']}
         >
           {students.map((s) => (
             <tr key={s.studentId}>
@@ -105,6 +108,7 @@ export function ClassProgress({ classId }: { classId: string }) {
               </td>
               <td>{pct(s.completionRate)}</td>
               <td>{pct(s.averageScore)}</td>
+              <td>{s.learnedHours}</td>
             </tr>
           ))}
         </Table>

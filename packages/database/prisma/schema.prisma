@@ -1198,6 +1198,8 @@ model MediaAsset {
   mimeType   String      @map("mime_type")
   size       Int
   alt        String
+  /// Groups the library; on the gallery page it is the album name.
+  folder     String      @default("")
   ready      Boolean     @default(false)
   uploadedBy String      @map("uploaded_by") @db.Uuid
   createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)

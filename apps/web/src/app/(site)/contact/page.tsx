@@ -3,14 +3,19 @@ import { PageBody } from '../../../components/page-body';
 import { FacebookFeed } from '../../../features/site/facebook-feed';
 import { LeadForm } from '../../../features/site/lead-form';
 import { getBranches, getPage, getSite, getTrialSlots, listPages } from '../../../lib/public-api';
+import { getT } from '../../../lib/locale';
 
-export const metadata: Metadata = { title: 'Liên hệ' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t('Liên hệ', 'Contact') };
+}
 
 export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{ program?: string }>;
 }) {
+  const t = await getT();
   const { program } = await searchParams;
   const [site, branches, intro, courses, slots] = await Promise.all([
     getSite(),
@@ -27,27 +32,37 @@ export default async function Page({
     'inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm hover:bg-muted';
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Liên hệ và đăng ký tư vấn</h1>
+      <h1 className="text-2xl font-semibold">
+        {t('Liên hệ và đăng ký tư vấn', 'Contact us and ask for advice')}
+      </h1>
       {intro?.kind === 'PAGE' && <PageBody html={intro.body} />}
-      <section className="space-y-1 text-sm" aria-label="Thông tin liên hệ">
-        {site.phone && <p>Điện thoại: {site.phone}</p>}
+      <section className="space-y-1 text-sm" aria-label={t('Thông tin liên hệ', 'Contact details')}>
+        {site.phone && (
+          <p>
+            {t('Điện thoại', 'Phone')}: {site.phone}
+          </p>
+        )}
         {site.email && <p>Email: {site.email}</p>}
-        {site.address && <p>Địa chỉ: {site.address}</p>}
+        {site.address && (
+          <p>
+            {t('Địa chỉ', 'Address')}: {site.address}
+          </p>
+        )}
         {(site.phone || zalo || facebook || messenger) && (
           <p className="flex flex-wrap gap-2 py-1">
             {site.phone && (
               <a href={`tel:${site.phone.replace(/[^+\d]/g, '')}`} className={action}>
-                Gọi hotline
+                {t('Gọi hotline', 'Call the hotline')}
               </a>
             )}
             {zalo && (
               <a href={zalo} target="_blank" rel="noopener noreferrer" className={action}>
-                Nhắn Zalo
+                {t('Nhắn Zalo', 'Message on Zalo')}
               </a>
             )}
             {messenger && (
               <a href={messenger} target="_blank" rel="noopener noreferrer" className={action}>
-                Nhắn Messenger
+                {t('Nhắn Messenger', 'Message on Messenger')}
               </a>
             )}
             {facebook && (
@@ -60,7 +75,7 @@ export default async function Page({
         {site.address && (
           // shortcut: keyless embed by address; switch to the Maps Embed API if Google limits it.
           <iframe
-            title="Bản đồ trung tâm"
+            title={t('Bản đồ trung tâm', 'Centre map')}
             src={`https://www.google.com/maps?q=${encodeURIComponent(site.address)}&output=embed`}
             loading="lazy"
             referrerPolicy="no-referrer"
@@ -74,14 +89,14 @@ export default async function Page({
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center text-primary underline"
           >
-            Xem bản đồ
+            {t('Xem bản đồ', 'View map')}
           </a>
         )}
       </section>
       {branches && branches.items.length > 0 && (
         <section aria-labelledby="branches">
           <h2 id="branches" className="mb-3 text-xl font-semibold">
-            Các cơ sở
+            {t('Các cơ sở', 'Our branches')}
           </h2>
           <ul className="grid gap-3 md:grid-cols-2">
             {branches.items.map((b) => (
@@ -96,7 +111,7 @@ export default async function Page({
                       rel="noopener noreferrer"
                       className="inline-flex min-h-11 items-center text-primary underline"
                     >
-                      Chỉ đường
+                      {t('Chỉ đường', 'Directions')}
                     </a>
                   </>
                 )}
@@ -108,7 +123,7 @@ export default async function Page({
       {facebook && <FacebookFeed url={facebook} />}
       <section aria-labelledby="register">
         <h2 id="register" className="mb-3 text-xl font-semibold">
-          Để lại thông tin
+          {t('Để lại thông tin', 'Leave your details')}
         </h2>
         {branches && branches.items.length > 0 ? (
           <LeadForm
@@ -119,7 +134,10 @@ export default async function Page({
           />
         ) : (
           <p className="text-muted-foreground">
-            Hiện chưa mở nhận đăng ký trực tuyến. Vui lòng gọi điện thoại để được tư vấn.
+            {t(
+              'Hiện chưa mở nhận đăng ký trực tuyến. Vui lòng gọi điện thoại để được tư vấn.',
+              'Online sign-up is not open yet. Please call us.',
+            )}
           </p>
         )}
       </section>

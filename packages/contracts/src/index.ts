@@ -1302,7 +1302,9 @@ export const publicPageListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(12),
   category: z.string().max(60).optional(),
   tag: z.string().max(30).optional(),
+  lang: z.enum(['vi', 'en']).default('vi'),
 });
+export const publicPageQuerySchema = publicPageListQuerySchema.pick({ lang: true });
 export const publicPageListSchema = z.object({
   items: z.array(publicPageSchema.omit({ body: true })),
   page: z.number(),
@@ -1804,6 +1806,7 @@ export const classProgressListSchema = z.object({
       attendanceRate: rate,
       completionRate: rate,
       averageScore: rate,
+      learnedHours: z.number(),
     }),
   ),
 });
@@ -1820,6 +1823,7 @@ export const studentProgressListSchema = z.object({
       completed: z.number(),
       completionRate: rate,
       averageScore: rate,
+      learnedHours: z.number(),
     }),
   ),
 });

@@ -80,6 +80,7 @@ export async function listMedia(ctx: IdentityContext, actor: Actor) {
       mimeType: r.mimeType,
       size: r.size,
       alt: r.alt,
+      folder: r.folder,
       createdAt: r.createdAt.toISOString(),
     })),
   };
@@ -119,6 +120,7 @@ const view = (row: Row) => ({
   mediaId: row.mediaId,
   mediaType: row.media?.mimeType ?? null,
   mediaAlt: row.media?.alt ?? null,
+  mediaFolder: row.media?.folder ?? null,
   sort: row.sort,
   published: row.published,
   startsAt: row.startsAt?.toISOString() ?? null,

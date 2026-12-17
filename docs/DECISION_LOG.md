@@ -282,3 +282,7 @@ Q07/D05 (chính sách trẻ em: chặn dữ liệu thật từ F01), Q02 (PSE: F
 ## D-057 (2026-12-17, chờ xác nhận)
 
 Ngưỡng cảnh báo học tập: điểm trung bình bài đã công bố dưới 50% trong 30 ngày, hoặc bỏ 2 bài đã quá hạn. Khảo sát hài lòng (180 ngày) tính cho mọi giáo viên của học viên đó. Doanh thu tư vấn viên là tiền thu ròng trong kỳ từ học viên có lead do người đó phụ trách.
+
+## D-058 (2026-12-17, chờ xác nhận)
+
+Song ngữ chỉ cho website công khai; ngôn ngữ lưu bằng cookie, không tách URL (công cụ tìm kiếm chỉ thấy bản tiếng Việt). Bản dịch là trang `en-<slug>`; thiếu bản dịch thì hiện tiếng Việt. Thời gian học lấy theo lịch buổi có mặt, không đo thời gian tự học.

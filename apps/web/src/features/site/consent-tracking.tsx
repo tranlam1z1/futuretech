@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from './locale';
 import { Button } from '@futuretech/ui';
 import { useEffect, useSyncExternalStore } from 'react';
 
@@ -70,6 +71,7 @@ function load({ ga4, gtm, metaPixel, tiktokPixel }: Tracking) {
  * ever receives a name, phone number or email.
  */
 export function ConsentTracking({ tracking }: { tracking: Tracking }) {
+  const t = useT();
   const saved = useSyncExternalStore(subscribe, choice, () => 'unknown');
   const any = !!(tracking.ga4 || tracking.gtm || tracking.metaPixel || tracking.tiktokPixel);
   useEffect(() => {
@@ -87,13 +89,15 @@ export function ConsentTracking({ tracking }: { tracking: Tracking }) {
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-surface p-4 shadow"
     >
       <p className="mb-3 text-sm">
-        Chúng tôi dùng cookie phân tích và quảng cáo để hiểu cách bạn dùng website. Bạn có thể từ
-        chối, website vẫn dùng bình thường.
+        {t(
+          'Chúng tôi dùng cookie phân tích và quảng cáo để hiểu cách bạn dùng website. Bạn có thể từ chối, website vẫn dùng bình thường.',
+          'We use analytics and advertising cookies to understand how you use this site. You can decline and the site still works.',
+        )}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => decide('granted')}>Đồng ý</Button>
+        <Button onClick={() => decide('granted')}>{t('Đồng ý', 'Accept')}</Button>
         <Button variant="outline" onClick={() => decide('denied')}>
-          Từ chối
+          {t('Từ chối', 'Decline')}
         </Button>
       </div>
     </section>
@@ -102,6 +106,7 @@ export function ConsentTracking({ tracking }: { tracking: Tracking }) {
 
 /** Withdraws or changes the choice: the page reloads so loaded tools are gone, then asks again. */
 export function CookieSettings({ tracking }: { tracking: Tracking }) {
+  const t = useT();
   const { ga4, gtm, metaPixel, tiktokPixel } = tracking;
   if (!ga4 && !gtm && !metaPixel && !tiktokPixel) return null;
   return (
@@ -113,7 +118,7 @@ export function CookieSettings({ tracking }: { tracking: Tracking }) {
         window.location.reload();
       }}
     >
-      Cài đặt cookie
+      {t('Cài đặt cookie', 'Cookie settings')}
     </Button>
   );
 }

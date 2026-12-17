@@ -20,6 +20,7 @@ import {
   createPageSchema,
   pageListQuerySchema,
   publicPageListQuerySchema,
+  publicPageQuerySchema,
   publicScheduleQuerySchema,
   publishPageSchema,
   updatePageSchema,
@@ -78,8 +79,11 @@ export class CmsController {
 
   @Get('public/pages/:slug')
   @Public()
-  publicPage(@Param('slug') slug: string) {
-    return getPublicPage(this.ctx, slug);
+  publicPage(
+    @Param('slug') slug: string,
+    @Q(publicPageQuerySchema) query: In<typeof publicPageQuerySchema>,
+  ) {
+    return getPublicPage(this.ctx, slug, query.lang);
   }
 
   @Get('public/sitemap')

@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from './locale';
 import { Button, Field, FormError, Input, Select } from '@futuretech/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -38,6 +39,7 @@ export function LeadForm({
   quick?: boolean;
 }) {
   const [branchCode, setBranchCode] = useState(branches[0]?.code ?? '');
+  const t = useT();
   const open = slots.filter((s) => s.branchCode === branchCode);
   const send = useMutation({
     mutationFn: (body: Record<string, unknown>) => apiSend('POST', '/public/leads', body, anything),
@@ -45,7 +47,10 @@ export function LeadForm({
   if (send.isSuccess) {
     return (
       <p role="status" className="rounded-md border border-border bg-surface p-4">
-        Cảm ơn bạn. Trung tâm sẽ liên hệ trong thời gian sớm nhất.
+        {t(
+          'Cảm ơn bạn. Trung tâm sẽ liên hệ trong thời gian sớm nhất.',
+          'Thank you. We will contact you soon.',
+        )}
       </p>
     );
   }
@@ -74,7 +79,7 @@ export function LeadForm({
       }}
     >
       <FormError message={send.error?.message} />
-      <Field label="Cơ sở">
+      <Field label={t('Cơ sở', 'Branch')}>
         <Select
           name="branchCode"
           required
@@ -89,9 +94,9 @@ export function LeadForm({
         </Select>
       </Field>
       {open.length > 0 && (
-        <Field label="Giờ học thử">
+        <Field label={t('Giờ học thử', 'Trial class time')}>
           <Select key={branchCode} name="trialSlotId" defaultValue="">
-            <option value="">Liên hệ tôi để chọn giờ</option>
+            <option value="">{t('Liên hệ tôi để chọn giờ', 'Contact me to choose a time')}</option>
             {open.map((s) => (
               <option key={s.id} value={s.id}>
                 {new Date(s.startsAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} ·{' '}
@@ -101,10 +106,10 @@ export function LeadForm({
           </Select>
         </Field>
       )}
-      <Field label="Họ tên phụ huynh">
+      <Field label={t('Họ tên phụ huynh', 'Parent name')}>
         <Input name="parentName" required maxLength={100} autoComplete="name" />
       </Field>
-      <Field label="Số điện thoại">
+      <Field label={t('Số điện thoại', 'Phone number')}>
         <Input name="phone" type="tel" required maxLength={20} autoComplete="tel" />
       </Field>
       {!quick && (
@@ -112,25 +117,28 @@ export function LeadForm({
           <Input name="email" type="email" maxLength={254} autoComplete="email" />
         </Field>
       )}
-      <Field label="Tên con">
+      <Field label={t('Tên con', 'Child name')}>
         <Input name="childName" maxLength={100} />
       </Field>
-      <Field label="Ngày sinh của con" hint="Để tư vấn lớp đúng độ tuổi">
+      <Field
+        label={t('Ngày sinh của con', "Child's date of birth")}
+        hint={t('Để tư vấn lớp đúng độ tuổi', 'So we can suggest a class for their age')}
+      >
         <Input name="childBirthDate" type="date" max={today()} />
       </Field>
       {!quick && (
         <>
-          <Field label="Con đang học trường">
+          <Field label={t('Con đang học trường', "Child's school")}>
             <Input name="childSchool" maxLength={150} />
           </Field>
-          <Field label="Lớp mấy">
+          <Field label={t('Lớp mấy', 'School grade')}>
             <Input name="childGrade" maxLength={20} />
           </Field>
         </>
       )}
-      <Field label="Chương trình quan tâm">
+      <Field label={t('Chương trình quan tâm', 'Course of interest')}>
         <Select name="program" defaultValue={defaultProgram ?? ''}>
-          <option value="">Chưa rõ, cần tư vấn</option>
+          <option value="">{t('Chưa rõ, cần tư vấn', 'Not sure, please advise')}</option>
           {programs.map((name) => (
             <option key={name} value={name}>
               {name}
@@ -139,7 +147,7 @@ export function LeadForm({
         </Select>
       </Field>
       {!quick && (
-        <Field label="Bạn muốn hỏi điều gì?">
+        <Field label={t('Bạn muốn hỏi điều gì?', 'What would you like to ask?')}>
           <Input name="note" maxLength={1000} />
         </Field>
       )}
@@ -150,11 +158,14 @@ export function LeadForm({
       <label className="flex min-h-11 items-start gap-2 text-sm">
         <input type="checkbox" name="consent" required className="mt-1" />
         <span>
-          Tôi đồng ý để trung tâm liên hệ tư vấn qua số điện thoại hoặc email đã cung cấp.
+          {t(
+            'Tôi đồng ý để trung tâm liên hệ tư vấn qua số điện thoại hoặc email đã cung cấp.',
+            'I agree to be contacted for advice by the phone number or email given.',
+          )}
         </span>
       </label>
       <Button type="submit" disabled={send.isPending}>
-        Gửi đăng ký
+        {t('Gửi đăng ký', 'Send')}
       </Button>
     </form>
   );

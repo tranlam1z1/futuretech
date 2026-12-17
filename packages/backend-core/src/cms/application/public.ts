@@ -46,10 +46,36 @@ function shape(row: Row & { published: object; publishedAt: Date }) {
   };
 }
 
-export async function getPublicPage(ctx: IdentityContext, slug: string) {
+type Lang = 'vi' | 'en';
+
+/**
+ * The English text of page `slug` is the published page `en-<slug>`. It only replaces the text:
+ * address, kind, course and dates stay those of the original.
+ */
+async function translate(
+  ctx: IdentityContext,
+  lang: Lang,
+  pages: ReturnType<typeof shape>[],
+): Promise<ReturnType<typeof shape>[]> {
+  if (lang !== 'en') return pages;
+  const rows = await ctx.prisma.sitePage.findMany({
+    where: { slug: { in: pages.map((p) => `en-${p.slug}`) }, kind: 'PAGE', status: 'PUBLISHED' },
+    include,
+  });
+  const english = new Map(rows.filter(visible).map((row) => [row.slug, shape(row)]));
+  return pages.map((page) => {
+    const found = english.get(`en-${page.slug}`);
+    if (!found) return page;
+    const { title, summary, body, seoTitle, seoDescription } = found;
+    return { ...page, title, summary, body, seoTitle, seoDescription };
+  });
+}
+
+export async function getPublicPage(ctx: IdentityContext, slug: string, lang: Lang = 'vi') {
   const row = await load(ctx, slug);
   if (!row || !visible(row)) throw notFound();
-  return shape(row);
+  const [page] = await translate(ctx, lang, [shape(row)]);
+  return page!;
 }
 
 const liveWhere = {
@@ -65,6 +91,7 @@ export async function listPublicPages(
     pageSize: number;
     category?: string;
     tag?: string;
+    lang?: Lang;
   },
 ) {
   const where = {
@@ -87,13 +114,15 @@ export async function listPublicPages(
     ctx.prisma.sitePage.count({ where }),
   ]);
   // `body: undefined` drops the text from the JSON: lists carry summaries only.
-  const items = rows.filter(visible).map((row) => ({ ...shape(row), body: undefined }));
+  const shown = await translate(ctx, query.lang ?? 'vi', rows.filter(visible).map(shape));
+  const items = shown.map((page) => ({ ...page, body: undefined }));
   return { items, total, page: query.page, pageSize: query.pageSize };
 }
 
 export async function publicSitemap(ctx: IdentityContext) {
   const rows = await ctx.prisma.sitePage.findMany({
-    where: liveWhere,
+    // Translations have no address of their own worth indexing.
+    where: { ...liveWhere, NOT: { kind: 'PAGE', slug: { startsWith: 'en-' } } },
     select: { slug: true, kind: true, publishedAt: true },
     orderBy: { publishedAt: 'desc' },
     take: 2000,

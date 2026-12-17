@@ -15,6 +15,21 @@ export const BLOCK_LABELS: Record<BlockKind, string> = {
   POPUP: 'Popup theo trang',
 };
 
+export const BLOCK_LABELS_EN: Record<BlockKind, string> = {
+  BANNER: 'Home banner',
+  ANNOUNCEMENT: 'Announcements',
+  GALLERY: 'Activity gallery',
+  TESTIMONIAL: 'What parents and students say',
+  STUDENT_WORK: 'Student work',
+  EVENT: 'Competitions and events',
+  JOB: 'Careers',
+  PARTNER: 'Partners',
+  PRODUCT: 'Kits, books and gifts',
+  TEACHER: 'Our teachers',
+  FAQ: 'Frequently asked questions',
+  POPUP: 'Page popup',
+};
+
 /** Public pages: `/c/<section>`. Banners and announcements are shown in place instead. */
 export const SECTIONS: Record<string, BlockKind> = {
   gallery: 'GALLERY',

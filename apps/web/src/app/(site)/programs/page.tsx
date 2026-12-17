@@ -2,8 +2,12 @@ import { Button, Field, Input, Select } from '@futuretech/ui';
 import type { Metadata } from 'next';
 import { CourseCard } from '../../../components/course-card';
 import { listPages } from '../../../lib/public-api';
+import { getT } from '../../../lib/locale';
 
-export const metadata: Metadata = { title: 'Khóa học' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t('Khóa học', 'Courses') };
+}
 
 type Props = { searchParams: Promise<{ age?: string; level?: string; program?: string }> };
 
@@ -22,6 +26,7 @@ async function allCourses() {
 }
 
 export default async function Page({ searchParams }: Props) {
+  const t = await getT();
   const { age, level, program } = await searchParams;
   const courses = await allCourses();
   const levels = [...new Set(courses?.items.flatMap((c) => c.course?.level ?? []))].sort(
@@ -36,12 +41,12 @@ export default async function Page({ searchParams }: Props) {
   );
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">Khóa học</h1>
+      <h1 className="mb-4 text-2xl font-semibold">{t('Khóa học', 'Courses')}</h1>
       <form className="mb-4 flex flex-wrap items-end gap-3">
         <div className="w-56">
-          <Field label="Mảng đào tạo">
+          <Field label={t('Mảng đào tạo', 'Training area')}>
             <Select name="program" defaultValue={program ?? ''}>
-              <option value="">Tất cả</option>
+              <option value="">{t('Tất cả', 'All')}</option>
               {programs.map((name) => (
                 <option key={name} value={name}>
                   {name}
@@ -51,29 +56,29 @@ export default async function Page({ searchParams }: Props) {
           </Field>
         </div>
         <div className="w-32">
-          <Field label="Độ tuổi">
+          <Field label={t('Độ tuổi', 'Age')}>
             <Input name="age" type="number" min={5} max={18} defaultValue={age} />
           </Field>
         </div>
         <div className="w-40">
-          <Field label="Cấp độ">
+          <Field label={t('Cấp độ', 'Level')}>
             <Select name="level" defaultValue={level ?? ''}>
-              <option value="">Tất cả</option>
+              <option value="">{t('Tất cả', 'All')}</option>
               {levels.map((l) => (
                 <option key={l} value={l}>
-                  Cấp {l}
+                  {t('Cấp', 'Level')} {l}
                 </option>
               ))}
             </Select>
           </Field>
         </div>
-        <Button type="submit">Lọc khóa học</Button>
+        <Button type="submit">{t('Lọc khóa học', 'Filter courses')}</Button>
       </form>
       {shown.length === 0 ? (
         <p className="text-muted-foreground">
           {age || level || program
-            ? 'Không có khóa học phù hợp bộ lọc.'
-            : 'Danh sách khóa học đang được cập nhật.'}
+            ? t('Không có khóa học phù hợp bộ lọc.', 'No course matches the filter.')
+            : t('Danh sách khóa học đang được cập nhật.', 'The course list is being updated.')}
         </p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">

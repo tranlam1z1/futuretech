@@ -95,6 +95,7 @@ test('progress shows a dash, not zero, where there is no data', async () => {
             sessionsHeld: 0,
             assignments: 0,
             attendanceRate: null,
+            learnedHours: 0,
             completionRate: null,
             averageScore: 82.5,
           },

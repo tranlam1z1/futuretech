@@ -18,7 +18,9 @@ const classInclude = {
     where: { status: { in: ['ACTIVE', 'COMPLETED'] } },
     include: {
       student: { select: { id: true, name: true } },
-      attendance: { select: { status: true } },
+      attendance: {
+        select: { status: true, session: { select: { startsAt: true, endsAt: true } } },
+      },
       submissions: {
         where: { status: { in: ['SUBMITTED', 'GRADED'] } },
         select: { assignmentId: true, status: true, score: true, publishedAt: true },
@@ -32,6 +34,7 @@ type ClassRow = Prisma.SchoolClassGetPayload<{ include: typeof classInclude }>;
 interface Metrics {
   attended: number;
   counted: number;
+  learnedMs: number;
   done: number;
   scoreRatios: number[];
 }
@@ -49,13 +52,21 @@ function metricsOf(klass: ClassRow, enrollment: ClassRow['enrollments'][number])
     if (!max || s.score === null || !s.publishedAt) continue;
     best.set(s.assignmentId, Math.max(best.get(s.assignmentId) ?? 0, s.score / max));
   }
+  const present = counted.filter((a) => a.status === 'PRESENT' || a.status === 'LATE');
   return {
-    attended: counted.filter((a) => a.status === 'PRESENT' || a.status === 'LATE').length,
+    attended: present.length,
+    // Scheduled length of the sessions attended: self-study time is not recorded.
+    learnedMs: present.reduce(
+      (total, a) => total + (a.session.endsAt.getTime() - a.session.startsAt.getTime()),
+      0,
+    ),
     counted: counted.length,
     done: done.size,
     scoreRatios: [...best.values()],
   };
 }
+
+const hours = (ms: number) => Math.round(ms / 360_000) / 10;
 
 const average = (values: readonly number[]): number | null =>
   values.length
@@ -100,6 +111,7 @@ export async function progressByClass(
           klass.assignments.length * per.length,
         ),
         averageScore: average(per.flatMap((m) => m.scoreRatios)),
+        learnedHours: hours(sum((m) => m.learnedMs)),
       };
     }),
   };
@@ -126,6 +138,7 @@ export async function progressOfClass(ctx: IdentityContext, actor: Actor, classI
           completed: m.done,
           completionRate: ratio(m.done, klass.assignments.length),
           averageScore: average(m.scoreRatios),
+          learnedHours: hours(m.learnedMs),
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name, 'vi')),

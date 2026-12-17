@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from './locale';
 import type { BlockView } from '@futuretech/contracts';
 import { Button, Dialog } from '@futuretech/ui';
 import { usePathname } from 'next/navigation';
@@ -10,6 +11,7 @@ const seen = (id: string) => `popup:${id}`;
 /** One popup per page, once per visit: closing it is remembered until the tab is closed. */
 export function PagePopup({ items }: { items: BlockView[] }) {
   const path = usePathname();
+  const t = useT();
   // False while rendering on the server: it cannot know what this visitor has closed.
   const inBrowser = useSyncExternalStore(
     () => () => {},
@@ -36,11 +38,11 @@ export function PagePopup({ items }: { items: BlockView[] }) {
             onClick={close}
             className="inline-flex min-h-11 items-center text-primary underline"
           >
-            Xem thêm
+            {t('Xem thêm', 'Read more')}
           </a>
         )}
         <Button variant="outline" onClick={close}>
-          Đóng
+          {t('Đóng', 'Close')}
         </Button>
       </div>
     </Dialog>

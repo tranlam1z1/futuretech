@@ -5,6 +5,7 @@ import { LeadForm } from '../../../../features/site/lead-form';
 import { Breadcrumb, JsonLd } from '../../../../components/seo';
 import { getBranches, getPage, siteUrl } from '../../../../lib/public-api';
 import { pageMetadata } from '../../../../lib/seo';
+import { getT } from '../../../../lib/locale';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -17,13 +18,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const page = await getPage((await params).slug);
   if (!page || page.kind !== 'PAGE') notFound();
+  const t = await getT();
   // Pages whose address starts with `lp-` are campaign landing pages with a sign-up form.
   const branches = page.slug.startsWith('lp-') ? await getBranches() : null;
   return (
     <article className="space-y-3">
       <Breadcrumb
         items={[
-          { name: 'Trang chủ', path: '/' },
+          { name: t('Trang chủ', 'Home'), path: '/' },
           { name: page.title, path: `/p/${page.slug}` },
         ]}
       />
@@ -42,7 +44,7 @@ export default async function Page({ params }: Props) {
       {branches && branches.items.length > 0 && (
         <section aria-labelledby="register">
           <h2 id="register" className="mb-3 text-xl font-semibold">
-            Đăng ký tư vấn, học thử
+            {t('Đăng ký tư vấn, học thử', 'Ask for advice or book a trial class')}
           </h2>
           <LeadForm branches={branches.items} />
         </section>

@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import { cache } from 'react';
+import { getLocale } from './locale';
 import {
   type BlockKind,
   publicTrialSlotsSchema,
@@ -52,15 +53,16 @@ export const getSite = cache(async () => {
   }
 });
 
-export const getPage = (slug: string) =>
-  read(`/pages/${encodeURIComponent(slug)}`, publicPageSchema);
-export const listPages = (
+export const getPage = async (slug: string) =>
+  read(`/pages/${encodeURIComponent(slug)}?lang=${await getLocale()}`, publicPageSchema);
+export const listPages = async (
   kind: 'POST' | 'COURSE',
   page = 1,
   pageSize = 12,
   filter: { category?: string; tag?: string } = {},
 ) => {
   const query = new URLSearchParams({ kind, page: String(page), pageSize: String(pageSize) });
+  query.set('lang', await getLocale());
   if (filter.category) query.set('category', filter.category);
   if (filter.tag) query.set('tag', filter.tag);
   return read(`/pages?${query}`, publicPageListSchema);
@@ -73,7 +75,20 @@ export const getSitemap = () => read('/sitemap', publicSitemapSchema);
 
 export const siteUrl = () => (process.env.APP_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, '');
 
-export const getBlocks = (kind: BlockKind) => read(`/blocks?kind=${kind}`, blockListSchema);
+/**
+ * A block written for `/en...` is the English one. A kind with no English block yet shows the
+ * Vietnamese ones rather than nothing.
+ */
+export async function getBlocks(kind: BlockKind) {
+  const all = await read(`/blocks?kind=${kind}`, blockListSchema);
+  if (!all) return all;
+  const english = (path: string | null) => !!path && /^\/en(\/|$)/.test(path);
+  const own = all.items
+    .filter((b) => english(b.path))
+    .map((b) => ({ ...b, path: b.path!.slice(3) || null }));
+  const rest = all.items.filter((b) => !english(b.path));
+  return { items: (await getLocale()) === 'en' && own.length > 0 ? own : rest };
+}
 export const checkCertificate = (code: string) =>
   read(`/certificates/${encodeURIComponent(code)}`, certificateCheckSchema);
 export const getCourseFacts = (slug: string) =>

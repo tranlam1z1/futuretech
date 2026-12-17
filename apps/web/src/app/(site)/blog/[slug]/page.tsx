@@ -5,6 +5,7 @@ import { Breadcrumb, JsonLd, ShareLinks } from '../../../../components/seo';
 import { dayKey } from '../../../../lib/time';
 import { getPage, siteUrl } from '../../../../lib/public-api';
 import { pageMetadata } from '../../../../lib/seo';
+import { getT } from '../../../../lib/locale';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -17,12 +18,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const page = await getPage((await params).slug);
   if (!page || page.kind !== 'POST') notFound();
+  const t = await getT();
   return (
     <article className="space-y-3">
       <Breadcrumb
         items={[
-          { name: 'Trang chủ', path: '/' },
-          { name: 'Tin tức', path: '/blog' },
+          { name: t('Trang chủ', 'Home'), path: '/' },
+          { name: t('Tin tức', 'News'), path: '/blog' },
           { name: page.title, path: `/blog/${page.slug}` },
         ]}
       />

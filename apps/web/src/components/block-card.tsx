@@ -1,3 +1,6 @@
+'use client';
+
+import { useT } from '../features/site/locale';
 import type { BlockView } from '@futuretech/contracts';
 
 /** Only the video id is taken from the link, so nothing else reaches the frame address. */
@@ -5,6 +8,7 @@ const YOUTUBE =
   /^https:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})(?:[?&].*)?$/;
 
 export function BlockCard({ block }: { block: BlockView }) {
+  const t = useT();
   const youtube = block.link ? YOUTUBE.exec(block.link)?.[1] : undefined;
   const src = block.mediaId ? `/api/v1/public/media/${block.mediaId}` : null;
   return (
@@ -36,7 +40,7 @@ export function BlockCard({ block }: { block: BlockView }) {
       {block.body && <p className="text-sm whitespace-pre-line">{block.body}</p>}
       {block.link && !youtube && (
         <a href={block.link} className="inline-flex min-h-11 items-center text-primary underline">
-          Xem thêm
+          {t('Xem thêm', 'Read more')}
         </a>
       )}
     </article>

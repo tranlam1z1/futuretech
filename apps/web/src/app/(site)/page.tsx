@@ -5,10 +5,12 @@ import { PageBody } from '../../components/page-body';
 import { LeadForm } from '../../features/site/lead-form';
 import { BlockCard } from '../../components/block-card';
 import { getBlocks, getBranches, getPage, getSite, listPages } from '../../lib/public-api';
+import { getT } from '../../lib/locale';
 
 const FEATURED = 3;
 
 export default async function HomePage() {
+  const t = await getT();
   const [site, home, courses, posts, branches, banners, voices] = await Promise.all([
     getSite(),
     getPage('home'),
@@ -32,26 +34,34 @@ export default async function HomePage() {
         <h1 className="text-3xl font-semibold">
           {home?.kind === 'PAGE'
             ? home.title
-            : (site.tagline ?? 'Công nghệ, lập trình và Robotics cho trẻ em')}
+            : (site.tagline ??
+              t(
+                'Công nghệ, lập trình và Robotics cho trẻ em',
+                'Technology, coding and robotics for children',
+              ))}
         </h1>
         {home?.kind === 'PAGE' ? (
           <PageBody html={home.body} />
         ) : (
           <p className="max-w-3xl text-muted-foreground">
-            {site.brandName} đào tạo công nghệ, lập trình và Robotics cho trẻ từ 5 đến 18 tuổi.
+            {site.brandName}{' '}
+            {t(
+              'đào tạo công nghệ, lập trình và Robotics cho trẻ từ 5 đến 18 tuổi.',
+              'teaches technology, coding and robotics to children aged 5 to 18.',
+            )}
           </p>
         )}
         <Link
           href="/contact"
           className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
         >
-          Đăng ký tư vấn
+          {t('Đăng ký tư vấn', 'Get advice')}
         </Link>
       </section>
       {courses && courses.items.length > 0 && (
         <section className="space-y-3" aria-labelledby="featured">
           <h2 id="featured" className="text-xl font-semibold">
-            Khóa học
+            {t('Khóa học', 'Courses')}
           </h2>
           <div className="grid gap-4 md:grid-cols-3">
             {courses.items.slice(0, FEATURED).map((c) => (
@@ -62,14 +72,14 @@ export default async function HomePage() {
             href="/programs"
             className="inline-flex min-h-11 items-center text-primary underline"
           >
-            Xem tất cả khóa học
+            {t('Xem tất cả khóa học', 'See all courses')}
           </Link>
         </section>
       )}
       {posts && posts.items.length > 0 && (
         <section className="space-y-3" aria-labelledby="news">
           <h2 id="news" className="text-xl font-semibold">
-            Tin mới
+            {t('Tin mới', 'Latest news')}
           </h2>
           <ul className="space-y-1">
             {posts.items.map((p) => (
@@ -88,7 +98,7 @@ export default async function HomePage() {
       {voices && voices.items.length > 0 && (
         <section className="space-y-3" aria-labelledby="voices">
           <h2 id="voices" className="text-xl font-semibold">
-            Phụ huynh, học viên nói gì
+            {t('Phụ huynh, học viên nói gì', 'What parents and students say')}
           </h2>
           <div className="grid gap-4 md:grid-cols-3">
             {voices.items.slice(0, 3).map((b) => (
@@ -100,7 +110,7 @@ export default async function HomePage() {
       {branches && branches.items.length > 0 && (
         <section className="space-y-3" aria-labelledby="quick">
           <h2 id="quick" className="text-xl font-semibold">
-            Đăng ký tư vấn nhanh
+            {t('Đăng ký tư vấn nhanh', 'Quick sign-up')}
           </h2>
           <LeadForm
             branches={branches.items}

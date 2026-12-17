@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Labelled, Text } from '../features/site/locale';
 import { siteUrl } from '../lib/public-api';
 
 /** Structured data. `<` is escaped so that text from the CMS cannot close the script tag. */
@@ -13,7 +14,7 @@ export function JsonLd({ data }: { data: object }) {
 
 export function Breadcrumb({ items }: { items: { name: string; path: string }[] }) {
   return (
-    <nav aria-label="Đường dẫn" className="text-sm">
+    <Labelled vi="Đường dẫn" en="Breadcrumb" className="text-sm">
       <ol className="flex flex-wrap gap-x-2">
         {items.map((item, index) => (
           <li key={item.path}>
@@ -42,7 +43,7 @@ export function Breadcrumb({ items }: { items: { name: string; path: string }[] 
           })),
         }}
       />
-    </nav>
+    </Labelled>
   );
 }
 
@@ -51,7 +52,9 @@ export function ShareLinks({ url, title }: { url: string; title: string }) {
   const link = 'inline-flex min-h-11 items-center text-primary underline';
   return (
     <p className="flex flex-wrap items-center gap-x-4 text-sm">
-      <span className="text-muted-foreground">Chia sẻ:</span>
+      <span className="text-muted-foreground">
+        <Text vi="Chia sẻ:" en="Share:" />
+      </span>
       <a
         href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
         target="_blank"

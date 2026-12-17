@@ -1,11 +1,13 @@
 'use client';
 
+import { useT } from '../features/site/locale';
 import { Button } from '@futuretech/ui';
 import { useEffect } from 'react';
 
 const KEY = 'ft_theme';
 
 export function ThemeToggle() {
+  const t = useT();
   useEffect(() => {
     const saved = localStorage.getItem(KEY);
     if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
@@ -21,7 +23,7 @@ export function ThemeToggle() {
   };
   return (
     <Button variant="outline" onClick={toggle}>
-      Đổi giao diện sáng/tối
+      {t('Đổi giao diện sáng/tối', 'Switch light/dark')}
     </Button>
   );
 }

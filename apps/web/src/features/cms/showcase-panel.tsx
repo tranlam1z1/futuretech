@@ -34,7 +34,8 @@ const toIso = (value: string) => (value ? new Date(`${value}:00+07:00`).toISOStr
 function MediaUpload() {
   const client = useQueryClient();
   const upload = useMutation({
-    mutationFn: ({ file, alt }: { file: File; alt: string }) => uploadMedia(file, alt),
+    mutationFn: ({ file, alt, folder }: { file: File; alt: string; folder: string }) =>
+      uploadMedia(file, alt, folder),
     onSuccess: () => client.invalidateQueries({ queryKey: ['cms-media'] }),
   });
   return (
@@ -45,7 +46,11 @@ function MediaUpload() {
         const form = event.currentTarget;
         const data = new FormData(form);
         upload.mutate(
-          { file: data.get('file') as File, alt: String(data.get('alt')).trim() },
+          {
+            file: data.get('file') as File,
+            alt: String(data.get('alt')).trim(),
+            folder: String(data.get('folder')).trim(),
+          },
           { onSuccess: () => form.reset() },
         );
       }}
@@ -56,6 +61,9 @@ function MediaUpload() {
       </Field>
       <Field label="Mô tả ảnh">
         <Input name="alt" required maxLength={200} />
+      </Field>
+      <Field label="Thư mục (album)">
+        <Input name="folder" maxLength={60} />
       </Field>
       <Button type="submit" disabled={upload.isPending}>
         Tải lên
@@ -128,7 +136,7 @@ function BlockDialog({
         <Field label="Liên kết (/... hoặc https://...)">
           <Input name="link" maxLength={500} defaultValue={block?.link ?? ''} />
         </Field>
-        <Field label="Chỉ hiện ở trang (vd /programs/python-1; để trống: mọi trang)">
+        <Field label="Chỉ hiện ở trang (vd /programs/python-1; để trống: mọi trang; bản tiếng Anh: /en…)">
           <Input name="path" maxLength={200} defaultValue={block?.path ?? ''} />
         </Field>
         <Field label="Ảnh, video">
@@ -141,7 +149,7 @@ function BlockDialog({
             <option value="">Không dùng</option>
             {media.data?.items.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.alt}
+                {m.folder ? `${m.folder} / ${m.alt}` : m.alt}
               </option>
             ))}
           </Select>

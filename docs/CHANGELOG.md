@@ -1,5 +1,13 @@
 # Changelog
 
+## Đợt 11 (2026-12-17, UNVERIFIED)
+
+- WEB-26 (PARTIAL): website công khai có nút chuyển Việt/Anh. Nội dung tiếng Anh của trang `<slug>` là trang CMS `en-<slug>` (loại Trang) đã đăng; khối nội dung tiếng Anh đặt ô trang `/en…`. Chưa dịch: cổng nhân viên, giáo viên, phụ huynh, học viên, trang đăng nhập, thông báo lỗi từ API, tên chương trình.
+- WEB-29, WEB-07: thư mục cho thư viện media; trang hình ảnh chia album theo thư mục.
+- LMS-43: báo cáo tiến độ có giờ học (tổng thời lượng theo lịch của buổi có mặt).
+- Migration mới `20261220000000_media_folder` (chưa áp dụng vào DB nào).
+- Đã chạy: `db:generate`, `prettier --write`, `typecheck` (10/10). Không chạy test, lint, build, ứng dụng.
+
 ## Đợt 10 (2026-12-17, UNVERIFIED)
 
 - Đã viết: WEB-04 (lộ trình theo tiên quyết; giáo viên, FAQ theo trang khóa), WEB-15 (trường, lớp của con), WEB-19 (popup theo trang), CRM-15 (tệp của học viên, hợp đồng, phiếu thu, nhân viên), CRM-20 (nhắc sau học thử, mời tái đăng ký), CRM-32 (kiểm kê, bảo trì), CRM-33 (hợp đồng, chứng chỉ, lịch dạy), CRM-39 (doanh thu theo tư vấn viên), LMS-15 (xem ảnh bài học theo từng bước), LMS-44 (điểm thấp, bỏ bài), LMS-45 (điểm hài lòng theo giáo viên).
