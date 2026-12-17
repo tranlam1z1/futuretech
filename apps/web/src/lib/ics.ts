@@ -1,7 +1,7 @@
 import type { SessionItem } from '@futuretech/contracts';
 
 const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]|\.\d{3}/g, '');
-const text = (value: string) => value.replace(/[\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+const text = (value: string) => value.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
 
 /** iCalendar file that Google Calendar, Outlook and phones import. Cancelled sessions are left out. */
 export function toCalendar(sessions: SessionItem[], now = new Date()): string {

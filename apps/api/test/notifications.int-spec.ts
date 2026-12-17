@@ -333,6 +333,12 @@ describe('class announcements and the inbox', () => {
     );
     await post('/me/notifications/read', parentA, { ids: 'all' }).expect(200);
     expect((await unread(parentA)).unread).toBe(0);
-    await get('/me/notifications', teacher.cookie).expect(403);
+    // Staff have an inbox too, but it never holds another account's notices.
+    const staff = await unread(teacher.cookie);
+    expect(staff.items.map((n: { id: string }) => n.id)).not.toContain(theirs);
+    await post('/me/notifications/read', teacher.cookie, { ids: [theirs] }).expect(200);
+    expect((await unread(parentB)).items.find((n: { id: string }) => n.id === theirs).read).toBe(
+      false,
+    );
   });
 });

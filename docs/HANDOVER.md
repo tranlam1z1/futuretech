@@ -1,5 +1,12 @@
 # Handover
 
+## Kiểm thử đợt 9 (2026-12-17, người dùng cho phép)
+
+- `lint`, `format:check`, `typecheck`, `build`: exit 0.
+- Unit: 7/7 task pass. Integration (DB mới): database 29, api 300, worker 2. E2E (DB mới, TZ=UTC): 34 passed, 2 skipped; lần chạy trước đó `identity` chập chờn một lần.
+- Sửa: chương trình chọn sẵn không vào form tư vấn; `.ics` không escape `\`; test theo hộp thư nhân viên và ô đồng ý thứ hai ở chân trang.
+- Chưa có test riêng cho chức năng mới; chưa security review, chưa UAT. Các câu "chưa chạy test/lint" ở dưới là trạng thái trước mục này.
+
 ## Kiểm biên dịch đợt 9 (2026-12-17, người dùng cho phép)
 
 - DB mới `futuretech_w9`: `db:migrate:deploy` áp dụng sạch toàn bộ migration; `prisma migrate diff` so với schema: rỗng.

@@ -117,7 +117,7 @@ export function LeadForm({
         <Input name="childBirthDate" type="date" max={today()} />
       </Field>
       <Field label="Chương trình quan tâm">
-        <Select name="program" defaultValue="">
+        <Select name="program" defaultValue={defaultProgram ?? ''}>
           <option value="">Chưa rõ, cần tư vấn</option>
           {programs.map((name) => (
             <option key={name} value={name}>

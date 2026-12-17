@@ -48,7 +48,7 @@ test('an administrator publishes a page; a visitor reads it and sends the sign-u
   await visitor
     .getByLabel('Số điện thoại', { exact: true })
     .fill(`09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`);
-  await visitor.getByLabel(/Tôi đồng ý/).check();
+  await visitor.getByLabel(/Tôi đồng ý để trung tâm liên hệ/).check();
   await expectAccessible(visitor);
   await visitor.getByRole('button', { name: 'Gửi đăng ký' }).click();
   await expect(visitor.getByText(/Cảm ơn/)).toBeVisible();
