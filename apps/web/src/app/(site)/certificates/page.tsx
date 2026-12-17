@@ -77,33 +77,35 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
         </>
       )}
       {result && (
-        <dl
+        <div
           role="status"
           className="no-print space-y-1 rounded-lg border border-border bg-surface p-4 text-sm"
         >
-          <dt className="font-semibold">
-            {result.valid
-              ? t('Chứng chỉ hợp lệ', 'The certificate is valid')
-              : t('Chứng chỉ đã bị thu hồi', 'The certificate was revoked')}
-          </dt>
-          <dd>
-            {t('Mã', 'Code')}: {result.code}
-          </dd>
-          <dd>
-            {t('Học viên', 'Student')}: {result.studentName}
-          </dd>
-          <dd>
-            {t('Khóa học', 'Course')}: {result.courseName}
-          </dd>
-          <dd>
-            {t('Ngày cấp', 'Issued')}: {day(result.issuedAt)}
-          </dd>
-          {result.revokedAt && (
+          <dl className="space-y-1">
+            <dt className="font-semibold">
+              {result.valid
+                ? t('Chứng chỉ hợp lệ', 'The certificate is valid')
+                : t('Chứng chỉ đã bị thu hồi', 'The certificate was revoked')}
+            </dt>
             <dd>
-              {t('Ngày thu hồi', 'Revoked')}: {day(result.revokedAt)}
+              {t('Mã', 'Code')}: {result.code}
             </dd>
-          )}
-        </dl>
+            <dd>
+              {t('Học viên', 'Student')}: {result.studentName}
+            </dd>
+            <dd>
+              {t('Khóa học', 'Course')}: {result.courseName}
+            </dd>
+            <dd>
+              {t('Ngày cấp', 'Issued')}: {day(result.issuedAt)}
+            </dd>
+            {result.revokedAt && (
+              <dd>
+                {t('Ngày thu hồi', 'Revoked')}: {day(result.revokedAt)}
+              </dd>
+            )}
+          </dl>
+        </div>
       )}
     </div>
   );

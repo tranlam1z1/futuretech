@@ -1,5 +1,11 @@
 # Project Status
 
+## Kiểm E2E đợt 18 (2026-12-17)
+
+- E2E trên DB tạm (TZ=UTC): 34 passed, 2 skipped. Chạy trên cổng 3100/3101 vì 3000/3001 bị server cũ giữ; `localhost:3000` trong spec và CORS storage được sửa tạm, đã hoàn lại.
+- Spec tạm thử 7 mã đợt 18 trên trình duyệt desktop: đạt (đã xóa). Không thử mobile, popup kiểu rời trang, nhập thật .xlsx.
+- Lỗi đã sửa: nút lưu mẫu chứng chỉ trùng tên với nút `Lưu` (làm 4 spec đỏ), đổi thành `Cập nhật mẫu chứng chỉ`; `/certificates` vi phạm accessibility (`dl role=status`).
+
 ## Đợt 18 (2026-12-17, UNVERIFIED)
 
 - LMS-08, LMS-15, LMS-29, LMS-33, WEB-15, WEB-19, CRM-46: đã viết mã.

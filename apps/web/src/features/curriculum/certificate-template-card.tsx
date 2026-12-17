@@ -48,7 +48,7 @@ export function CertificateTemplateCard() {
           </Field>
         ))}
         <Button type="submit" disabled={save.isPending}>
-          Lưu mẫu chứng chỉ
+          Cập nhật mẫu chứng chỉ
         </Button>
         {save.isSuccess && (
           <p role="status" className="text-sm text-success">

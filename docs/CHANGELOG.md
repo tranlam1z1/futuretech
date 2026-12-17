@@ -1,5 +1,9 @@
 # Changelog
 
+## Sửa sau E2E đợt 18 (2026-12-17)
+
+- nút lưu mẫu chứng chỉ trùng tên với nút `Lưu` (làm 4 spec đỏ), đổi thành `Cập nhật mẫu chứng chỉ`; `/certificates` vi phạm accessibility (`dl role=status`).
+
 ## Đợt 18 (2026-12-17)
 
 - LMS-08: giáo viên cấp mã đăng nhập, QR cho học viên lớp mình.
