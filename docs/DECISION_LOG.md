@@ -1,5 +1,10 @@
 # Decision Log
 
+## D-066 (2026-12-17, theo ủy quyền "làm luôn không cần hỏi lại")
+
+- Tiêu chí DONE từ nay: mã đủ phạm vi PRD, có test tự động đạt cho hành vi server (luồng chính, quyền, phạm vi cơ sở) và cho màn hình (E2E hoặc component test). Chưa UAT vẫn có thể DONE; UAT ghi riêng. 26 mã DONE cũ giữ theo tiêu chí trước.
+- E2E đọc `E2E_WEB_PORT` (mặc định 3000) thay cho sửa tạm spec mỗi lần cổng 3000 bận.
+
 ## D-065 (2026-12-17, PO ủy quyền: "tự làm hết, không cần hỏi lại")
 
 Agent tự chốt các câu đang chờ PO. Tất cả là mặc định sửa được; PO muốn đổi thì ghi quyết định mới.

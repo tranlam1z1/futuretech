@@ -34,11 +34,11 @@ async function newTeacher(branchId = north.id) {
   return { id: user.id, cookie: await signIn(h, user.email) };
 }
 
-async function newClass(forTeacher = teacher.id) {
+async function newClass(forTeacher = teacher.id, offsetDays = 500) {
   const room = await post('/rooms', asAdmin, { branchId: north.id, name: `P ${tag()}` }).expect(
     201,
   );
-  const first = new Date(Date.now() + 500 * DAY + 7 * 3_600_000);
+  const first = new Date(Date.now() + offsetDays * DAY + 7 * 3_600_000);
   const res = await post('/classes', asAdmin, {
     branchId: north.id,
     courseId,
@@ -528,6 +528,15 @@ describe('gradebook and certificates', () => {
       minAverage: 0,
     }).expect(201);
     expect(issued.body.code).toMatch(/^FT-[0-9A-F]{12}$/);
+    // LMS-33/34: anyone can check the code; the name is shortened.
+    const checked = (
+      await call(h, 'get', `/public/certificates/${issued.body.code.toLowerCase()}`).expect(200)
+    ).body;
+    expect(checked).toMatchObject({ code: issued.body.code, valid: true, courseName: 'Cấp 1' });
+    const fullName = (await h.prisma.student.findUniqueOrThrow({ where: { id: kidA.id } })).name;
+    expect(checked.studentName).not.toBe(fullName);
+    expect(checked.studentName).toBe(`H. v. ${fullName.split(' ').pop()}`);
+    await call(h, 'get', '/public/certificates/FT-000000000000').expect(404);
     expect(
       (await post(`/enrollments/${kidA.enrollmentId}/certificate`, asAcademic, { minAverage: 0 }))
         .body.code,
@@ -555,8 +564,154 @@ describe('gradebook and certificates', () => {
     );
     expect((await get('/me/student/certificates', kidA.cookie)).body.items).toEqual([]);
     expect(
+      (await call(h, 'get', `/public/certificates/${issued.body.code}`).expect(200)).body,
+    ).toMatchObject({ valid: false });
+    expect(
       (await post(`/certificates/${issued.body.id}/revoke`, asAcademic, { reason: 'lần hai' }))
         .status,
     ).toBe(409);
+  });
+});
+
+describe('P1 verification: question kinds, project files, certificate template', () => {
+  it('marks an ordering question by itself and leaves code to the teacher (LMS-26)', async () => {
+    const inClass = await newClass(teacher.id, 620);
+    const kid = await newKid(inClass);
+    const steps = ['Nối pin', 'Bật công tắc', 'Chạy chương trình'];
+    await question({
+      kind: 'ORDERING',
+      prompt: 'Sắp xếp',
+      options: steps,
+      answer: [0, 1, 2],
+      points: 3,
+    }).expect(400);
+    await question({
+      kind: 'ORDERING',
+      prompt: 'Sắp xếp',
+      options: ['a', 'a'],
+      answer: null,
+      points: 3,
+    }).expect(400);
+    const order = (
+      await question({
+        kind: 'ORDERING',
+        prompt: 'Sắp xếp các bước',
+        options: steps,
+        answer: null,
+        points: 3,
+      }).expect(201)
+    ).body.id as string;
+    const code = (
+      await question({
+        kind: 'CODE',
+        prompt: 'Viết hàm cộng hai số',
+        options: [],
+        answer: null,
+        points: 4,
+      }).expect(201)
+    ).body.id as string;
+    const id = await quiz([order, code], {}, teacher.cookie, inClass);
+    const started = (await post(`/me/student/assignments/${id}/start`, kid.cookie).expect(200))
+      .body;
+    // The order is never given away: only the steps.
+    expect(JSON.stringify(started)).not.toContain('"answer"');
+    await post(`/me/student/assignments/${id}/submit`, kid.cookie, {
+      answers: { [order]: steps, [code]: 'def cong(a, b):\n    return a + b' },
+    }).expect(200);
+    const [sub] = (await get(`/assignments/${id}/submissions`, teacher.cookie).expect(200)).body
+      .items;
+    expect(sub).toMatchObject({ autoScore: 3, status: 'SUBMITTED' });
+    const graded = await put(`/submissions/${sub.id}/grade`, teacher.cookie, {
+      manualScores: { [code]: 4 },
+      version: sub.version,
+    }).expect(200);
+    expect(graded.body.score).toBe(7);
+
+    const other = await newKid(inClass);
+    await post(`/me/student/assignments/${id}/start`, other.cookie).expect(200);
+    await post(`/me/student/assignments/${id}/submit`, other.cookie, {
+      answers: { [order]: [steps[1]!, steps[0]!, steps[2]!] },
+    }).expect(200);
+    const wrong = (await get(`/assignments/${id}/submissions`, teacher.cookie)).body.items.find(
+      (x: { studentId: string }) => x.studentId === other.id,
+    );
+    expect(wrong.autoScore).toBe(0);
+  });
+
+  it('takes a video or Scratch file with a project, for the pupil to add and the class teacher to read (LMS-25)', async () => {
+    const inClass = await newClass(teacher.id, 640);
+    const kid = await newKid(inClass);
+    const stranger = await newKid(inClass);
+    const draft = await post(`/classes/${inClass}/assignments`, teacher.cookie, {
+      kind: 'PROJECT',
+      title: 'Video robot',
+      maxAttempts: 1,
+    }).expect(201);
+    await post(`/assignments/${draft.body.id}/publish`, teacher.cookie).expect(200);
+    await post(`/me/student/assignments/${draft.body.id}/submit`, kid.cookie, {
+      text: 'Video của em',
+    }).expect(200);
+    const sub = await h.prisma.submission.findFirstOrThrow({
+      where: { assignmentId: draft.body.id },
+    });
+    const mp4 = Buffer.concat([
+      Buffer.from([0, 0, 0, 0x18]),
+      Buffer.from('ftypmp42'),
+      Buffer.alloc(40, 1),
+    ]);
+    const path = `/record-files/SUBMISSION/${sub.id}`;
+    const file = { fileName: 'robot.mp4', mimeType: 'video/mp4', size: mp4.length };
+    await post(path, kid.cookie, { ...file, mimeType: 'text/html' }).expect(400);
+    await post(path, stranger.cookie, file).expect(404);
+    await post(path, teacher.cookie, file).expect(404);
+    const created = await post(path, kid.cookie, file).expect(201);
+    const sent = await fetch(created.body.uploadUrl, {
+      method: 'PUT',
+      headers: { 'content-type': 'video/mp4' },
+      body: new Uint8Array(mp4),
+    });
+    expect(sent.status).toBe(200);
+    await post(`/record-file/${created.body.id}/complete`, kid.cookie).expect(204);
+
+    const listed = (await get(path, teacher.cookie).expect(200)).body.items;
+    expect(listed).toEqual([expect.objectContaining({ fileName: 'robot.mp4', size: mp4.length })]);
+    const link = (await get(`/record-file/${created.body.id}`, teacher.cookie).expect(200)).body
+      .url as string;
+    expect(Buffer.from(await (await fetch(link)).arrayBuffer())).toEqual(mp4);
+    await get(path, otherTeacher.cookie).expect(404);
+    await get(path, stranger.cookie).expect(404);
+
+    // Once marked, nothing more is added.
+    await put(`/submissions/${sub.id}/grade`, teacher.cookie, {
+      manualScores: {
+        'Hoàn thành yêu cầu': 4,
+        'Sáng tạo': 2,
+        'Trình bày, giải thích': 2,
+        'Tư duy logic': 2,
+      },
+      version: (await get(`/assignments/${draft.body.id}/submissions`, teacher.cookie)).body
+        .items[0].version,
+    }).expect(200);
+    await post(path, kid.cookie, file).expect(400);
+  });
+
+  it('prints the organisation certificate wording, set by curriculum managers only (LMS-33)', async () => {
+    const wording = {
+      title: 'Chứng nhận hoàn thành',
+      message: 'Đã hoàn thành khóa học',
+      signerName: 'Người ký giả',
+      signerTitle: 'Giám đốc',
+    };
+    await put('/certificate-template', teacher.cookie, wording).expect(403);
+    await put('/certificate-template', asAcademic, wording).expect(200);
+    expect((await call(h, 'get', '/public/certificate-template').expect(200)).body).toEqual(
+      wording,
+    );
+    await put('/certificate-template', asAcademic, { ...wording, title: 'x'.repeat(151) }).expect(
+      400,
+    );
+    expect(
+      await h.prisma.auditEvent.count({ where: { action: 'certificate.template_updated' } }),
+    ).toBeGreaterThan(0);
   });
 });

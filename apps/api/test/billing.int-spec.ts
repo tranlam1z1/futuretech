@@ -1,3 +1,4 @@
+import { runReminders } from '@futuretech/backend-core';
 import { randomUUID } from 'node:crypto';
 import { call, createUser, type Harness, signIn, signInAs, startApp } from './support.js';
 
@@ -737,5 +738,101 @@ describe('changing branch', () => {
     ).resolves.toMatchObject({ branchId: south.id });
     const money = await h.prisma.payment.findFirstOrThrow({ where: { receivableId: first.id } });
     expect(money.branchId).toBe(north.id);
+  });
+});
+
+describe('debt reminders (CRM-26)', () => {
+  it('tell the family once that an instalment is overdue, and stop once it is paid', async () => {
+    const c = await confirmed();
+    const row = await h.prisma.contract.findUniqueOrThrow({ where: { id: c.id } });
+    const account = await createUser(h);
+    await h.prisma.student.update({ where: { id: row.studentId }, data: { userId: account.id } });
+    const receivable = c.receivables[0]!;
+    await runReminders(h.prisma);
+    await runReminders(h.prisma);
+    const late = await h.prisma.notification.findMany({
+      where: { userId: account.id, dedupeKey: `debt:${receivable.id}:late:${row.studentId}` },
+    });
+    expect(late).toHaveLength(1);
+    expect(late[0]?.title).toBe('Học phí quá hạn');
+
+    const paid = await confirmed();
+    const paidRow = await h.prisma.contract.findUniqueOrThrow({ where: { id: paid.id } });
+    const other = await createUser(h);
+    await h.prisma.student.update({ where: { id: paidRow.studentId }, data: { userId: other.id } });
+    await post(`/receivables/${paid.receivables[0]!.id}/payments`, asAccountant, {
+      amount: paid.total,
+      method: 'CASH',
+      idempotencyKey: key(),
+    }).expect(200);
+    await runReminders(h.prisma);
+    expect(
+      await h.prisma.notification.count({
+        where: { userId: other.id, kind: 'REMINDER', dedupeKey: { startsWith: 'debt:' } },
+      }),
+    ).toBe(0);
+  });
+});
+
+describe('revenue by consultant (CRM-39, B3 in D-065)', () => {
+  it('credits the owner of the latest enrolling lead before the contract, and no one without a lead', async () => {
+    const consultant = async () =>
+      (await createUser(h, { grants: [{ role: 'ADMISSIONS', branchId: north.id }] })).id;
+    const [first, latest] = [await consultant(), await consultant()];
+    const linked = async (studentId: string, assigneeId: string, enrolledAt: Date) => {
+      const lead = await h.prisma.lead.create({
+        data: {
+          branchId: north.id,
+          parentName: 'Phụ huynh giả',
+          phone: `+849${Math.floor(10_000_000 + Math.random() * 89_999_999)}`,
+          source: 'WEBSITE',
+          stage: 'ENROLLED',
+          assigneeId,
+          studentId,
+          createdAt: new Date(enrolledAt.getTime() - DAY),
+        },
+      });
+      await h.prisma.leadEvent.create({
+        data: { leadId: lead.id, kind: 'ENROLLED', actorId: assigneeId, createdAt: enrolledAt },
+      });
+    };
+    const pay = async (c: { total: number; receivables: { id: string }[] }) =>
+      post(`/receivables/${c.receivables[0]!.id}/payments`, asAccountant, {
+        amount: c.total,
+        method: 'CASH',
+        idempotencyKey: key(),
+      }).expect(200);
+
+    // A returning family: two leads point at the same child (B2b). The second came after the
+    // contract, so the first consultant keeps it.
+    const kept = await confirmed();
+    const keptStudent = (await h.prisma.contract.findUniqueOrThrow({ where: { id: kept.id } }))
+      .studentId;
+    await linked(keptStudent, first, new Date(Date.now() - 10 * DAY));
+    await linked(keptStudent, latest, new Date(Date.now() + DAY));
+    await pay(kept);
+    // Here the newer lead enrolled the child before the contract: it is credited.
+    const moved = await confirmed();
+    const movedStudent = (await h.prisma.contract.findUniqueOrThrow({ where: { id: moved.id } }))
+      .studentId;
+    await linked(movedStudent, first, new Date(Date.now() - 10 * DAY));
+    await linked(movedStudent, latest, new Date(Date.now() - 3_600_000));
+    await pay(moved);
+    // No lead at all: the money is not given to anybody.
+    await pay(await confirmed());
+
+    const today = iso(0);
+    const res = await get(
+      `/reports/consultants?branchId=${north.id}&from=${today}&to=${today}`,
+      asAdmin,
+    ).expect(200);
+    const of = (id: string) =>
+      res.body.items.find((i: { userId: string | null }) => i.userId === id);
+    expect(of(first)?.revenue).toBe(1_000_000);
+    expect(of(latest)?.revenue).toBe(1_000_000);
+    expect(
+      res.body.items.find((i: { userId: string | null }) => i.userId === null)?.revenue ?? 0,
+    ).toBe(0);
+    expect(await h.prisma.lead.count({ where: { studentId: movedStudent } })).toBe(2);
   });
 });

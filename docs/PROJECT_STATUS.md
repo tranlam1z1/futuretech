@@ -1,5 +1,19 @@
 # Project Status
 
+## Kiểm chứng 31 mã P1 UNVERIFIED (2026-12-17, REVIEW)
+
+- 17 mã lên DONE (test server + màn hình đạt): LMS-08, 21, 26, 38, 43; WEB-01, 03, 04, 06, 09, 22, 28; CRM-08, 11, 26, 39, 40. DONE 43/143 = 30,1%; P1 43/76 = 56,6%. 14 mã P1 còn UNVERIFIED (màn hình hoặc một phần phạm vi chưa có test): xem mục 6 `PROJECT_PROGRESS_REPORT.md`.
+- Test mới: `crm-p1.int-spec.ts`, `website-p1.int-spec.ts`, thêm vào assessment, billing, notifications, reports, teaching; E2E `website-pages.spec.ts`.
+- Lỗi tìm thấy và đã sửa: báo cáo kênh bỏ sót chi phí chiến dịch bắt đầu đúng ngày cuối kỳ (`business-reports.ts`). Còn mở: "hôm nay" tính theo ngày UTC ở vài truy vấn ngày (lệch 0–7 giờ sáng).
+- Đã chạy: format:check, lint 10/10, typecheck 10/10, test (unit), build 6/6: đạt. Integration api 345/345, database và worker đạt (DB tạm `futuretech_p1v`). E2E (DB tạm `futuretech_e2e_p1v`, TZ=UTC, `E2E_WEB_PORT=3100` vì cổng 3000 bị ứng dụng khác giữ): 34 passed, 2 skipped, 2 failed ở `curriculum.spec` (CORS kho lưu trữ chỉ cho `APP_ORIGIN` cổng 3000): **chưa kiểm được**.
+- Chưa UAT. Chưa commit.
+
+## Chấm lại 143 mã sau D-065 (2026-12-17)
+
+- DONE 26/143 (không đổi); UNVERIFIED 65; PARTIAL 35; TODO 11; BLOCKED 6. DONE + UNVERIFIED 91/143 = 63,6% (P1 57/76 = 75,0%); đã có mã 126/143 = 88,1%.
+- Đổi trạng thái: CRM-26, INT-14 PARTIAL → UNVERIFIED; LMS-47 BLOCKED → UNVERIFIED (Q07 vẫn cần luật sư rà soát). CRM-30, LMS-50, CRM-47, CRM-34 giữ PARTIAL, chỉ sửa ghi chú.
+- Chỉ đối chiếu PRD, D-065 và diff commit `f32ea25`; không chạy lại test. Chi tiết: [PROJECT_PROGRESS_REPORT.md](PROJECT_PROGRESS_REPORT.md).
+
 ## Quyết định thay PO, D-065 (2026-12-17, REVIEW)
 
 - Mã: B1 (bắt đầu muộn, học vụ hoàn thành buổi quá giờ đã điểm danh), B2b (bỏ unique lead–học viên), B3 (gán doanh thu theo lead gần nhất trước hợp đồng), B4 (CSKH xem lịch lớp), B18 (xóa hồ sơ ứng tuyển sau 365 ngày), Q04 (bảo lưu tối đa 2 lần; gợi ý hoàn phí), Q07 (đồng ý đăng ảnh của phụ huynh; ảnh công khai phải gắn trẻ đã đồng ý; rút đồng ý thì gỡ ảnh).

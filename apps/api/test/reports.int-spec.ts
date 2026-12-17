@@ -238,3 +238,51 @@ describe('channel report', () => {
     ]);
   });
 });
+
+describe('campaign cost (CRM-08, CRM-40)', () => {
+  it('gives cost per lead and CAC for a costed campaign, organisation-wide only', async () => {
+    const code = `camp-${tag()}`;
+    await call(h, 'post', '/campaigns', asAdmin)
+      .send({
+        code,
+        name: 'Chiến dịch giả',
+        channel: 'Facebook',
+        cost: 3_000_000,
+        startDate: today,
+        endDate: today,
+      })
+      .expect(201);
+    await lead(north.id, 'ENROLLED', { source: 'FACEBOOK', utmCampaign: code });
+    await lead(north.id, 'NEW', { source: 'FACEBOOK', utmCampaign: code });
+    await lead(south.id, 'LOST', { source: 'FACEBOOK', utmCampaign: code });
+
+    const whole = await get(`/reports/channels?${range}`, asAdmin).expect(200);
+    expect(whole.body.byCampaign.find((c: { name: string }) => c.name === code)).toEqual({
+      name: code,
+      leads: 3,
+      enrolled: 1,
+      conversionRate: 33.3,
+      costPerLead: 1_000_000,
+      cac: 3_000_000,
+    });
+    // A branch cannot be charged with an organisation-wide cost.
+    const branch = await get(`/reports/channels?branchId=${north.id}&${range}`, asAdmin).expect(
+      200,
+    );
+    expect(branch.body.byCampaign.find((c: { name: string }) => c.name === code)).toMatchObject({
+      leads: 2,
+      costPerLead: null,
+      cac: null,
+    });
+    await call(h, 'post', '/campaigns', asAcademic)
+      .send({
+        code: `x-${tag()}`,
+        name: 'x',
+        channel: 'x',
+        cost: 1,
+        startDate: today,
+        endDate: today,
+      })
+      .expect(403);
+  });
+});

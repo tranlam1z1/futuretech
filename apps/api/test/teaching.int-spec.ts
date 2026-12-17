@@ -564,3 +564,78 @@ describe('closing the gaps found by the security review', () => {
     await put(`/sessions/${sessions[0]!.id}/lesson/progress`, t.cookie, body).expect(200);
   });
 });
+
+describe('pupils (P1 verification)', () => {
+  async function pupil(classId?: string) {
+    const student = (
+      await post('/students', asAdmin, {
+        name: `Học viên ${tag()}`,
+        birthDate: '2016-05-20',
+        branchId: north.id,
+      }).expect(201)
+    ).body;
+    const user = await createUser(h, { grants: [{ role: 'STUDENT' }] });
+    await h.prisma.student.update({ where: { id: student.id }, data: { userId: user.id } });
+    if (classId)
+      await post(`/classes/${classId}/enrollments`, asAdmin, { studentId: student.id }).expect(201);
+    return { id: student.id as string, cookie: await signIn(h, user.email) };
+  }
+
+  it('open the materials of lessons already taught, through approved links only, and each visit is kept (LMS-21)', async () => {
+    const t = await newTeacher();
+    const { classId, sessions } = await newClass(t);
+    const host = `${tag()}.example.org`;
+    await post('/allowed-hosts', asAdmin, { host, name: 'Phần mềm học' }).expect(201);
+    const lesson = await publishedLesson('Bài học liệu', '<p>x</p>', [
+      { kind: 'LINK', title: 'Mở phần mềm', url: `https://${host}/p/1` },
+      { kind: 'LINK', title: 'Lạ', url: `https://other-${tag()}.example.net/` },
+    ]);
+    await attach(sessions[0]!.id, lesson.lessonId).expect(200);
+    await attach(sessions[1]!.id, lesson.lessonId).expect(200);
+    const kid = await pupil(classId);
+    const outsider = await pupil();
+    expect((await get('/me/student/materials', kid.cookie).expect(200)).body.items).toEqual([]); // nothing taught yet
+
+    // The teacher starts the session: its lesson version is pinned and the class may see it.
+    await place(sessions[0]!.id, -10 * 60_000);
+    await post(`/sessions/${sessions[0]!.id}/confirm`, asAcademic).expect(200);
+    await post(`/sessions/${sessions[0]!.id}/start`, t.cookie).expect(200);
+    const items = (await get('/me/student/materials', kid.cookie).expect(200)).body.items;
+    expect(items).toHaveLength(1);
+    const entries = items[0].entries as { id: string; title: string }[];
+    const approved = entries.find((e) => e.title === 'Mở phần mềm')!;
+    const strange = entries.find((e) => e.title === 'Lạ')!;
+    const open = (itemId: string, cookie = kid.cookie, sessionId = sessions[0]!.id) =>
+      post(`/me/student/materials/${sessionId}/items/${itemId}/open`, cookie);
+    expect((await open(approved.id).expect(200)).body.url).toBe(`https://${host}/p/1`);
+    await open(strange.id).expect(404);
+    await open(approved.id, outsider.cookie).expect(404);
+    await open(approved.id, kid.cookie, sessions[1]!.id).expect(404); // not taught yet
+    const visits = await h.prisma.materialAccess.findMany({ where: { studentId: kid.id } });
+    expect(visits).toEqual([
+      expect.objectContaining({ sessionId: sessions[0]!.id, itemTitle: 'Mở phần mềm' }),
+    ]);
+    await get('/me/student/materials', t.cookie).expect(403);
+  });
+
+  it('ask to join a class with its code; staff then enrol them (LMS-08, D-063)', async () => {
+    const t = await newTeacher();
+    const other = await newTeacher();
+    const { classId } = await newClass(t);
+    await post(`/classes/${classId}/join-code`, other.cookie).expect(404);
+    const first = (await post(`/classes/${classId}/join-code`, t.cookie).expect(201)).body;
+    expect(first.code).toMatch(/^[0-9A-F]{8}$/);
+    const second = (await post(`/classes/${classId}/join-code`, t.cookie).expect(201)).body;
+    const kid = await pupil();
+    const join = (code: string) => post('/me/student/join-class', kid.cookie, { code });
+    if (first.code !== second.code) await join(first.code).expect(400); // a new code replaces the old
+    await join(second.code.toLowerCase()).then((r) => expect([200, 201, 204]).toContain(r.status));
+    await join(second.code).then((r) => expect([200, 201, 204]).toContain(r.status));
+    const tickets = await h.prisma.ticket.findMany({ where: { studentId: kid.id } });
+    expect(tickets).toHaveLength(1); // asked once, waiting for staff
+    expect(tickets[0]).toMatchObject({ branchId: north.id, status: 'OPEN' });
+    expect(await h.prisma.enrollment.count({ where: { studentId: kid.id } })).toBe(0);
+    await join('FFFFFFFF').expect(400);
+    await post('/me/student/join-class', t.cookie, { code: second.code }).expect(403);
+  });
+});

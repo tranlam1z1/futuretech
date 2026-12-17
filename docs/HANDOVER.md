@@ -1,5 +1,15 @@
 # Handover
 
+## Kiểm chứng P1 (2026-12-17)
+
+- File mới: `apps/api/test/crm-p1.int-spec.ts` (CRM-05, 11, 14, 46, WEB-32), `apps/api/test/website-p1.int-spec.ts` (WEB-01, 04, 06, 07, 09, 28, 29), `tests/e2e/website-pages.spec.ts` (trang công khai P1).
+- File sửa: thêm test vào `apps/api/test/{assessment,billing,notifications,reports,teaching}.int-spec.ts`; `playwright.config.ts` đọc `E2E_WEB_PORT` (mặc định 3000), `tests/e2e/{assessment,crm}.spec.ts` bỏ origin gắn cứng; sửa lỗi `packages/backend-core/src/reporting/application/business-reports.ts` (lọc chiến dịch theo ngày).
+- Lệnh đã chạy: integration từng spec trên DB `futuretech_test`; `npm run test:integration` trên DB tạm `futuretech_p1v`; `db:migrate:deploy`, `db:seed`, `npx playwright test` trên DB tạm `futuretech_e2e_p1v` với `TZ=UTC E2E_WEB_PORT=3100`; format:check, lint, typecheck, test, build. DB tạm đã xóa sau khi chạy.
+- Kết quả thật: integration api 345/345; E2E 34 passed, 2 skipped, 2 failed (`curriculum.spec`, CORS kho lưu trữ theo `APP_ORIGIN` trong `compose.yaml`); cổng tĩnh, unit, build đạt.
+- Chạy E2E khi cổng 3000 bận: `E2E_WEB_PORT=3100 npx playwright test` (API vẫn ở 3001). Tải tệp từ trình duyệt chỉ chạy khi kho lưu trữ nhận origin đó.
+- Blocker: cổng 3000 bị một ứng dụng Node khác giữ (không phải dự án này, không tắt). UAT chưa thử.
+- Task tiếp theo: component test/E2E cho 14 màn P1 còn UNVERIFIED; `curriculum.spec` trên cổng 3000; sửa "hôm nay" theo giờ Việt Nam; commit khi được phép.
+
 ## Quyết định thay PO, D-065 (2026-12-17)
 
 - PO giao: "tự làm hết, không cần hỏi lại". Quyết định ở D-065; `BLOCKERS_AND_DECISIONS.md` có ghi chú đầu trang.

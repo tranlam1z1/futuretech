@@ -342,3 +342,86 @@ describe('class announcements and the inbox', () => {
     );
   });
 });
+
+describe('P1 verification: family side', () => {
+  const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40, 2)]);
+
+  it('sends a photo of the session to that child’s family only (LMS-37)', async () => {
+    const sessionId = (
+      await h.prisma.classSession.findFirstOrThrow({ where: { classId, status: 'TEACHING' } })
+    ).id;
+    await post(`/sessions/${sessionId}/report`, teacher.cookie, {
+      summary: 'Buổi có ảnh',
+      comments: [{ studentId: kidA.id, comment: 'Em A lắp xong robot' }],
+    }).expect(200);
+    const reportId = (
+      await get(`/me/children/${kidA.id}/progress`, parentA).expect(200)
+    ).body.reports.find((r: { summary: string }) => r.summary === 'Buổi có ảnh').id as string;
+    const path = `/record-files/REPORT/${reportId}`;
+    const file = { fileName: 'em-a.jpg', mimeType: 'image/jpeg', size: JPEG.length };
+    await post(path, parentA, file).expect(404);
+    await post(path, otherTeacher.cookie, file).expect(404);
+    const created = await post(path, teacher.cookie, file).expect(201);
+    expect(
+      (
+        await fetch(created.body.uploadUrl, {
+          method: 'PUT',
+          headers: { 'content-type': 'image/jpeg' },
+          body: new Uint8Array(JPEG),
+        })
+      ).status,
+    ).toBe(200);
+    await post(`/record-file/${created.body.id}/complete`, teacher.cookie).expect(204);
+
+    expect((await get(path, parentA).expect(200)).body.items).toHaveLength(1);
+    expect((await get(path, kidA.cookie).expect(200)).body.items).toHaveLength(1);
+    const url = (await get(`/record-file/${created.body.id}`, parentA).expect(200)).body
+      .url as string;
+    expect(Buffer.from(await (await fetch(url)).arrayBuffer())).toEqual(JPEG);
+    await get(path, parentB).expect(404);
+    await get(`/record-file/${created.body.id}`, parentB).expect(404);
+    await get(path, kidB.cookie).expect(404);
+  });
+
+  it('carries messages and periodic comments between teacher and parents (LMS-29, LMS-35)', async () => {
+    const before = await count(parentAUserId);
+    const sent = await post(`/students/${kidA.id}/messages`, teacher.cookie, {
+      body: 'Nhận xét tháng: em A tiến bộ',
+      review: true,
+    }).expect(201);
+    expect(sent.body.items.at(-1) ?? sent.body.items[0]).toBeTruthy();
+    expect(await count(parentAUserId)).toBe(before + 1);
+    const thread = (await get(`/me/children/${kidA.id}/messages`, parentA).expect(200)).body.items;
+    expect(
+      thread.some((m: { body: string; review: boolean }) => m.review && m.body.includes('tiến bộ')),
+    ).toBe(true);
+    await get(`/me/children/${kidA.id}/messages`, parentB).expect(404);
+    await get(`/students/${kidA.id}/messages`, otherTeacher.cookie).expect(404);
+    await post(`/students/${kidA.id}/messages`, kidA.cookie, { body: 'x' }).expect(403);
+
+    const teacherBefore = await count(teacher.id);
+    await post(`/me/children/${kidA.id}/messages`, parentA, {
+      body: 'Cảm ơn cô',
+      review: true,
+    }).expect(201);
+    expect(await count(teacher.id)).toBe(teacherBefore + 1);
+    const after = (await get(`/students/${kidA.id}/messages`, teacher.cookie).expect(200)).body
+      .items;
+    const reply = after.find((m: { body: string }) => m.body === 'Cảm ơn cô');
+    expect(reply.review).toBe(false); // only staff mark periodic comments
+  });
+
+  it('shows a parent the attendance, work, badges and fees of their own child (LMS-38)', async () => {
+    const record = (await get(`/me/children/${kidA.id}/record`, parentA).expect(200)).body;
+    expect(record).toHaveProperty('attendance');
+    expect(record).toHaveProperty('work');
+    const achievements = (await get(`/me/children/${kidA.id}/achievements`, parentA).expect(200))
+      .body;
+    expect(achievements).toHaveProperty('badges');
+    expect((await get(`/me/children/${kidA.id}/fees`, parentA).expect(200)).body.items).toEqual([]);
+    for (const part of ['record', 'achievements', 'fees']) {
+      await get(`/me/children/${kidA.id}/${part}`, parentB).expect(404);
+      await get(`/me/children/${kidA.id}/${part}`, teacher.cookie).expect(403);
+    }
+  });
+});
