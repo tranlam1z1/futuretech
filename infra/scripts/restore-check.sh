@@ -19,7 +19,9 @@ plain() {
 }
 plain | run "pg_restore --exit-on-error -U \"\$POSTGRES_USER\" -d $scratch"
 
-tables="branches users role_grants sessions recovery_codes students guardians guardian_links student_codes programs courses course_teachers chapters lessons lesson_versions lesson_items resources session_lessons learning_logs allowed_hosts leads lead_events lead_trials lead_tasks site_pages site_settings questions assignments submissions certificates notifications announcements learning_reports external_ids import_jobs fee_plans discounts contracts receivables payments rooms classes class_assistants class_sessions enrollments attendance attendance_changes audit_events system_settings"
+# Every table the live database has, so a new one is never left unchecked.
+tables=$(run "psql -tA -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -c \"SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1\"")
+[ -n "$tables" ] || { echo "no tables found"; exit 1; }
 status=0
 for table in $tables; do
   query="psql -tA -U \"\$POSTGRES_USER\" -c 'SELECT count(*) FROM $table'"

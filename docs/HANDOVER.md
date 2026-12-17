@@ -1,5 +1,15 @@
 # Handover
 
+## Xử lý việc tồn (2026-12-17)
+
+- File đổi: `integrations/application/developer{,.spec}.ts`, `web/src/lib/api-client{.ts,.test.tsx}`, 14 màn có ô chọn cơ sở/lớp, `package.json`, `package-lock.json`, `infra/scripts/restore-check.sh`, tài liệu.
+- Lệnh: `npm install`, `npm update unzipper uuid`, `npm run typecheck|lint|test|format:check|build`, `test:integration`, `playwright test`, `backup.sh`, `restore-check.sh`, `npm run infra:up`.
+- Kết quả: lint, typecheck, format:check, build exit 0; unit: backend-core 233, web 117, api 7, ui 3; integration (DB tạm): api 306/306, database và worker đạt; E2E (DB tạm, TZ=UTC, cổng 3100/3101 vì 3000 đang bị tiến trình khác giữ): 34 passed, 2 skipped; `identity.spec` desktop trên DB dev đạt. Sao lưu mã hóa + `restore-check.sh` trên DB dev: đạt; sai mật khẩu: exit 1.
+- Hành vi mới: webhook gửi sự kiện trễ thêm khoảng 60 giây.
+- Máy local: 3 container futuretech đã được bật lại và đang chạy.
+- Blocker: UAT cần người thử; phần còn lại chờ PO/bên ngoài (`BLOCKERS_AND_DECISIONS.md`).
+- Task tiếp theo: chạy `UAT_CHECKLIST.md`.
+
 ## Bắt đầu nghiệm thu (2026-12-17)
 
 - Cổng tự động: lint, typecheck, format:check, build exit 0; unit: backend-core 223, web 116, api 7, ui 3; integration (DB tạm): api 306/306, database và worker đạt; E2E (DB tạm, TZ=UTC): 34 passed, 2 skipped. `npm audit`: 25 lỗ hổng (2 high, 23 moderate), chưa sửa. Lần E2E đầu đỏ 22 test vì hai server cũ giữ cổng 3000/3001; đã tắt (được người dùng đồng ý) và chạy lại đạt.

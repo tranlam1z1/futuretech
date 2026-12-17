@@ -72,3 +72,19 @@ export const apiAction = async (
 ): Promise<void> => {
   await send(method, path, body);
 };
+
+/** Every page of a list, for pickers that must offer each record. The API caps a page at 100. */
+export async function apiGetAll<I, T extends { items: I[]; total: number }>(
+  path: string,
+  schema: Schema<T>,
+): Promise<T> {
+  const url = `${path}${path.includes('?') ? '&' : '?'}pageSize=100`;
+  const first = await apiGet(url, schema);
+  const items = [...first.items];
+  for (let page = 2; items.length < first.total; page += 1) {
+    const next = await apiGet(`${url}&page=${page}`, schema);
+    if (next.items.length === 0) break;
+    items.push(...next.items);
+  }
+  return { ...first, items };
+}

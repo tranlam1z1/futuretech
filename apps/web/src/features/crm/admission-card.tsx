@@ -5,7 +5,7 @@ import { Button, Card, ErrorState, Field, FormError, LoadingState, Select } from
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { ApiRequestError, apiAction, apiGet } from '../../lib/api-client';
+import { ApiRequestError, apiAction, apiGet, apiGetAll } from '../../lib/api-client';
 import { ENROLLMENT_STATUS } from '../academic/status';
 import { useMe } from '../auth/use-me';
 import { STATUS_LABELS, vnd } from '../billing/format';
@@ -68,7 +68,7 @@ function EnrollInClass({ leadId, studentId }: { leadId: string; studentId: strin
   const [classId, setClassId] = useState('');
   const classes = useQuery({
     queryKey: ['classes', 'enroll'],
-    queryFn: () => apiGet('/classes?pageSize=100', classPageSchema),
+    queryFn: () => apiGetAll('/classes', classPageSchema),
   });
   const enroll = useMutation({
     mutationFn: (overrideWarnings: boolean) =>

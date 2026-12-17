@@ -18,7 +18,7 @@ import {
 } from '@futuretech/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { apiGet } from '../../lib/api-client';
+import { apiGet, apiGetAll } from '../../lib/api-client';
 import { vnd } from '../billing/format';
 
 const STAGES: Record<string, string> = {
@@ -92,7 +92,7 @@ export function ExecutiveDashboard() {
 
   const branches = useQuery({
     queryKey: ['branches', 'all'],
-    queryFn: () => apiGet('/branches?pageSize=100', branchPageSchema),
+    queryFn: () => apiGetAll('/branches', branchPageSchema),
   });
   const summary = useQuery({
     queryKey: ['report', 'dashboard', q],

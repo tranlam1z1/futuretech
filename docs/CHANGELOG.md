@@ -1,5 +1,12 @@
 # Changelog
 
+## Sửa việc tồn (2026-12-17)
+
+- Webhook không còn bỏ sót sự kiện commit muộn hoặc trùng thời điểm ở mép lô; gửi trễ khoảng 60 giây. Chặn thêm vài dải địa chỉ không công khai.
+- Ô chọn cơ sở và lớp tải đủ danh sách, không còn dừng ở 100.
+- Vá `unzipper`, `uuid` (phụ thuộc của `exceljs`).
+- `restore-check.sh` kiểm mọi bảng của database.
+
 ## 2026-12-17
 
 - Thêm `docs/UAT_CHECKLIST.md`; chạy lại cổng kiểm tự động trước UAT.

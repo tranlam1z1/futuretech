@@ -318,3 +318,7 @@ CUSTOMER_CARE: `branches:read`, `students:read`, `support:work` (B4, B8). Hạn 
 ## D-062 (2026-12-17, đã xác nhận)
 
 Nhận tệp học viên và ảnh, video lớp học: PDF, ảnh, MP4, SB3, tối đa 50 MB, 10 tệp mỗi mục, không quét mã độc (B5, B13). Thêm `exceljs`, `web-push`, `qrcode`. reCAPTCHA cho qua khi Google không phản hồi để không mất lead. Đồng ý đăng ảnh trẻ (B10, Q07) vẫn mở.
+
+## D-064 (2026-12-17, chờ xác nhận)
+
+`overrides` ép `exceljs` dùng `unzipper` ^0.12.5 và `uuid` ^11.1.1 (bản đã vá) thay vì hạ `exceljs` như `npm audit fix --force` đề nghị. Webhook chỉ gửi sự kiện cũ hơn 60 giây, để giao dịch đang mở kịp commit trước khi con trỏ đi qua; giao dịch kéo dài hơn 60 giây vẫn có thể bị sót.

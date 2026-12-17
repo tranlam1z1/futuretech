@@ -1,5 +1,12 @@
 # Project Status
 
+## Xử lý việc tồn (2026-12-17, sau E2E đợt 18)
+
+- Security review (đọc mã, do chính agent, không độc lập): API mở, webhook, Google Sheets, .xlsx, push, tệp hồ sơ, mã đăng nhập học viên. Không thấy lỗ hổng phân quyền hay SSRF nghiêm trọng.
+- Sửa: webhook có thể bỏ sót sự kiện; ô chọn cơ sở và lớp chỉ tải 100 mục; `unzipper` (high) và `uuid` trong `exceljs`; `restore-check.sh` thiếu bảng mới.
+- lint, typecheck, format:check, build exit 0; unit: backend-core 233, web 117, api 7, ui 3; integration (DB tạm): api 306/306, database và worker đạt; E2E (DB tạm, TZ=UTC, cổng 3100/3101 vì 3000 đang bị tiến trình khác giữ): 34 passed, 2 skipped; `identity.spec` desktop trên DB dev đạt. Sao lưu mã hóa + `restore-check.sh` trên DB dev: đạt; sai mật khẩu: exit 1.
+- Còn mở: `npm audit` 22 moderate; .xlsx chưa giới hạn dung lượng sau giải nén (chỉ ADMIN gọi được); UAT chưa thử.
+
 ## Bắt đầu nghiệm thu (2026-12-17)
 
 - Cổng tự động: lint, typecheck, format:check, build exit 0; unit: backend-core 223, web 116, api 7, ui 3; integration (DB tạm): api 306/306, database và worker đạt; E2E (DB tạm, TZ=UTC): 34 passed, 2 skipped. `npm audit`: 25 lỗ hổng (2 high, 23 moderate), chưa sửa. Lần E2E đầu đỏ 22 test vì hai server cũ giữ cổng 3000/3001; đã tắt (được người dùng đồng ý) và chạy lại đạt.

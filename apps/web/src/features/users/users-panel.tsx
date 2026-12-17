@@ -14,7 +14,7 @@ import {
 } from '@futuretech/ui';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { apiGet } from '../../lib/api-client';
+import { apiGet, apiGetAll } from '../../lib/api-client';
 import { ROLE_LABELS } from '../../lib/labels';
 import { type Action, AccountActionDialog, TemporaryPasswordDialog } from './account-action';
 import { CreateUserDialog, EditUserDialog, RolesDialog } from './user-forms';
@@ -42,8 +42,7 @@ export function UsersPanel({ canManage }: { canManage: boolean }) {
   });
   const branches = useQuery({
     queryKey: ['branches', 'all'],
-    // shortcut: first 100 branches fill the pickers; add search when there are more.
-    queryFn: () => apiGet('/branches?pageSize=100', branchPageSchema),
+    queryFn: () => apiGetAll('/branches', branchPageSchema),
   });
 
   const close = () => setOpen(null);

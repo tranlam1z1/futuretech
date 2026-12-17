@@ -4,7 +4,7 @@ import { branchPageSchema, importResultSchema } from '@futuretech/contracts';
 import { Button, Dialog, Field, FormError, Input, Select } from '@futuretech/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { apiGet, apiSend } from '../../lib/api-client';
+import { apiSend, apiGetAll } from '../../lib/api-client';
 
 const readFile = (file: File) =>
   new Promise<string>((resolve, reject) => {
@@ -20,7 +20,7 @@ export function ImportDialog({ onClose, onSaved }: { onClose: () => void; onSave
   const [file, setFile] = useState<File>();
   const branches = useQuery({
     queryKey: ['branches', 'all'],
-    queryFn: () => apiGet('/branches?pageSize=100', branchPageSchema),
+    queryFn: () => apiGetAll('/branches', branchPageSchema),
   });
   const run = useMutation({
     mutationFn: async () =>

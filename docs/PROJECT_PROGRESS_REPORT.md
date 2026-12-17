@@ -206,7 +206,7 @@ DONE không đổi vì mã đợt tự động chưa có test riêng và chưa U
 | CRM-35 | KPI theo phòng ban                                | P2       | KPI theo phòng ban, JD (B15)                                                   |
 | CRM-37 | Chương trình giới thiệu (referral)                | P3       | Mã giới thiệu, thưởng tự động; mới ghi tay (hạ từ UNVERIFIED)                  |
 | CRM-42 | Xuất báo cáo Excel/PDF, báo cáo định kỳ qua email | P2       | Đã có Excel; chưa gửi báo cáo định kỳ qua email                                |
-| CRM-47 | Sao lưu & bảo mật dữ liệu                         | P1       | Sao lưu mã hóa chưa chạy thử; mã hóa dữ liệu trẻ em                            |
+| CRM-47 | Sao lưu & bảo mật dữ liệu                         | P1       | Mã hóa dữ liệu trẻ em; bản sao ngoài máy                                       |
 | INT-06 | AI Agent trả lời Fanpage (dự kiến, chưa có)       | TBD      | Cổng nhận hội thoại                                                            |
 | INT-10 | Google Workspace (Calendar, Sheets, Drive)        | TBD      | Đồng bộ Calendar, Drive; mới có .ics và nhập link CSV Sheets                   |
 | INT-14 | CRM ⇄ LMS ⇄ Website                               | TBD      | Lead tái đăng ký không trỏ thẳng hồ sơ cũ (B2b)                                |
@@ -236,21 +236,17 @@ DONE không đổi vì mã đợt tự động chưa có test riêng và chưa U
 
 ## 9. Vấn đề và rủi ro
 
-| Mức        | Vấn đề                                                                    |
-| ---------- | ------------------------------------------------------------------------- |
-| Cao        | Mã đợt 16–18 chưa commit                                                  |
-| Cao        | API mở, webhook, API tệp chưa security review                             |
-| Cao        | Chưa TLS, chưa mã hóa dữ liệu trẻ em; MFA đã bỏ (D-050, NFR-03 không đạt) |
-| Cao        | `npm audit` báo 8 lỗ hổng (6 vừa, 2 cao) ở đợt 17, chưa xem               |
-| Trung bình | Ô chọn cơ sở chỉ tải 100 mục, làm `identity.spec` lỗi trên DB dev         |
-| Trung bình | Chức năng đợt tự động phần lớn chưa có test riêng                         |
+| Mức        | Vấn đề                                                                           |
+| ---------- | -------------------------------------------------------------------------------- |
+| Cao        | Security review API mở, webhook, tệp mới do agent tự đọc mã, chưa review độc lập |
+| Cao        | Chưa TLS, chưa mã hóa dữ liệu trẻ em; MFA đã bỏ (D-050, NFR-03 không đạt)        |
+| Cao        | `npm audit`: còn 22 lỗ hổng mức vừa, không còn mức cao                           |
+| Trung bình | Chức năng đợt tự động phần lớn chưa có test riêng                                |
 
 Câu hỏi đang chờ PO và bên ngoài: `BLOCKERS_AND_DECISIONS.md`. Vài câu (B4, B5, B8, B19, Q10) đã được D-061, D-062 trả lời.
 
 ## 10. Task tiếp theo
 
-1. Commit đợt 16–18.
-2. Security review API tệp, API mở, webhook; xử lý `npm audit`.
-3. Sửa giới hạn 100 cơ sở.
-4. Viết test riêng, UAT, rồi chuyển UNVERIFIED sang DONE theo bằng chứng.
-5. Chạy E2E và thử giao diện 7 mã đợt 18.
+1. UAT theo `UAT_CHECKLIST.md`.
+2. Viết test riêng cho mã đợt tự động, rồi chuyển UNVERIFIED sang DONE theo bằng chứng.
+3. Trả lời câu hỏi trong `BLOCKERS_AND_DECISIONS.md`.

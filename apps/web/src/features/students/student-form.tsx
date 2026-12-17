@@ -8,13 +8,13 @@ import {
 } from '@futuretech/contracts';
 import { Button, Dialog, Field, FormError, Input, Select } from '@futuretech/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { apiGet, apiSend } from '../../lib/api-client';
+import { apiSend, apiGetAll } from '../../lib/api-client';
 
 /** shortcut: the first 100 branches fill the picker; add search when there are more. */
 export const useBranches = () =>
   useQuery({
     queryKey: ['branches', 'all'],
-    queryFn: () => apiGet('/branches?pageSize=100', branchPageSchema),
+    queryFn: () => apiGetAll('/branches', branchPageSchema),
   });
 
 /** Creates a profile, or edits `student`. Inputs keep their values when the server refuses. */

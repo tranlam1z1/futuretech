@@ -26,7 +26,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { apiGet, apiSend } from '../../lib/api-client';
+import { apiGet, apiSend, apiGetAll } from '../../lib/api-client';
 import { RecordFiles } from '../operations/record-files';
 import { METHOD_LABELS, RECEIVABLE_LABELS, STATUS_LABELS, vnd } from './format';
 
@@ -60,7 +60,7 @@ function NewContract({
   const [planId, setPlanId] = useState('');
   const classes = useQuery({
     queryKey: ['classes', 'pick'],
-    queryFn: () => apiGet('/classes?pageSize=100', classPageSchema),
+    queryFn: () => apiGetAll('/classes', classPageSchema),
   });
   const detail = useQuery({
     queryKey: ['class', classId],

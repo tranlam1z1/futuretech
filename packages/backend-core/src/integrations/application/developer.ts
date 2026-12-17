@@ -133,12 +133,13 @@ export function isPrivateAddress(address: string): boolean {
       (a === 100 && b >= 64 && b <= 127) ||
       (a === 169 && b === 254) ||
       (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168)
+      (a === 192 && (b === 168 || b === 0)) ||
+      (a === 198 && (b === 18 || b === 19))
     );
   }
   const v6 = address.toLowerCase();
   // IPv4-mapped, NAT64 and local forms: refused whole rather than parsed.
-  return v6 === '::' || v6 === '::1' || /^(::ffff:|64:ff9b:|2002:|f[cd]|fe[89ab]|ff)/.test(v6);
+  return v6 === '::' || v6 === '::1' || /^(::ffff:|64:ff9b:|2002:|f[cd]|fe[89a-f]|ff)/.test(v6);
 }
 
 const refused = () => new Error('Địa chỉ nội bộ bị từ chối');
@@ -189,28 +190,38 @@ const EVENTS = [
   { event: 'payment.recorded', field: 'paymentIds', model: 'payment', at: 'createdAt' },
 ] as const;
 const BATCH = 100;
+/** A row is dated before its transaction commits, so very new ones wait for the next run. */
+export const SETTLE_MS = 60_000;
 
-/** The oldest unsent events of every kind, never more than one batch in all. */
-export async function pendingEvents(prisma: PrismaClient, since: Date) {
+/**
+ * The oldest unsent events of every kind: one batch, stretched over rows sharing the last
+ * moment, because the cursor is a time and would otherwise pass them.
+ */
+export async function pendingEvents(prisma: PrismaClient, since: Date, until: Date) {
   const found = await Promise.all(
     EVENTS.map(async ({ event, field, model, at }) => {
       // Four models with the same two columns; Prisma has no shared delegate type for them.
       const delegate = prisma[model] as unknown as {
         findMany(args: object): Promise<({ id: string } & Record<typeof at, Date>)[]>;
       };
-      const rows = await delegate.findMany({
-        where: { [at]: { gt: since } },
-        select: { id: true, [at]: true },
+      const select = { id: true, [at]: true };
+      let rows = await delegate.findMany({
+        where: { [at]: { gt: since, lte: until } },
+        select,
         orderBy: { [at]: 'asc' },
         take: BATCH,
       });
+      const edge = rows.length === BATCH ? rows.at(-1)![at] : null;
+      if (edge) {
+        const tied = await delegate.findMany({ where: { [at]: edge }, select });
+        rows = [...rows.filter((row) => row[at] < edge), ...tied];
+      }
       return rows.map((row) => ({ event, field, id: row.id, at: row[at] }));
     }),
   );
-  return found
-    .flat()
-    .sort((a, b) => a.at.getTime() - b.at.getTime())
-    .slice(0, BATCH);
+  const all = found.flat().sort((a, b) => a.at.getTime() - b.at.getTime());
+  const last = all[BATCH - 1];
+  return last ? all.filter((item) => item.at <= last.at) : all;
 }
 
 async function send(hook: { url: string; secret: string }, payload: object) {
@@ -231,11 +242,12 @@ async function send(hook: { url: string; secret: string }, payload: object) {
  * For the worker: tells each webhook what happened since its cursor. Delivery is at least
  * once; the cursor moves only after the receiver answers 2xx to every request of the batch.
  */
-export async function deliverWebhooks(prisma: PrismaClient) {
+export async function deliverWebhooks(prisma: PrismaClient, now = new Date()) {
+  const until = new Date(now.getTime() - SETTLE_MS);
   const hooks = await prisma.webhook.findMany({ where: { active: true } });
   let delivered = 0;
   for (const hook of hooks) {
-    const items = await pendingEvents(prisma, hook.cursor);
+    const items = await pendingEvents(prisma, hook.cursor, until);
     const last = items.at(-1);
     if (!last) continue;
     try {

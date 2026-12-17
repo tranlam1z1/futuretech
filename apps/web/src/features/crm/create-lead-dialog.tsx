@@ -4,7 +4,7 @@ import { branchPageSchema } from '@futuretech/contracts';
 import { Button, Dialog, Field, FormError, Input, Select } from '@futuretech/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ApiRequestError, apiGet, apiSend } from '../../lib/api-client';
+import { ApiRequestError, apiSend, apiGetAll } from '../../lib/api-client';
 import { MANUAL_SOURCES, SOURCE_LABELS } from './labels';
 
 const anything = { safeParse: (data: unknown) => ({ success: true as const, data }) };
@@ -28,7 +28,7 @@ export function CreateLeadDialog({
   const [last, setLast] = useState<Record<string, unknown>>();
   const branches = useQuery({
     queryKey: ['branches', 'all'],
-    queryFn: () => apiGet('/branches?pageSize=100', branchPageSchema),
+    queryFn: () => apiGetAll('/branches', branchPageSchema),
   });
   const save = useMutation({
     mutationFn: (body: Record<string, unknown>) => apiSend('POST', '/leads', body, anything),

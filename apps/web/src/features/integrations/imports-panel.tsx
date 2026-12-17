@@ -21,7 +21,7 @@ import {
 } from '@futuretech/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { apiGet, apiSend } from '../../lib/api-client';
+import { apiGet, apiSend, apiGetAll } from '../../lib/api-client';
 
 const COLUMNS =
   'ma_ngoai, ho_ten, ngay_sinh, truong, khoi_lop, ten_phu_huynh, sdt_phu_huynh, email_phu_huynh, quan_he';
@@ -68,7 +68,7 @@ export function ImportsPanel() {
   const [link, setLink] = useState('');
   const branches = useQuery({
     queryKey: ['branches', 'all'],
-    queryFn: () => apiGet('/branches?pageSize=100', branchPageSchema),
+    queryFn: () => apiGetAll('/branches', branchPageSchema),
   });
   const jobs = useQuery({
     queryKey: ['imports'],

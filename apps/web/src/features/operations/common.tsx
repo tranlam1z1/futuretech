@@ -4,12 +4,12 @@ import { branchPageSchema } from '@futuretech/contracts';
 import { ErrorState, Field, LoadingState, Select } from '@futuretech/ui';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { apiGet } from '../../lib/api-client';
+import { apiGetAll } from '../../lib/api-client';
 
 export const useBranches = () =>
   useQuery({
     queryKey: ['branches', 'all'],
-    queryFn: () => apiGet('/branches?pageSize=100', branchPageSchema),
+    queryFn: () => apiGetAll('/branches', branchPageSchema),
   });
 
 export function BranchField({ name = 'branchId' }: { name?: string }) {

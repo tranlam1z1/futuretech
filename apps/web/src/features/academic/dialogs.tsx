@@ -11,7 +11,7 @@ import {
 import { Button, Dialog, Field, FormError, Input, Select } from '@futuretech/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ApiRequestError, apiGet, apiSend } from '../../lib/api-client';
+import { ApiRequestError, apiGet, apiSend, apiGetAll } from '../../lib/api-client';
 import { dayKey, instantOf, timeOf } from '../../lib/time';
 import { conflictText } from './status';
 
@@ -264,7 +264,7 @@ export function TransferDialog({
 }) {
   const classes = useQuery({
     queryKey: ['classes', 'transfer'],
-    queryFn: () => apiGet('/classes?pageSize=100', classPageSchema),
+    queryFn: () => apiGetAll('/classes', classPageSchema),
   });
   const move = useMutation({
     mutationFn: (form: FormData) => run(text(form, 'toClassId'), text(form, 'reason')),

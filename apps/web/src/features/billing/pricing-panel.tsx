@@ -24,7 +24,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { z } from 'zod';
-import { apiGet, apiSend } from '../../lib/api-client';
+import { apiGet, apiSend, apiGetAll } from '../../lib/api-client';
 import { vnd } from './format';
 
 type Plan = z.infer<typeof feePlanSchema>;
@@ -53,7 +53,7 @@ function PlanDialog({
   });
   const branches = useQuery({
     queryKey: ['branches', 'all'],
-    queryFn: () => apiGet('/branches?pageSize=100', branchPageSchema),
+    queryFn: () => apiGetAll('/branches', branchPageSchema),
   });
   const save = useMutation({
     mutationFn: (form: FormData) => {

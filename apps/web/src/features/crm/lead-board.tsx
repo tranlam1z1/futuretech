@@ -14,7 +14,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { apiGet, apiSend } from '../../lib/api-client';
+import { apiGet, apiSend, apiGetAll } from '../../lib/api-client';
 import { CreateLeadDialog } from './create-lead-dialog';
 import { ImportDialog } from './import-dialog';
 import { MANUAL_NEXT, SOURCE_LABELS, STAGES, type Stage } from './labels';
@@ -35,7 +35,7 @@ export function LeadBoard({ canWork }: { canWork: boolean }) {
   const [dialog, setDialog] = useState<'create' | 'import' | null>(null);
   const branches = useQuery({
     queryKey: ['branches', 'all'],
-    queryFn: () => apiGet('/branches?pageSize=100', branchPageSchema),
+    queryFn: () => apiGetAll('/branches', branchPageSchema),
   });
   const params = new URLSearchParams({ pageSize: String(LIMIT) });
   if (branchId) params.set('branchId', branchId);

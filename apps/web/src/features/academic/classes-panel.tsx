@@ -17,7 +17,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { apiGet, apiSend } from '../../lib/api-client';
+import { apiGet, apiSend, apiGetAll } from '../../lib/api-client';
 import { FormDialog } from '../curriculum/form-dialog';
 import { ClassFormDialog } from './class-form';
 
@@ -185,7 +185,7 @@ export function ClassesPanel({ canManage }: { canManage: boolean }) {
 function BranchRoomDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const branches = useQuery({
     queryKey: ['branches', 'all'],
-    queryFn: () => apiGet('/branches?pageSize=100', branchPageSchemaLite),
+    queryFn: () => apiGetAll('/branches', branchPageSchemaLite),
   });
   return (
     <FormDialog
