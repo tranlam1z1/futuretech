@@ -920,6 +920,8 @@ export const publicLeadSchema = z.object({
   consent: z.literal(true, { error: 'Cần đồng ý để chúng tôi liên hệ' }),
   utm: utmSchema,
   trialSlotId: z.uuid().optional(),
+  childSchool: optional(150),
+  childGrade: optional(20),
   website: z.string().max(200).optional(),
 });
 export type PublicLeadInput = z.infer<typeof publicLeadSchema>;
@@ -1069,6 +1071,8 @@ export type TaskView = z.infer<typeof taskSchema>;
 
 export const leadDetailSchema = leadSummarySchema.extend({
   childBirthDate: z.string().nullable(),
+  childSchool: z.string().nullable().optional(),
+  childGrade: z.string().nullable().optional(),
   note: z.string().nullable(),
   utm: z.object({
     source: z.string().nullable(),
@@ -1868,7 +1872,7 @@ export const consultantReportSchema = z.object({
       calls: z.number(),
       enrolled: z.number(),
       conversionRate: maybe,
-      revenue: z.null(),
+      revenue: z.number().nullable(),
     }),
   ),
 });

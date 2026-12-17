@@ -230,7 +230,7 @@ export function ExecutiveDashboard() {
                     <td>{p.calls}</td>
                     <td>{p.enrolled}</td>
                     <td>{pct(p.conversionRate)}</td>
-                    <td>Chưa có dữ liệu</td>
+                    <td>{p.revenue === null ? 'Chưa có dữ liệu' : vnd(p.revenue)}</td>
                   </tr>
                 ))}
               </Table>

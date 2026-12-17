@@ -12,6 +12,7 @@ export const BLOCK_KINDS = [
   'PRODUCT',
   'TEACHER',
   'FAQ',
+  'POPUP',
 ] as const;
 export const blockKindSchema = z.enum(BLOCK_KINDS);
 export type BlockKind = z.infer<typeof blockKindSchema>;
@@ -29,6 +30,14 @@ export const blockInputSchema = z.object({
   body: z.string().trim().max(2000).default(''),
   link: linkSchema.nullable().default(null),
   mediaId: z.uuid().nullable().default(null),
+  /** A page of this site, such as `/programs/python-1`. Null: every page. */
+  path: z
+    .string()
+    .trim()
+    .max(200)
+    .regex(/^\/(?!\/)\S*$/, 'Trang phải bắt đầu bằng /')
+    .nullable()
+    .default(null),
   sort: z.number().int().min(0).max(9999).default(0),
   published: z.boolean().default(false),
   startsAt: z.iso.datetime().nullable().default(null),
@@ -45,6 +54,7 @@ export const blockViewSchema = z.object({
   title: z.string(),
   body: z.string(),
   link: z.string().nullable(),
+  path: z.string().nullable(),
   mediaId: z.uuid().nullable(),
   mediaType: z.string().nullable(),
   mediaAlt: z.string().nullable(),

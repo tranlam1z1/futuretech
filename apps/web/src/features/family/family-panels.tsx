@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import {
   achievementsSchema,
   childFeesSchema,
@@ -35,6 +37,49 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>
+  );
+}
+
+/** Image files of a lesson, one at a time in their order: the assembly steps of a model. */
+function Steps({ entries, base }: { entries: { id: string; title: string }[]; base: string }) {
+  const [step, setStep] = useState<number>();
+  const current = step === undefined ? undefined : entries[step];
+  const picture = useQuery({
+    queryKey: ['me', 'step', base, current?.id],
+    queryFn: () => apiSend('POST', `${base}/${current!.id}/open`, {}, openedSchema),
+    enabled: !!current,
+    // The link is short-lived but outlives looking at one step.
+    staleTime: 60_000,
+  });
+  if (!current || step === undefined) {
+    return (
+      <Button variant="outline" onClick={() => setStep(0)}>
+        Xem hướng dẫn từng bước ({entries.length})
+      </Button>
+    );
+  }
+  return (
+    <figure className="space-y-2">
+      <figcaption className="font-medium" aria-live="polite">
+        Bước {step + 1}/{entries.length}: {current.title}
+      </figcaption>
+      <FormError message={picture.error?.message} />
+      {picture.data && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={picture.data.url} alt={current.title} className="max-h-[70dvh] max-w-full" />
+      )}
+      <div className="flex gap-2">
+        <Button variant="outline" disabled={step === 0} onClick={() => setStep(step - 1)}>
+          Bước trước
+        </Button>
+        <Button disabled={step === entries.length - 1} onClick={() => setStep(step + 1)}>
+          Bước sau
+        </Button>
+        <Button variant="outline" onClick={() => setStep(undefined)}>
+          Đóng
+        </Button>
+      </div>
+    </figure>
   );
 }
 
@@ -75,6 +120,12 @@ export function Materials() {
                       </Button>
                     ))}
                   </div>
+                  {s.entries.filter((e) => e.mimeType?.startsWith('image/')).length > 1 && (
+                    <Steps
+                      entries={s.entries.filter((e) => e.mimeType?.startsWith('image/'))}
+                      base={`/me/student/materials/${s.sessionId}/items`}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

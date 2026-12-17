@@ -23,7 +23,16 @@ const taughtTo = (studentId: string) => ({
 
 const lessonInclude = {
   lesson: {
-    include: { version: { include: { items: { orderBy: { position: 'asc' as const } } } } },
+    include: {
+      version: {
+        include: {
+          items: {
+            orderBy: { position: 'asc' as const },
+            include: { resource: { select: { mimeType: true } } },
+          },
+        },
+      },
+    },
   },
   class: { select: { name: true } },
 };
@@ -54,6 +63,7 @@ export async function ownMaterials(ctx: IdentityContext, actor: Actor) {
                   kind: i.kind,
                   title: i.title,
                   resourceId: i.resourceId,
+                  mimeType: i.resource?.mimeType ?? null,
                 })),
             },
           ]

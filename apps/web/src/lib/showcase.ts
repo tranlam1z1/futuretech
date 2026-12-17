@@ -12,6 +12,7 @@ export const BLOCK_LABELS: Record<BlockKind, string> = {
   PRODUCT: 'Bộ kit, sách, quà tặng',
   TEACHER: 'Đội ngũ giáo viên',
   FAQ: 'Câu hỏi thường gặp',
+  POPUP: 'Popup theo trang',
 };
 
 /** Public pages: `/c/<section>`. Banners and announcements are shown in place instead. */

@@ -106,6 +106,16 @@ export const equipmentViewSchema = z.object({
   available: z.number(),
   active: z.boolean(),
   version: z.number(),
+  checks: z.array(
+    z.object({
+      id: z.uuid(),
+      kind: z.enum(['COUNT', 'MAINTENANCE']),
+      counted: z.number().nullable(),
+      expected: z.number().nullable(),
+      note: z.string().nullable(),
+      createdAt: z.string(),
+    }),
+  ),
   loans: z.array(
     z.object({
       id: z.uuid(),
@@ -119,6 +129,45 @@ export const equipmentViewSchema = z.object({
 });
 export type EquipmentView = z.infer<typeof equipmentViewSchema>;
 export const equipmentListSchema = z.object({ items: z.array(equipmentViewSchema) });
+
+export const equipmentCheckSchema = z
+  .object({
+    kind: z.enum(['COUNT', 'MAINTENANCE']),
+    counted: z.number().int().min(0).max(100_000).nullable().default(null),
+    note: optional(500),
+  })
+  .refine((v) => (v.kind === 'COUNT' ? v.counted !== null : !!v.note), {
+    error: 'Kiểm kê cần số đếm được; bảo trì cần ghi chú',
+  });
+export type EquipmentCheckInput = z.infer<typeof equipmentCheckSchema>;
+
+export const staffDocumentSchema = z.object({
+  kind: z.enum(['CONTRACT', 'CERTIFICATE']),
+  name: text(150),
+  startsOn: day.nullable().default(null),
+  endsOn: day.nullable().default(null),
+});
+export type StaffDocumentInput = z.infer<typeof staffDocumentSchema>;
+export const staffDetailSchema = z.object({
+  documents: z.array(staffDocumentSchema.extend({ id: z.uuid() })),
+  sessions: z.array(
+    z.object({
+      id: z.uuid(),
+      startsAt: z.string(),
+      className: z.string(),
+      roomName: z.string(),
+    }),
+  ),
+});
+
+export const ATTACHMENT_OWNERS = ['STUDENT', 'CONTRACT', 'PAYMENT', 'STAFF'] as const;
+export const attachmentOwnerSchema = z.enum(ATTACHMENT_OWNERS);
+export type AttachmentOwner = z.infer<typeof attachmentOwnerSchema>;
+export const recordFileListSchema = z.object({
+  items: z.array(
+    z.object({ id: z.uuid(), fileName: z.string(), size: z.number(), createdAt: z.string() }),
+  ),
+});
 
 export const staffProfileSchema = z.object({
   title: text(100),
@@ -192,6 +241,11 @@ export const qualityReportSchema = z.object({
       sessions: z.number(),
       completedRate: z.number().nullable(),
       attendanceRate: z.number().nullable(),
+      /** Average 1–5 of the surveys of this teacher's pupils; `null` without any. */
+      satisfaction: z.number().nullable(),
+      surveys: z.number(),
     }),
   ),
+  lowScores: z.array(z.object({ name: z.string(), average: z.number() })),
+  inactive: z.array(z.object({ name: z.string(), missed: z.number() })),
 });

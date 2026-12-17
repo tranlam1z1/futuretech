@@ -160,7 +160,34 @@ export async function courseFacts(ctx: IdentityContext, slug: string) {
         })
       : [],
   ]);
+  // Walked over all courses at once; `seen` stops a mistaken loop of prerequisites.
+  const all = await ctx.prisma.course.findMany({
+    where: { programId: page.course.programId, active: true },
+    select: { id: true, name: true, prerequisiteId: true },
+    orderBy: { level: 'asc' },
+  });
+  const seen = new Set([page.course.id]);
+  const before: string[] = [];
+  let previous = page.course.prerequisiteId;
+  while (previous && !seen.has(previous)) {
+    seen.add(previous);
+    const found = all.find((c) => c.id === previous);
+    if (!found) break;
+    before.unshift(found.name);
+    previous = found.prerequisiteId;
+  }
+  const after: string[] = [];
+  const queue = [page.course.id];
+  for (const id of queue) {
+    for (const next of all) {
+      if (next.prerequisiteId !== id || seen.has(next.id)) continue;
+      seen.add(next.id);
+      queue.push(next.id);
+      after.push(next.name);
+    }
+  }
   return {
+    pathway: { before, after },
     classes: classes.map((c) => ({
       className: c.name,
       branchName: c.branch.name,

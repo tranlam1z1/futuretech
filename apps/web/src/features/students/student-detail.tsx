@@ -8,6 +8,7 @@ import { apiGet } from '../../lib/api-client';
 import { formatDay } from '../../lib/format';
 import { useMe } from '../auth/use-me';
 import { MessagesCard } from '../family/messages-card';
+import { RecordFiles } from '../operations/record-files';
 import { GuardiansCard } from './guardians-card';
 import { SignInCodeCard } from './sign-in-code-card';
 import { StudentDialog, useBranches } from './student-form';
@@ -60,6 +61,12 @@ export function StudentDetailView({ id, canManage }: { id: string; canManage: bo
       </Card>
       <GuardiansCard student={data} canManage={canManage} />
       {canManage && <SignInCodeCard student={data} />}
+      {canManage && (
+        <Card>
+          <h2 className="mb-2 text-lg font-semibold">Tệp đính kèm</h2>
+          <RecordFiles owner="STUDENT" ownerId={id} canWrite />
+        </Card>
+      )}
       {me.data?.permissions.includes('classes:manage') && (
         <MessagesCard path={`/students/${id}/messages`} staff />
       )}

@@ -83,6 +83,7 @@ export * from './crm/application/trial-slots.js';
 export * from './crm/application/stage-labels.js';
 export * from './crm/application/routing.js';
 export * from './operations/application/applications.js';
+export * from './operations/application/attachments.js';
 export * from './billing/application/growth.js';
 export * from './people/application/transfers.js';
 export * from './learning/application/learning.js';

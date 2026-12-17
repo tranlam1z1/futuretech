@@ -166,12 +166,14 @@ export async function submitPublicLead(
         null,
         true,
       );
-      if (input.trialSlotId) {
-        await tx.lead.update({
-          where: { id: lead.id },
-          data: { trialSlotId: input.trialSlotId },
-        });
-      }
+      await tx.lead.update({
+        where: { id: lead.id },
+        data: {
+          trialSlotId: input.trialSlotId ?? null,
+          childSchool: input.childSchool ?? null,
+          childGrade: input.childGrade ?? null,
+        },
+      });
     }
     await recordAudit(tx, meta, {
       action: 'lead.public_submitted',
@@ -364,6 +366,8 @@ export async function getLead(ctx: IdentityContext, actor: Actor, id: string) {
   return {
     ...summary(lead, names),
     childBirthDate: lead.childBirthDate ? day(lead.childBirthDate) : null,
+    childSchool: lead.childSchool,
+    childGrade: lead.childGrade,
     note: lead.note,
     utm: {
       source: lead.utmSource,

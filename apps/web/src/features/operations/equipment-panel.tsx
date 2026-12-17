@@ -1,7 +1,7 @@
 'use client';
 
 import { type EquipmentView, equipmentListSchema } from '@futuretech/contracts';
-import { Button, EmptyState, Field, FormError, Input } from '@futuretech/ui';
+import { Button, EmptyState, Field, FormError, Input, Select } from '@futuretech/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiSend } from '../../lib/api-client';
 import { BranchField, cardClass, formText, Loaded } from './common';
@@ -75,6 +75,50 @@ function Item({ item }: { item: EquipmentView }) {
         </Field>
         <Button type="submit" variant="outline" disabled={write.isPending || item.available < 1}>
           Cho mượn
+        </Button>
+      </form>
+      {item.checks.map((c) => (
+        <p key={c.id} className="text-muted-foreground">
+          {new Date(c.createdAt).toLocaleDateString('vi-VN')} ·{' '}
+          {c.kind === 'COUNT' ? `Kiểm kê: đếm ${c.counted}, sổ sách ${c.expected}` : 'Bảo trì'}
+          {c.note ? ` · ${c.note}` : ''}
+        </p>
+      ))}
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const data = new FormData(form);
+          const counted = formText(data, 'counted');
+          write.mutate(
+            {
+              method: 'POST',
+              path: `/equipment/${item.id}/checks`,
+              body: {
+                kind: formText(data, 'kind'),
+                counted: counted ? Number(counted) : null,
+                note: formText(data, 'note') || null,
+              },
+            },
+            { onSuccess: () => form.reset() },
+          );
+        }}
+      >
+        <Field label="Ghi nhận">
+          <Select name="kind" defaultValue="COUNT">
+            <option value="COUNT">Kiểm kê</option>
+            <option value="MAINTENANCE">Bảo trì</option>
+          </Select>
+        </Field>
+        <Field label="Số đếm được (kiểm kê)">
+          <Input name="counted" type="number" min={0} />
+        </Field>
+        <Field label="Ghi chú">
+          <Input name="note" maxLength={500} />
+        </Field>
+        <Button type="submit" variant="outline" disabled={write.isPending}>
+          Ghi
         </Button>
       </form>
       <form

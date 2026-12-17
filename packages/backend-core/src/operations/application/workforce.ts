@@ -1,4 +1,4 @@
-import type { StaffProfileInput, TimesheetInput } from '@futuretech/contracts';
+import type { StaffDocumentInput, StaffProfileInput, TimesheetInput } from '@futuretech/contracts';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
@@ -74,6 +74,77 @@ export async function saveStaffProfile(
     });
   });
   return listStaff(ctx, actor);
+}
+
+/** Contracts, certificates and the next two weeks of teaching of one staff member. */
+export async function staffDetail(ctx: IdentityContext, actor: Actor, userId: string) {
+  requireScope(actor, 'hr:manage');
+  if (!(await ctx.prisma.user.findFirst({ where: { id: userId, ...staffWhere } }))) {
+    throw notFound();
+  }
+  const now = new Date();
+  const [documents, sessions] = await Promise.all([
+    ctx.prisma.staffDocument.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } }),
+    ctx.prisma.classSession.findMany({
+      where: {
+        teacherId: userId,
+        status: { not: 'CANCELLED' },
+        startsAt: { gte: now, lt: new Date(now.getTime() + 14 * 24 * 3600_000) },
+      },
+      include: { class: { select: { name: true } }, room: { select: { name: true } } },
+      orderBy: { startsAt: 'asc' },
+      take: 100,
+    }),
+  ]);
+  return {
+    documents: documents.map((d) => ({
+      id: d.id,
+      kind: d.kind,
+      name: d.name,
+      startsOn: d.startsOn ? isoDay(d.startsOn) : null,
+      endsOn: d.endsOn ? isoDay(d.endsOn) : null,
+    })),
+    sessions: sessions.map((s) => ({
+      id: s.id,
+      startsAt: s.startsAt.toISOString(),
+      className: s.class.name,
+      roomName: s.room.name,
+    })),
+  };
+}
+
+export async function addStaffDocument(
+  ctx: IdentityContext,
+  actor: Actor,
+  userId: string,
+  input: StaffDocumentInput,
+  meta: RequestMeta,
+) {
+  requireScope(actor, 'hr:manage');
+  if (!(await ctx.prisma.user.findFirst({ where: { id: userId, ...staffWhere } }))) {
+    throw notFound();
+  }
+  if (input.startsOn && input.endsOn && input.endsOn < input.startsOn) {
+    throw invalid('Ngày hết hạn phải từ ngày bắt đầu');
+  }
+  await ctx.prisma.$transaction(async (tx) => {
+    await tx.staffDocument.create({
+      data: {
+        userId,
+        kind: input.kind,
+        name: input.name,
+        startsOn: input.startsOn ? asDate(input.startsOn) : null,
+        endsOn: input.endsOn ? asDate(input.endsOn) : null,
+      },
+    });
+    await recordAudit(tx, meta, {
+      actorId: actor.userId,
+      action: 'hr.document_added',
+      objectType: 'user',
+      objectId: userId,
+    });
+  });
+  return staffDetail(ctx, actor, userId);
 }
 
 const monthRange = (month: string) => {

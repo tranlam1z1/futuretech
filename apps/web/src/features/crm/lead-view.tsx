@@ -74,6 +74,8 @@ export function LeadView({ id }: { id: string }) {
           <div>
             Con: {l.childName ?? '—'}
             {l.childBirthDate && ` (${l.childBirthDate.split('-').reverse().join('/')})`}
+            {l.childSchool && ` · trường ${l.childSchool}`}
+            {l.childGrade && ` · lớp ${l.childGrade}`}
           </div>
           <div>Quan tâm: {l.program ?? '—'}</div>
           <div>Kênh: {SOURCE_LABELS[l.source]}</div>

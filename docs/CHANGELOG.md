@@ -1,5 +1,18 @@
 # Changelog
 
+## Đợt 10 (2026-12-17, UNVERIFIED)
+
+- Đã viết: WEB-04 (lộ trình theo tiên quyết; giáo viên, FAQ theo trang khóa), WEB-15 (trường, lớp của con), WEB-19 (popup theo trang), CRM-15 (tệp của học viên, hợp đồng, phiếu thu, nhân viên), CRM-20 (nhắc sau học thử, mời tái đăng ký), CRM-32 (kiểm kê, bảo trì), CRM-33 (hợp đồng, chứng chỉ, lịch dạy), CRM-39 (doanh thu theo tư vấn viên), LMS-15 (xem ảnh bài học theo từng bước), LMS-44 (điểm thấp, bỏ bài), LMS-45 (điểm hài lòng theo giáo viên).
+- Migration mới `20261219000000_remaining_features` (viết tay, chưa áp dụng vào DB nào).
+- Đã chạy: `db:generate`, `typecheck` (10/10), `lint` (10/10), `prettier --check`, `build` (6/6): đạt.
+- Chưa chạy (người dùng yêu cầu không test): unit, integration, E2E, áp dụng migration, mở ứng dụng. Chưa security review API tệp mới `record-files`, `record-file`.
+- Chưa làm: WEB-26 (đa ngôn ngữ). Phần chờ bên ngoài/PO giữ nguyên trong `BLOCKERS_AND_DECISIONS.md`.
+- Trạng thái: UNVERIFIED.
+
+## Tài liệu — kiểm lại tiến độ trên `2c112af` (2026-12-17)
+
+- Số liệu không đổi (DONE 26/143); ghi nhận lint, typecheck, unit, build exit 0. Không đổi mã.
+
 ## Tài liệu — báo cáo tiến độ sau đợt 8 (2026-12-17)
 
 - Chấm lại 143 mã: DONE 26, UNVERIFIED 18, PARTIAL 75, TODO 17, BLOCKED 7. Không đổi mã.

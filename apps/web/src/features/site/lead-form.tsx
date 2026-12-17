@@ -62,6 +62,8 @@ export function LeadForm({
           email: text(form, 'email'),
           childName: text(form, 'childName'),
           childBirthDate: text(form, 'childBirthDate'),
+          childSchool: text(form, 'childSchool'),
+          childGrade: text(form, 'childGrade'),
           program: text(form, 'program'),
           note: text(form, 'note'),
           trialSlotId: text(form, 'trialSlotId') || undefined,
@@ -116,6 +118,16 @@ export function LeadForm({
       <Field label="Ngày sinh của con" hint="Để tư vấn lớp đúng độ tuổi">
         <Input name="childBirthDate" type="date" max={today()} />
       </Field>
+      {!quick && (
+        <>
+          <Field label="Con đang học trường">
+            <Input name="childSchool" maxLength={150} />
+          </Field>
+          <Field label="Lớp mấy">
+            <Input name="childGrade" maxLength={20} />
+          </Field>
+        </>
+      )}
       <Field label="Chương trình quan tâm">
         <Select name="program" defaultValue={defaultProgram ?? ''}>
           <option value="">Chưa rõ, cần tư vấn</option>

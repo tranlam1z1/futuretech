@@ -21,4 +21,6 @@ export const courseFactsSchema = z.object({
     z.object({ className: z.string(), branchName: z.string(), startDate: z.string() }),
   ),
   plans: z.array(z.object({ name: z.string(), unit: z.string(), amount: z.number() })),
+  /** Courses to take before and after this one, nearest first. */
+  pathway: z.object({ before: z.array(z.string()), after: z.array(z.string()) }),
 });

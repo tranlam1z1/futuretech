@@ -1,4 +1,9 @@
-import type { EquipmentInput, LoanInput, UpdateEquipmentInput } from '@futuretech/contracts';
+import type {
+  EquipmentCheckInput,
+  EquipmentInput,
+  LoanInput,
+  UpdateEquipmentInput,
+} from '@futuretech/contracts';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
@@ -16,7 +21,10 @@ import {
 export async function listEquipment(ctx: IdentityContext, actor: Actor) {
   const rows = await ctx.prisma.equipment.findMany({
     where: inScope(actor, 'inventory:manage'),
-    include: { loans: { where: { returnedAt: null }, orderBy: { outAt: 'asc' } } },
+    include: {
+      loans: { where: { returnedAt: null }, orderBy: { outAt: 'asc' } },
+      checks: { orderBy: { createdAt: 'desc' }, take: 5 },
+    },
     orderBy: [{ name: 'asc' }, { code: 'asc' }],
     take: 500,
   });
@@ -30,6 +38,14 @@ export async function listEquipment(ctx: IdentityContext, actor: Actor) {
       available: r.quantity - r.loans.reduce((sum, l) => sum + l.quantity, 0),
       active: r.active,
       version: r.version,
+      checks: r.checks.map((c) => ({
+        id: c.id,
+        kind: c.kind,
+        counted: c.counted,
+        expected: c.expected,
+        note: c.note,
+        createdAt: c.createdAt.toISOString(),
+      })),
       loans: r.loans.map((l) => ({
         id: l.id,
         borrower: l.borrower,
@@ -131,6 +147,44 @@ export async function lendEquipment(
       objectType: 'equipment',
       objectId: id,
       data: { quantity: input.quantity },
+    });
+  });
+  return listEquipment(ctx, actor);
+}
+
+/** A count records what the shelf held against what the books expect there (total minus lent). */
+export async function checkEquipment(
+  ctx: IdentityContext,
+  actor: Actor,
+  id: string,
+  input: EquipmentCheckInput,
+  meta: RequestMeta,
+) {
+  await ctx.prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM equipment WHERE id = ${id}::uuid FOR UPDATE`;
+    const row = await tx.equipment.findUnique({
+      where: { id },
+      include: { loans: { where: { returnedAt: null } } },
+    });
+    if (!row) throw notFound();
+    requireBranch(actor, 'inventory:manage', row.branchId);
+    const counting = input.kind === 'COUNT';
+    await tx.equipmentCheck.create({
+      data: {
+        equipmentId: id,
+        kind: input.kind,
+        counted: counting ? input.counted : null,
+        expected: counting ? row.quantity - row.loans.reduce((n, l) => n + l.quantity, 0) : null,
+        note: input.note,
+        createdBy: actor.userId,
+      },
+    });
+    await recordAudit(tx, meta, {
+      actorId: actor.userId,
+      action: 'inventory.checked',
+      objectType: 'equipment',
+      objectId: id,
+      data: { kind: input.kind },
     });
   });
   return listEquipment(ctx, actor);

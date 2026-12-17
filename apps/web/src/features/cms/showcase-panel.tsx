@@ -102,6 +102,7 @@ function BlockDialog({
             title: text('title'),
             body: text('body'),
             link: text('link') || null,
+            path: text('path') || null,
             mediaId: text('mediaId') || null,
             sort: Number(text('sort') || 0),
             published: form.get('published') === 'on',
@@ -126,6 +127,9 @@ function BlockDialog({
         </Field>
         <Field label="Liên kết (/... hoặc https://...)">
           <Input name="link" maxLength={500} defaultValue={block?.link ?? ''} />
+        </Field>
+        <Field label="Chỉ hiện ở trang (vd /programs/python-1; để trống: mọi trang)">
+          <Input name="path" maxLength={200} defaultValue={block?.path ?? ''} />
         </Field>
         <Field label="Ảnh, video">
           {/* Keyed so the saved choice is applied once the list has arrived. */}

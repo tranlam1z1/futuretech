@@ -658,6 +658,8 @@ model Lead {
   email          String?
   childName      String?     @map("child_name")
   childBirthDate DateTime?   @map("child_birth_date") @db.Date
+  childSchool    String?     @map("child_school")
+  childGrade     String?     @map("child_grade")
   program        String?
   note           String?
   source         LeadSource
@@ -1185,6 +1187,7 @@ enum BlockKind {
   PARTNER
   TEACHER
   FAQ
+  POPUP
 }
 
 /// Images and videos for the public website. Never private files of a student.
@@ -1210,6 +1213,8 @@ model SiteBlock {
   title     String
   body      String      @default("")
   link      String?
+  /// Page this block belongs to (course FAQ, popup). Null: everywhere.
+  path      String?
   mediaId   String?     @map("media_id") @db.Uuid
   sort      Int         @default(0)
   published Boolean     @default(false)
@@ -1299,6 +1304,7 @@ model Equipment {
   active   Boolean         @default(true)
   version  Int             @default(1)
   loans    EquipmentLoan[]
+  checks   EquipmentCheck[]
 
   @@unique([branchId, code])
   @@map("equipment")
@@ -1613,4 +1619,68 @@ model JobApplication {
 
   @@index([createdAt])
   @@map("job_applications")
+}
+
+enum AttachmentOwner {
+  STUDENT
+  CONTRACT
+  PAYMENT
+  STAFF
+}
+
+/// Private files of a record. Access follows the permission on the owner.
+model FileAttachment {
+  id         String          @id @default(uuid()) @db.Uuid
+  owner      AttachmentOwner
+  ownerId    String          @map("owner_id") @db.Uuid
+  key        String          @unique
+  fileName   String          @map("file_name")
+  mimeType   String          @map("mime_type")
+  size       Int
+  ready      Boolean         @default(false)
+  uploadedBy String          @map("uploaded_by") @db.Uuid
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([owner, ownerId])
+  @@map("file_attachments")
+}
+
+enum EquipmentCheckKind {
+  COUNT
+  MAINTENANCE
+}
+
+/// A stock take or a repair. A log only: the total is changed by editing the equipment.
+model EquipmentCheck {
+  id          String             @id @default(uuid()) @db.Uuid
+  equipmentId String             @map("equipment_id") @db.Uuid
+  kind        EquipmentCheckKind
+  /// COUNT: what was found, and what the books said at that moment.
+  counted     Int?
+  expected    Int?
+  note        String?
+  createdBy   String             @map("created_by") @db.Uuid
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  equipment   Equipment          @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+
+  @@index([equipmentId, createdAt])
+  @@map("equipment_checks")
+}
+
+enum StaffDocumentKind {
+  CONTRACT
+  CERTIFICATE
+}
+
+model StaffDocument {
+  id        String            @id @default(uuid()) @db.Uuid
+  userId    String            @map("user_id") @db.Uuid
+  kind      StaffDocumentKind
+  name      String
+  startsOn  DateTime?         @map("starts_on") @db.Date
+  endsOn    DateTime?         @map("ends_on") @db.Date
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("staff_documents")
 }

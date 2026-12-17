@@ -27,6 +27,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import Link from 'next/link';
 import { useState } from 'react';
 import { apiGet, apiSend } from '../../lib/api-client';
+import { RecordFiles } from '../operations/record-files';
 import { METHOD_LABELS, RECEIVABLE_LABELS, STATUS_LABELS, vnd } from './format';
 
 const today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
@@ -318,6 +319,18 @@ export function ContractDetail({
               )}
             </Table>
           )}
+          <details>
+            <summary className="min-h-11 cursor-pointer font-medium">Tệp hợp đồng</summary>
+            <RecordFiles owner="CONTRACT" ownerId={c.id} canWrite={canManage} />
+          </details>
+          {c.receivables
+            .flatMap((r) => r.payments)
+            .map((p) => (
+              <details key={p.id}>
+                <summary className="min-h-11 cursor-pointer">Biên nhận phiếu {p.number}</summary>
+                <RecordFiles owner="PAYMENT" ownerId={p.id} canWrite={canManage} />
+              </details>
+            ))}
           <FormError message={confirm.error?.message ?? cancel.error?.message} />
           {canManage && c.status === 'DRAFT' && (
             <div className="space-y-3 rounded-md border border-border p-3">

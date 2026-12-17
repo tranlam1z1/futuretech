@@ -24,6 +24,14 @@ export default async function Page({ params }: Props) {
     getBlocks('TEACHER').catch(() => null),
     getBlocks('FAQ').catch(() => null),
   ]);
+  // Blocks written for this course replace the general ones.
+  const here = <T extends { path: string | null }>(items: T[] = []) => {
+    const own = items.filter((b) => b.path === `/programs/${page.slug}`);
+    return own.length > 0 ? own : items.filter((b) => !b.path);
+  };
+  const staff = here(teachers?.items);
+  const questions = here(faq?.items);
+  const path = facts?.pathway;
   const signUp = `/contact?program=${encodeURIComponent(page.title)}`;
   return (
     <article className="space-y-3">
@@ -52,6 +60,14 @@ export default async function Page({ params }: Props) {
         </p>
       )}
       <PageBody html={page.body} />
+      {path && (path.before.length > 0 || path.after.length > 0) && (
+        <section aria-labelledby="pathway">
+          <h2 id="pathway" className="text-xl font-semibold">
+            Lộ trình
+          </h2>
+          <p>{[...path.before, `${page.title} (khóa này)`, ...path.after].join(' → ')}</p>
+        </section>
+      )}
       {facts && facts.plans.length > 0 && (
         <section aria-labelledby="fees">
           <h2 id="fees" className="text-xl font-semibold">
@@ -76,24 +92,24 @@ export default async function Page({ params }: Props) {
           ))}
         </section>
       )}
-      {!!teachers?.items.length && (
+      {staff.length > 0 && (
         <section aria-labelledby="teachers">
           <h2 id="teachers" className="mb-3 text-xl font-semibold">
             Đội ngũ giáo viên
           </h2>
           <div className="grid gap-4 md:grid-cols-3">
-            {teachers.items.map((b) => (
+            {staff.map((b) => (
               <BlockCard key={b.id} block={b} />
             ))}
           </div>
         </section>
       )}
-      {!!faq?.items.length && (
+      {questions.length > 0 && (
         <section aria-labelledby="faq">
           <h2 id="faq" className="text-xl font-semibold">
             Câu hỏi thường gặp
           </h2>
-          {faq.items.map((b) => (
+          {questions.map((b) => (
             <details key={b.id} className="border-b border-border">
               <summary className="min-h-11 cursor-pointer py-2 font-medium">{b.title}</summary>
               <p className="pb-3 text-sm whitespace-pre-line">{b.body}</p>

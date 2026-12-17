@@ -14,6 +14,8 @@ export const materialsSchema = z.object({
           kind: z.string(),
           title: z.string(),
           resourceId: z.uuid().nullable(),
+          /** Set for an uploaded file: image files can be shown as numbered steps. */
+          mimeType: z.string().nullable().optional(),
         }),
       ),
     }),

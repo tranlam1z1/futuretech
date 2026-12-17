@@ -1,30 +1,19 @@
 # FutureTech — Báo cáo tiến độ triển khai mã nguồn
 
-## Kiểm thử đợt 9 (2026-12-17, người dùng cho phép)
+Cập nhật: **2026-12-17** · Branch `main` · Commit `2c112af`, cây làm việc sạch trước lần cập nhật tài liệu này.
 
-- `lint`, `format:check`, `typecheck`, `build`: exit 0.
-- Unit: 7/7 task pass. Integration (DB mới): database 29, api 300, worker 2. E2E (DB mới, TZ=UTC): 34 passed, 2 skipped; lần chạy trước đó `identity` chập chờn một lần.
-- Sửa: chương trình chọn sẵn không vào form tư vấn; `.ics` không escape `\`; test theo hộp thư nhân viên và ô đồng ý thứ hai ở chân trang.
-- Chưa có test riêng cho chức năng mới; chưa security review, chưa UAT. Các câu "chưa chạy test/lint" ở dưới là trạng thái trước mục này.
+## Kiểm lại 2026-12-17 trên commit `2c112af`
 
-## Kiểm biên dịch đợt 9 (2026-12-17, người dùng cho phép)
-
-- DB mới `futuretech_w9`: `db:migrate:deploy` áp dụng sạch toàn bộ migration; `prisma migrate diff` so với schema: rỗng.
-- `turbo run typecheck`: 10/10 task exit 0. `npm run build`: 6/6 task exit 0.
-- Lỗi đã sửa: sai đường dẫn import ở 4 trang `staff/{campaigns,equipment,forum,tickets}`.
-- Chưa chạy: test, lint, `tsc -p tests/tsconfig.json`, ứng dụng. Trạng thái requirement giữ nguyên.
-- Các câu "chưa typecheck, build" và "migration chưa áp dụng" ở phần dưới là trạng thái trước mục này (DB dev `futuretech` vẫn chưa áp dụng).
-
-> Đợt 9: mục 1, 2, 6 và danh sách mã ở mục 7, 8 đã cập nhật. Cột "Còn thiếu" của mục 7, bảng phase (3), work package và số route/model (4) chưa chấm lại; xem bảng Đợt 9 trong `AUTONOMOUS_TASK_QUEUE.md`.
-
-Cập nhật: **2026-12-17** · Branch `main` · Commit `1f560d5` cộng đợt C1, H1–H5 và đợt tự động 1–8, tất cả chưa commit.
-
-**Mã của đợt tự động 1–8 chưa generate Prisma client, typecheck, lint, build, test hay chạy (D-054). 13 migration viết tay chưa áp dụng.** Các số "UNVERIFIED" là đánh giá trên giấy, không phải bằng chứng chạy được.
+- Chạy lại: `lint`, `format:check`, `typecheck`, `test` (unit), `build`: exit 0.
+- Không chạy lại integration, E2E. Kết quả đợt 9 (DB mới): database 29, api 300, worker 2; E2E 34 passed, 2 skipped.
+- DB dev `futuretech`: **18/35 migration chưa áp dụng**.
+- Chưa có test riêng cho chức năng mới; chưa security review, chưa UAT.
+- Mục 1, 2, 6 và danh sách mã ở mục 7, 8 tính đến đợt 9. Đợt 9b (LMS-39, LMS-10, CRM-20, CRM-23, WEB-02), cột "Còn thiếu", bảng phase và work package (mục 3) chưa chấm lại; xem `AUTONOMOUS_TASK_QUEUE.md`.
 
 Cách đọc:
 
 - `DONE` = mã nguồn đủ phạm vi PRD và đã qua lần biên dịch trước đợt tự động. **Không** có nghĩa đã nghiệm thu hay sẵn sàng Production.
-- `UNVERIFIED` = mã viết ở đợt tự động, đọc thấy đủ phạm vi PRD, chưa biên dịch. Không tính vào DONE.
+- `UNVERIFIED` = mã viết ở đợt tự động, đọc thấy đủ phạm vi PRD; đã biên dịch nhưng chưa có test riêng, chưa UAT. Không tính vào DONE.
 - `PARTIAL` = có mã nhưng thiếu khả năng PRD yêu cầu.
 - Đơn vị chính: 143 mã requirement (129 chức năng + 14 INT). Priority và phase lấy từ `IMPLEMENTATION_PLAN_FutureTech.md`.
 - Mã `DONE` cũ cũng bị đợt tự động sửa chung file; chưa kiểm lại hồi quy.
@@ -81,7 +70,7 @@ Cách đọc:
 | F32   | CRM/website nâng cao       | 0/4 = 0,0%           | 0                | 1                      | 6                |
 | I00   | Integration track          | 0/7 = 0,0%           | 0                | 1                      | 14               |
 
-Task phát triển chưa đổi vì mã đợt tự động chưa được xác minh.
+Task phát triển chưa đổi vì mã đợt tự động chưa có test riêng và chưa UAT.
 
 ### Theo work package
 
@@ -113,8 +102,8 @@ Bảng theo module, epic và lớp Database/Backend/API/Frontend của bản tr�
 
 Đo trên mã hiện tại:
 
-- API: 278 route trong `apps/api/src` (bản trước ghi 189). Chưa đối chiếu lại route với lời gọi của web.
-- Database: 77 model, 30 thư mục migration (13 chưa áp dụng).
+- API: 288 route trong `apps/api/src`. Chưa đối chiếu lại route với lời gọi của web.
+- Database: 80 model, 35 thư mục migration.
 - Worker: job `smoke`, thêm vòng lặp 15 phút cho nhắc việc và lịch; cần `DATABASE_URL`.
 
 ## 5. Đã hoàn thành (26)
@@ -297,27 +286,26 @@ Quyết định chờ xác nhận: D-017, D-018, D-019, D-021, D-026, D-049, D-0
 
 ### Rủi ro
 
-| Mức        | Vấn đề                                                                                                                     |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Cao        | Mã đợt tự động chưa biên dịch; fixture test cũ thiếu trường mới sẽ đỏ                                                      |
-| Cao        | 13 migration viết tay chưa áp dụng, chưa đối chiếu bằng `prisma migrate diff`; `ALTER TYPE … ADD VALUE` cần PostgreSQL 12+ |
-| Cao        | API mở (`/api/v1/open/*`, bỏ kiểm tra Origin) và webhook chưa qua security review                                          |
-| Cao        | B1: buổi quên bấm "Bắt đầu" mất khỏi chuyên cần, chứng chỉ, báo cáo                                                        |
-| Cao        | NFR-03 không đạt (MFA đã bỏ, D-050); chưa TLS, mã hóa dữ liệu trẻ em, sao lưu tự động                                      |
-| Trung bình | Lỗi quyền ghi ở bản trước (ADMISSIONS không ghi danh được; MARKETING lỗi thẻ học phí) chưa kiểm lại                        |
+| Mức        | Vấn đề                                                                                              |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| Cao        | Chức năng đợt tự động chưa có test riêng                                                            |
+| Trung bình | DB dev chưa áp dụng 18 migration: chạy `npm run db:migrate:deploy` trước khi dùng thử               |
+| Cao        | API mở (`/api/v1/open/*`, bỏ kiểm tra Origin) và webhook chưa qua security review                   |
+| Cao        | B1: buổi quên bấm "Bắt đầu" mất khỏi chuyên cần, chứng chỉ, báo cáo                                 |
+| Cao        | NFR-03 không đạt (MFA đã bỏ, D-050); chưa TLS, mã hóa dữ liệu trẻ em, sao lưu tự động               |
+| Trung bình | Lỗi quyền ghi ở bản trước (ADMISSIONS không ghi danh được; MARKETING lỗi thẻ học phí) chưa kiểm lại |
 
 ## 10. Task tiếp theo
 
-1. Áp dụng migration trên DB mới, sinh Prisma client, `typecheck`, `build`; sửa lỗi.
-2. `lint`, unit, integration, E2E; sửa fixture cũ.
+1. Áp dụng migration cho DB dev, chạy thử giao diện.
+2. Viết test riêng cho chức năng mới.
 3. Security review API mở, webhook, tải tệp, tra cứu công khai.
-4. Commit sau khi xanh và được phép.
-5. Chuyển UNVERIFIED sang DONE theo bằng chứng; chấm lại module và lớp kỹ thuật.
-6. Trả lời B1–B16, Q02, Q07, Q08; sau đó làm tiếp PARTIAL.
+4. Chuyển UNVERIFIED sang DONE theo bằng chứng; chấm lại module và lớp kỹ thuật.
+5. UAT; trả lời B1–B16, Q02, Q07, Q08; sau đó làm tiếp PARTIAL.
 
 ## Phạm vi và độ tin cậy của lần đánh giá
 
 - Nguồn: yêu cầu `[SOURCE]` trong PRD, bảng đợt 1–8 trong `AUTONOMOUS_TASK_QUEUE.md`, kiểm tra điểm bằng tìm kiếm trong contracts, route, trang web và worker.
 - **Không đọc toàn bộ mã mới.** Ranh giới UNVERIFIED/PARTIAL là đánh giá, không phải công cụ đo.
 - Mã không bị đợt tự động chạm tới giữ nguyên trạng thái của bản trước.
-- Không sửa mã nguồn, không chạy test, lint, typecheck, build.
+- Trạng thái từng requirement không chấm lại ở lần kiểm này; chỉ đếm lại số dòng trong bảng (tổng 143, không trùng mã).

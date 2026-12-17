@@ -140,6 +140,44 @@ export async function dashboard(ctx: IdentityContext, actor: Actor, filter: Repo
   };
 }
 
+/**
+ * Net money received in the period from pupils who came in through a lead, to that lead's owner.
+ * `null` without the right to see money; only branches the reader's finance scope reaches.
+ */
+async function revenueByConsultant(
+  ctx: IdentityContext,
+  actor: Actor,
+  filter: ReportFilter,
+  period: { start: Date; end: Date },
+) {
+  const finance = branchScope(actor.grants, 'finance:read');
+  if (!finance) return null;
+  const branches = [branchesOf(actor, filter), finance === 'all' ? undefined : { in: finance }].map(
+    (branchId) => ({ branchId }),
+  );
+  const payments = await ctx.prisma.payment.findMany({
+    where: { AND: branches, receivedAt: { gte: period.start, lt: period.end } },
+    select: {
+      kind: true,
+      amount: true,
+      receivable: { select: { contract: { select: { studentId: true } } } },
+    },
+  });
+  const leads = await ctx.prisma.lead.findMany({
+    where: { studentId: { in: payments.map((p) => p.receivable.contract.studentId) } },
+    select: { studentId: true, assigneeId: true },
+  });
+  const owner = new Map(leads.map((l) => [l.studentId!, l.assigneeId]));
+  const totals = new Map<string | null, number>();
+  for (const p of payments) {
+    const student = p.receivable.contract.studentId;
+    if (!owner.has(student)) continue;
+    const id = owner.get(student)!;
+    totals.set(id, (totals.get(id) ?? 0) + (p.kind === 'PAYMENT' ? p.amount : -p.amount));
+  }
+  return totals;
+}
+
 export async function consultantReport(ctx: IdentityContext, actor: Actor, filter: ReportFilter) {
   const period = periodOf(filter);
   const where = leadsWhere(actor, filter, period);
@@ -171,6 +209,8 @@ export async function consultantReport(ctx: IdentityContext, actor: Actor, filte
     if (l.stage === 'ENROLLED') r.enrolled += 1;
   }
   for (const c of calls) if (c.actorId) row(c.actorId).calls += c._count._all;
+  const money = await revenueByConsultant(ctx, actor, filter, period);
+  for (const id of money?.keys() ?? []) row(id);
   const ids = [...rows.keys()].filter((id): id is string => id !== null);
   const users = await ctx.prisma.user.findMany({
     where: { id: { in: ids } },
@@ -187,7 +227,7 @@ export async function consultantReport(ctx: IdentityContext, actor: Actor, filte
         calls: v.calls,
         enrolled: v.enrolled,
         conversionRate: ratio(v.enrolled, v.leads),
-        revenue: null,
+        revenue: money ? (money.get(id) ?? 0) : null,
       }))
       .sort((a, b) => b.leads - a.leads || a.name.localeCompare(b.name, 'vi')),
   };

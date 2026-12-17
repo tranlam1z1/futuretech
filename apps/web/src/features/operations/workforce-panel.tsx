@@ -1,12 +1,13 @@
 'use client';
 
-import { staffListSchema, timesheetListSchema } from '@futuretech/contracts';
-import { Button, EmptyState, Field, FormError, Input } from '@futuretech/ui';
+import { staffDetailSchema, staffListSchema, timesheetListSchema } from '@futuretech/contracts';
+import { Button, EmptyState, Field, FormError, Input, Select } from '@futuretech/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiAction, apiGet, apiSend } from '../../lib/api-client';
 import { today } from '../../lib/time';
 import { cardClass, formText, Loaded } from './common';
+import { RecordFiles } from './record-files';
 
 const hours = (minutes: number) => (minutes / 60).toLocaleString('vi-VN');
 
@@ -92,7 +93,89 @@ export function Timesheets({ canApprove }: { canApprove: boolean }) {
   );
 }
 
+const DOCUMENT_LABELS = { CONTRACT: 'Hợp đồng', CERTIFICATE: 'Chứng chỉ' } as const;
+
+function StaffDetail({ userId }: { userId: string }) {
+  const client = useQueryClient();
+  const key = ['staff-detail', userId];
+  const detail = useQuery({
+    queryKey: key,
+    queryFn: () => apiGet(`/staff-profiles/${userId}/detail`, staffDetailSchema),
+  });
+  const add = useMutation({
+    mutationFn: (body: object) =>
+      apiSend('POST', `/staff-profiles/${userId}/documents`, body, staffDetailSchema),
+    onSuccess: (data) => client.setQueryData(key, data),
+  });
+  return (
+    <div className="space-y-2 border-t border-border pt-2">
+      <Loaded query={detail}>
+        {({ documents, sessions }) => (
+          <>
+            <h3 className="font-semibold">Hợp đồng, chứng chỉ</h3>
+            {documents.map((d) => (
+              <p key={d.id}>
+                {DOCUMENT_LABELS[d.kind]}: {d.name}
+                {d.startsOn ? ` · từ ${d.startsOn}` : ''}
+                {d.endsOn ? ` · đến ${d.endsOn}` : ''}
+              </p>
+            ))}
+            <h3 className="font-semibold">Lịch dạy 14 ngày tới</h3>
+            {sessions.length === 0 && <p>Không có buổi dạy.</p>}
+            {sessions.map((s) => (
+              <p key={s.id}>
+                {new Date(s.startsAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} ·{' '}
+                {s.className} · {s.roomName}
+              </p>
+            ))}
+          </>
+        )}
+      </Loaded>
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const data = new FormData(form);
+          add.mutate(
+            {
+              kind: formText(data, 'kind'),
+              name: formText(data, 'name'),
+              startsOn: formText(data, 'startsOn') || null,
+              endsOn: formText(data, 'endsOn') || null,
+            },
+            { onSuccess: () => form.reset() },
+          );
+        }}
+      >
+        <FormError message={add.error?.message} />
+        <Field label="Loại">
+          <Select name="kind" defaultValue="CONTRACT">
+            <option value="CONTRACT">Hợp đồng</option>
+            <option value="CERTIFICATE">Chứng chỉ</option>
+          </Select>
+        </Field>
+        <Field label="Tên hoặc số hiệu">
+          <Input name="name" required maxLength={150} />
+        </Field>
+        <Field label="Từ ngày">
+          <Input name="startsOn" type="date" />
+        </Field>
+        <Field label="Đến ngày">
+          <Input name="endsOn" type="date" />
+        </Field>
+        <Button type="submit" variant="outline" disabled={add.isPending}>
+          Thêm
+        </Button>
+      </form>
+      <RecordFiles owner="STAFF" ownerId={userId} canWrite />
+    </div>
+  );
+}
+
 export function StaffProfiles() {
+  // Details load only for the people whose entry has been opened.
+  const [opened, setOpened] = useState<string[]>([]);
   const client = useQueryClient();
   const staff = useQuery({
     queryKey: ['staff-profiles'],
@@ -112,7 +195,14 @@ export function StaffProfiles() {
           <ul className="space-y-2">
             {items.map((s) => (
               <li key={s.userId}>
-                <details className={cardClass}>
+                <details
+                  className={cardClass}
+                  onToggle={(event) => {
+                    if (event.currentTarget.open && !opened.includes(s.userId)) {
+                      setOpened([...opened, s.userId]);
+                    }
+                  }}
+                >
                   <summary className="min-h-11 cursor-pointer">
                     <span className="font-medium">{s.name}</span>{' '}
                     <span className="text-muted-foreground">
@@ -160,6 +250,7 @@ export function StaffProfiles() {
                       Lưu hồ sơ
                     </Button>
                   </form>
+                  {opened.includes(s.userId) && <StaffDetail userId={s.userId} />}
                 </details>
               </li>
             ))}

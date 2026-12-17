@@ -1,5 +1,25 @@
 # Handover
 
+## Đợt 10 (2026-12-17, UNVERIFIED)
+
+- Đã viết: WEB-04 (lộ trình theo tiên quyết; giáo viên, FAQ theo trang khóa), WEB-15 (trường, lớp của con), WEB-19 (popup theo trang), CRM-15 (tệp của học viên, hợp đồng, phiếu thu, nhân viên), CRM-20 (nhắc sau học thử, mời tái đăng ký), CRM-32 (kiểm kê, bảo trì), CRM-33 (hợp đồng, chứng chỉ, lịch dạy), CRM-39 (doanh thu theo tư vấn viên), LMS-15 (xem ảnh bài học theo từng bước), LMS-44 (điểm thấp, bỏ bài), LMS-45 (điểm hài lòng theo giáo viên).
+- Migration mới `20261219000000_remaining_features` (viết tay, chưa áp dụng vào DB nào).
+- Đã chạy: `db:generate`, `typecheck` (10/10), `lint` (10/10), `prettier --check`, `build` (6/6): đạt.
+- Chưa chạy (người dùng yêu cầu không test): unit, integration, E2E, áp dụng migration, mở ứng dụng. Chưa security review API tệp mới `record-files`, `record-file`.
+- Chưa làm: WEB-26 (đa ngôn ngữ). Phần chờ bên ngoài/PO giữ nguyên trong `BLOCKERS_AND_DECISIONS.md`.
+- Trạng thái: UNVERIFIED.
+- Task tiếp theo: `npm run db:migrate:deploy`, kiểm `prisma migrate diff`, viết test cho đợt 10, security review.
+
+## Kiểm lại tiến độ 2026-12-17 (commit `2c112af`)
+
+- DONE 26/143 = 18,2% (P1 26/76 = 34,2%); DONE + UNVERIFIED 49/143 = 34,3% (P1 39/76 = 51,3%); đã có mã 120/143 = 83,9%.
+- `lint`, `format:check`, `typecheck`, unit, `build`: exit 0. Integration, E2E không chạy lại.
+- DB dev còn 18/35 migration chưa áp dụng. Chưa UAT, chưa security review. Chưa Production Ready.
+
+**File đổi:** `PROJECT_PROGRESS_REPORT.md`, `PROJECT_STATUS.md`, `HANDOVER.md`, `CHANGELOG.md`. Không sửa mã, không commit.
+**Lệnh đã chạy:** `npm run lint|format:check|typecheck|test|build`, `prisma migrate status`.
+**Task tiếp theo:** mục 10 của báo cáo.
+
 ## Kiểm thử đợt 9 (2026-12-17, người dùng cho phép)
 
 - `lint`, `format:check`, `typecheck`, `build`: exit 0.

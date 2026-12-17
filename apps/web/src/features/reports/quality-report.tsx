@@ -16,7 +16,7 @@ export function QualityReport() {
     <section className="mt-8 space-y-3" aria-label="Nguy cơ bỏ học và chất lượng giảng dạy">
       <h2 className="text-lg font-semibold">Nguy cơ bỏ học và chất lượng giảng dạy</h2>
       <Loaded query={report}>
-        {({ days, atRisk, teachers }) => (
+        {({ days, atRisk, teachers, lowScores, inactive }) => (
           <div className="grid gap-4 md:grid-cols-2">
             <div className={cardClass}>
               <h3 className="font-semibold">Vắng từ 2 buổi trong {days} ngày</h3>
@@ -28,12 +28,28 @@ export function QualityReport() {
               ))}
             </div>
             <div className={cardClass}>
+              <h3 className="font-semibold">Điểm thấp, bỏ bài ({days} ngày)</h3>
+              {lowScores.length === 0 && inactive.length === 0 && <p>Không có.</p>}
+              {lowScores.map((s, index) => (
+                <p key={`score-${index}`}>
+                  {s.name}: điểm trung bình {s.average}%
+                </p>
+              ))}
+              {inactive.map((s, index) => (
+                <p key={`missed-${index}`}>
+                  {s.name}: chưa nộp {s.missed} bài
+                </p>
+              ))}
+            </div>
+            <div className={cardClass}>
               <h3 className="font-semibold">Giáo viên ({days} ngày)</h3>
               {teachers.length === 0 && <p>Chưa có buổi học.</p>}
               {teachers.map((t, index) => (
                 <p key={index}>
                   {t.name}: {t.sessions} buổi, hoàn thành {percent(t.completedRate)}, chuyên cần{' '}
                   {percent(t.attendanceRate)}
+                  {t.satisfaction !== null &&
+                    `, hài lòng ${t.satisfaction}/5 (${t.surveys} đánh giá)`}
                 </p>
               ))}
             </div>

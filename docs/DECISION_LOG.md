@@ -278,3 +278,7 @@ Q07/D05 (chính sách trẻ em: chặn dữ liệu thật từ F01), Q02 (PSE: F
 - Câu viết mã do giáo viên chấm; hệ thống không chạy mã.
 - Liên kết lớp trực tuyến dùng chung danh sách tên miền được duyệt của học liệu.
 - Service worker chỉ lưu trang báo mất mạng.
+
+## D-057 (2026-12-17, chờ xác nhận)
+
+Ngưỡng cảnh báo học tập: điểm trung bình bài đã công bố dưới 50% trong 30 ngày, hoặc bỏ 2 bài đã quá hạn. Khảo sát hài lòng (180 ngày) tính cho mọi giáo viên của học viên đó. Doanh thu tư vấn viên là tiền thu ròng trong kỳ từ học viên có lead do người đó phụ trách.

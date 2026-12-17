@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ConsentTracking, CookieSettings } from '../../features/site/consent-tracking';
 import { ThemeToggle } from '../../components/theme-toggle';
 import { SubscribeForm } from '../../features/site/subscribe-form';
+import { PagePopup } from '../../features/site/page-popup';
 import { getBlocks, getSite } from '../../lib/public-api';
 
 export const dynamic = 'force-dynamic';
@@ -25,10 +26,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  const [site, notices] = await Promise.all([
+  const [site, notices, popups] = await Promise.all([
     getSite(),
     // The site must still open when announcements cannot be read.
     getBlocks('ANNOUNCEMENT').catch(() => null),
+    getBlocks('POPUP').catch(() => null),
   ]);
   const menu = site.menu.length > 0 ? site.menu : DEFAULT_MENU;
   const social = Object.entries(site.social).filter(([, url]) => !!url) as [string, string][];
@@ -58,16 +60,19 @@ export default async function Layout({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
-      {notices?.items.slice(0, 2).map((n) => (
-        <p key={n.id} className="border-b border-border bg-muted p-3 text-center text-sm">
-          <strong>{n.title}</strong> {n.body}{' '}
-          {n.link && (
-            <a href={n.link} className="text-primary underline">
-              Xem thêm
-            </a>
-          )}
-        </p>
-      ))}
+      {notices?.items
+        .filter((n) => !n.path)
+        .slice(0, 2)
+        .map((n) => (
+          <p key={n.id} className="border-b border-border bg-muted p-3 text-center text-sm">
+            <strong>{n.title}</strong> {n.body}{' '}
+            {n.link && (
+              <a href={n.link} className="text-primary underline">
+                Xem thêm
+              </a>
+            )}
+          </p>
+        ))}
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 p-4 md:py-8">
         {children}
       </main>
@@ -117,6 +122,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         </div>
       </footer>
       <ConsentTracking tracking={site.tracking} />
+      <PagePopup items={popups?.items ?? []} />
     </div>
   );
 }

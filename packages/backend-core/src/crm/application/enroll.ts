@@ -129,6 +129,8 @@ async function newStudent(
       birthDate: new Date(`${birth}T00:00:00Z`),
       branchId: lead.branchId,
       interests: lead.program,
+      school: lead.childSchool,
+      grade: lead.childGrade,
     },
   });
   return student.id;

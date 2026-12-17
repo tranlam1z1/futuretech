@@ -130,6 +130,64 @@ async function staffReminders(prisma: PrismaClient, now: Date) {
   return (await prisma.notification.createMany({ data, skipDuplicates: true })).count;
 }
 
+/**
+ * Follow-up scripts for the lead's owner: after a trial class, and to invite a finished pupil
+ * to the next course. Each fires once. Messages to families wait for a channel (Q08).
+ */
+async function followUps(prisma: PrismaClient, now: Date) {
+  const week = new Date(now.getTime() - 7 * 24 * HOUR);
+  const [trials, finished] = await Promise.all([
+    prisma.leadTrial.findMany({
+      where: {
+        status: { in: ['ATTENDED', 'NO_SHOW'] },
+        session: { startsAt: { gt: week, lte: now } },
+        lead: {
+          mergedIntoId: null,
+          assigneeId: { not: null },
+          stage: { notIn: ['REGISTERED', 'ENROLLED', 'LOST'] },
+        },
+      },
+      include: { lead: { select: { number: true, assigneeId: true } } },
+      take: LIMIT,
+    }),
+    prisma.enrollment.findMany({
+      where: { status: 'COMPLETED', endedAt: { gt: week } },
+      select: { id: true, studentId: true, class: { select: { name: true } } },
+      take: LIMIT,
+    }),
+  ]);
+  const owners = await prisma.lead.findMany({
+    where: {
+      studentId: { in: finished.map((e) => e.studentId) },
+      mergedIntoId: null,
+      assigneeId: { not: null },
+    },
+    select: { number: true, studentId: true, assigneeId: true },
+  });
+  const data = [
+    ...trials.map((t) => ({
+      userId: t.lead.assigneeId!,
+      kind: 'REMINDER' as const,
+      title: t.status === 'ATTENDED' ? 'Hỏi ý kiến sau học thử' : 'Gọi đặt lại lịch học thử',
+      body: `Lead #${t.lead.number}`,
+      dedupeKey: `trial-after:${t.id}:${t.status}`,
+    })),
+    ...finished.flatMap((e) =>
+      owners
+        .filter((l) => l.studentId === e.studentId)
+        .map((l) => ({
+          userId: l.assigneeId!,
+          kind: 'REMINDER' as const,
+          title: 'Mời tái đăng ký',
+          body: `Lead #${l.number} đã xong lớp ${e.class.name}.`,
+          dedupeKey: `reenroll:${e.id}`,
+        })),
+    ),
+  ];
+  if (data.length === 0) return 0;
+  return (await prisma.notification.createMany({ data, skipDuplicates: true })).count;
+}
+
 /** A survey invitation when a course is finished, and a greeting on a pupil's birthday. */
 async function careNotices(prisma: PrismaClient, now: Date) {
   const vietnam = new Date(now.getTime() + 7 * HOUR);
@@ -173,6 +231,7 @@ export async function runReminders(prisma: PrismaClient, now = new Date()) {
     debts: await debtReminders(prisma, now),
     staff: await staffReminders(prisma, now),
     care: await careNotices(prisma, now),
+    followUps: await followUps(prisma, now),
     workflowTasks: await runWorkflows(prisma, now),
     webhooks: await deliverWebhooks(prisma),
     published: await publishDue(prisma),

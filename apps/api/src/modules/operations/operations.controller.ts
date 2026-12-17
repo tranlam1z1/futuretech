@@ -1,6 +1,13 @@
 import {
   type Actor,
   addForumPost,
+  addStaffDocument,
+  checkEquipment,
+  completeRecordFile,
+  createRecordFile,
+  listRecordFiles,
+  recordFileLink,
+  staffDetail,
   addTicketNote,
   approveTimesheet,
   createEquipment,
@@ -24,7 +31,11 @@ import {
   updateTicket,
 } from '@futuretech/backend-core';
 import {
+  attachmentOwnerSchema,
   campaignSchema,
+  createAttachmentSchema,
+  equipmentCheckSchema,
+  staffDocumentSchema,
   createTicketSchema,
   equipmentSchema,
   forumPostSchema,
@@ -59,6 +70,7 @@ import { ApiZodBody, ZodPipe } from '../../common/zod.js';
 import { Dependencies } from '../../infra/dependencies.js';
 
 const Id = (name = 'id') => Param(name, ParseUUIDPipe);
+const Owner = () => Param('owner', new ZodPipe(attachmentOwnerSchema));
 const Valid = (schema: z.ZodType) => Body(new ZodPipe(schema));
 const Q = (schema: z.ZodType) => Query(new ZodPipe(schema));
 type In<T extends z.ZodType> = z.infer<T>;
@@ -194,6 +206,72 @@ export class OperationsController {
   @HttpCode(200)
   giveBack(@CurrentActor() actor: Actor, @Id() id: string, @Meta() meta: RequestMeta) {
     return returnLoan(this.ctx, actor, id, meta);
+  }
+
+  @Post('equipment/:id/checks')
+  @Require('inventory:manage')
+  @ApiZodBody(equipmentCheckSchema)
+  check(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Valid(equipmentCheckSchema) body: In<typeof equipmentCheckSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    return checkEquipment(this.ctx, actor, id, body, meta);
+  }
+
+  @Get('staff-profiles/:userId/detail')
+  @Require('hr:manage')
+  staffOne(@CurrentActor() actor: Actor, @Id('userId') userId: string) {
+    return staffDetail(this.ctx, actor, userId);
+  }
+
+  @Post('staff-profiles/:userId/documents')
+  @Require('hr:manage')
+  @ApiZodBody(staffDocumentSchema)
+  addDocument(
+    @CurrentActor() actor: Actor,
+    @Id('userId') userId: string,
+    @Valid(staffDocumentSchema) body: In<typeof staffDocumentSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    return addStaffDocument(this.ctx, actor, userId, body, meta);
+  }
+
+  // Who may see a record's files depends on the record, so it is checked in the use case.
+  @Get('record-files/:owner/:ownerId')
+  @Authenticated()
+  files(
+    @CurrentActor() actor: Actor,
+    @Owner() owner: In<typeof attachmentOwnerSchema>,
+    @Id('ownerId') ownerId: string,
+  ) {
+    return listRecordFiles(this.ctx, actor, owner, ownerId);
+  }
+
+  @Post('record-files/:owner/:ownerId')
+  @Authenticated()
+  @ApiZodBody(createAttachmentSchema)
+  addFile(
+    @CurrentActor() actor: Actor,
+    @Owner() owner: In<typeof attachmentOwnerSchema>,
+    @Id('ownerId') ownerId: string,
+    @Valid(createAttachmentSchema) body: In<typeof createAttachmentSchema>,
+  ) {
+    return createRecordFile(this.ctx, this.dependencies.storage, actor, owner, ownerId, body);
+  }
+
+  @Post('record-file/:id/complete')
+  @Authenticated()
+  @HttpCode(204)
+  completeFile(@CurrentActor() actor: Actor, @Id() id: string, @Meta() meta: RequestMeta) {
+    return completeRecordFile(this.ctx, this.dependencies.storage, actor, id, meta);
+  }
+
+  @Get('record-file/:id')
+  @Authenticated()
+  fileLink(@CurrentActor() actor: Actor, @Id() id: string) {
+    return recordFileLink(this.ctx, this.dependencies.storage, actor, id);
   }
 
   @Get('staff-profiles')
