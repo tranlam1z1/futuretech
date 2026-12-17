@@ -1,5 +1,13 @@
 # Project Status
 
+## Đợt 14 (2026-12-17, UNVERIFIED)
+
+- CRM-45: số điện thoại lead, phụ huynh, ứng viên bấm gọi được (`tel:`).
+- CRM-47, LMS-50, WEB-33: `backup.sh` mã hóa AES-256 (`BACKUP_PASSPHRASE`), xóa bản cũ (`BACKUP_KEEP_DAYS`); `restore-check.sh` đọc file `.enc`; README có dòng cron. Còn thiếu: bản sao ngoài máy (D06).
+- Không chạy test, lint, typecheck, build theo yêu cầu; chỉ `prettier --write` và `bash -n`. Chưa chạy thử sao lưu.
+- Phần còn lại chờ PO/bên ngoài (`BLOCKERS_AND_DECISIONS.md`), thêm thư viện hoặc duyệt chính sách.
+- Task tiếp theo: `npm run db:migrate:deploy`, lint, test, build; chạy `backup.sh` rồi `restore-check.sh` có mật khẩu.
+
 ## Đợt 13 (2026-12-17, UNVERIFIED)
 
 - WEB-17: A/B test. Đăng trang `lp-x-b` cạnh `lp-x` thì khách vào `lp-x` được chia hai bản; lead ghi bản đã xem ở `utmContent` (xem ở chi tiết lead, CSV). Chỉ đếm lead, không đếm lượt xem.

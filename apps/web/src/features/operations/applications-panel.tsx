@@ -35,8 +35,15 @@ export function JobApplications() {
                   </p>
                   <p>
                     {a.email}
-                    {a.phone && ` · ${a.phone}`} ·{' '}
-                    {new Date(a.createdAt).toLocaleDateString('vi-VN')}
+                    {a.phone && (
+                      <>
+                        {' · '}
+                        <a className="underline" href={`tel:${a.phone.replace(/[^+\d]/g, '')}`}>
+                          {a.phone}
+                        </a>
+                      </>
+                    )}{' '}
+                    · {new Date(a.createdAt).toLocaleDateString('vi-VN')}
                   </p>
                   <p className="whitespace-pre-line">{a.message}</p>
                   {a.cvUrl && (

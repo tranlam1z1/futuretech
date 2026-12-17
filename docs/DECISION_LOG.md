@@ -1,5 +1,9 @@
 # Decision Log
 
+## Đợt 14 (2026-12-17)
+
+- Sao lưu mã hóa dùng `openssl enc` có sẵn, không thêm thư viện. Mã hóa và xóa bản cũ chỉ bật khi đặt biến môi trường; mặc định giữ hành vi cũ.
+
 ## D-054 (2026-12-17): quyết định tạm trong đợt 5–7, chờ xác nhận
 
 Điểm lead là quy tắc cộng điểm công khai; học phí chỉ hiện công khai khi bật theo từng trang; mã lớp tạo yêu cầu thay vì ghi danh thẳng; webhook chỉ gửi mã lead, không gửi dữ liệu cá nhân; API mở dùng một loại key toàn quyền đọc khóa học, lịch và tạo lead.

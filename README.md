@@ -47,6 +47,10 @@ Trình duyệt upload và tải tệp trực tiếp tới `S3_ENDPOINT` bằng U
 ```bash
 bash infra/scripts/backup.sh
 bash infra/scripts/restore-check.sh backups/<file>.dump
+# Mã hóa và chỉ giữ 30 ngày (restore-check đọc file .enc với cùng BACKUP_PASSPHRASE)
+BACKUP_PASSPHRASE=... BACKUP_KEEP_DAYS=30 bash infra/scripts/backup.sh
+# Lịch hằng ngày (crontab): 0 2 * * * . /etc/futuretech/backup.env && bash /srv/futuretech/infra/scripts/backup.sh
+# backup.env phải dùng `export` cho hai biến trên
 ```
 
 ## Kiểm tra

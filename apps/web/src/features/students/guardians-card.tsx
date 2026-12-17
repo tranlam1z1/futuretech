@@ -119,7 +119,10 @@ export function GuardiansCard({
             <div className="text-sm">
               <p className="font-medium">{nameOf(g)}</p>
               <p className="text-muted-foreground">
-                {RELATION[g.relationship]} · {g.phone}
+                {RELATION[g.relationship]} ·{' '}
+                <a className="underline" href={`tel:${g.phone.replace(/[^+\d]/g, '')}`}>
+                  {g.phone}
+                </a>
               </p>
               <p>
                 {g.verified ? 'Đã xác minh' : 'Chưa xác minh'}

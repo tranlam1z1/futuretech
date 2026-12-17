@@ -71,7 +71,16 @@ export function LeadView({ id }: { id: string }) {
           {l.lostNote && ` (${l.lostNote})`}
         </p>
         <div className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-          <div>Điện thoại: {l.phone ?? '—'}</div>
+          <div>
+            Điện thoại:{' '}
+            {l.phone ? (
+              <a className="underline" href={`tel:${l.phone.replace(/[^+\d]/g, '')}`}>
+                {l.phone}
+              </a>
+            ) : (
+              '—'
+            )}
+          </div>
           <div>Email: {l.email ?? '—'}</div>
           <div>
             Con: {l.childName ?? '—'}
