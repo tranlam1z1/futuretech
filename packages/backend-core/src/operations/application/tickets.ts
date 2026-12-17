@@ -4,6 +4,7 @@ import { recordAudit } from '../../identity/application/audit.js';
 import type { IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
 import { branchScope } from '../../identity/domain/access.js';
+import { vnDay } from '../../vn-day.js';
 import { inScope, invalid, notFound, requireBranch, stale } from './common.js';
 
 const include = { notes: { orderBy: { createdAt: 'asc' as const } } };
@@ -64,7 +65,7 @@ export async function listTickets(ctx: IdentityContext, actor: Actor, status?: T
 }
 
 /** 48 hours to answer until staff set another date (D-SLA default). `dueDate` is a day. */
-const defaultDue = () => new Date(new Date(Date.now() + 48 * 3600_000).toISOString().slice(0, 10));
+const defaultDue = () => vnDay(2);
 
 export async function createTicket(
   ctx: IdentityContext,

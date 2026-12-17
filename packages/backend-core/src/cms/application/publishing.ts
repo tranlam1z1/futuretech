@@ -5,6 +5,7 @@ import type { IdentityContext, RequestMeta } from '../../identity/application/co
 import type { Actor } from '../../identity/application/sessions.js';
 import { requireScope } from '../../identity/application/users.js';
 import { DomainError } from '../../identity/domain/errors.js';
+import { vnDay } from '../../vn-day.js';
 import type { Snapshot } from './pages.js';
 
 const notFound = () => new DomainError('not_found', 'NOT_FOUND', 'Không tìm thấy trang');
@@ -133,8 +134,7 @@ export async function courseFacts(ctx: IdentityContext, slug: string) {
     include: { course: true },
   });
   if (!page || page.status !== 'PUBLISHED' || !page.course?.active) throw notFound();
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
+  const today = vnDay();
   const [classes, plans] = await Promise.all([
     ctx.prisma.schoolClass.findMany({
       where: {

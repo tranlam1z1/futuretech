@@ -53,10 +53,16 @@ describe('pendingEvents', () => {
 });
 
 describe('isPrivateAddress', () => {
-  it.each(['127.0.0.1', '10.1.2.3', '169.254.169.254', '198.18.0.1', '::1', 'fec0::1'])(
-    'refuses %s',
-    (address) => expect(isPrivateAddress(address)).toBe(true),
-  );
+  it.each([
+    '127.0.0.1',
+    '10.1.2.3',
+    '169.254.169.254',
+    '198.18.0.1',
+    '::1',
+    'fec0::1',
+    '::7f00:1',
+    '::ffff:7f00:1',
+  ])('refuses %s', (address) => expect(isPrivateAddress(address)).toBe(true));
   it.each(['8.8.8.8', '2606:4700::1111'])('allows %s', (address) =>
     expect(isPrivateAddress(address)).toBe(false),
   );

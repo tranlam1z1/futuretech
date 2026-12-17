@@ -56,6 +56,4 @@ export function receivableStatus(
   return paid > 0 ? 'PARTIAL' : 'OPEN';
 }
 
-/** Today in Vietnam, as `YYYY-MM-DD`. */
-export const vnToday = (now = new Date()): string =>
-  new Date(now.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+export { vnToday } from '../../vn-day.js';

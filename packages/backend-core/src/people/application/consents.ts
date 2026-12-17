@@ -141,12 +141,14 @@ export async function consentedIds(db: Db, studentIds: readonly string[]): Promi
  * name and branch leave, and only of children whose parents agreed to public photos.
  */
 export async function consentedStudents(ctx: IdentityContext, actor: Actor, query: string) {
-  requireScope(actor, 'cms:author');
+  const scope = requireScope(actor, 'cms:author');
   const q = query.trim();
   if (q.length < 2) return { items: [] };
   const candidates = await ctx.prisma.student.findMany({
     where: {
       active: true,
+      // An author of one branch finds only that branch's children.
+      ...(scope === 'all' ? {} : { branchId: { in: scope } }),
       name: { contains: q, mode: 'insensitive' },
       consents: { some: { purpose: 'PUBLIC_MEDIA', granted: true } },
     },
@@ -166,8 +168,12 @@ export async function consentedStudents(ctx: IdentityContext, actor: Actor, quer
   };
 }
 
-/** Throws unless every child named has consent now. */
-export async function requireConsent(db: Db, studentIds: readonly string[]) {
+/** Throws unless every child named has consent now and is within `scope`. */
+export async function requireConsent(
+  db: Db,
+  studentIds: readonly string[],
+  scope: 'all' | readonly string[] = 'all',
+) {
   const unique = [...new Set(studentIds)];
   const yes = await consentedIds(db, unique);
   if (unique.some((id) => !yes.has(id))) {
@@ -175,7 +181,12 @@ export async function requireConsent(db: Db, studentIds: readonly string[]) {
   }
   if (
     unique.length &&
-    (await db.student.count({ where: { id: { in: unique } } })) !== unique.length
+    (await db.student.count({
+      where: {
+        id: { in: unique },
+        ...(scope === 'all' ? {} : { branchId: { in: [...scope] } }),
+      },
+    })) !== unique.length
   ) {
     throw notFound();
   }

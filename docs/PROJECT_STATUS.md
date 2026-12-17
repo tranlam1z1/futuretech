@@ -1,5 +1,13 @@
 # Project Status
 
+## Hoàn tất test P1 (2026-12-17, REVIEW)
+
+- 14 mã P1 cuối cùng lên DONE: LMS-25, 29, 33, 37, 47; WEB-02, 07, 12, 24, 29, 32; CRM-05, 14, 46. DONE 57/143 = 39,9%; P1 57/76 = 75,0%; P1 không còn UNVERIFIED (còn 18 PARTIAL, 1 BLOCKED, phần lớn chờ bên ngoài hoặc PO).
+- Lỗi đã sửa: "hôm nay" tính theo ngày UTC (lệch từ 0 đến 7 giờ sáng) ở lịch công khai, lớp và bảng giá trên trang khóa học, hạn mặc định phiếu hỗ trợ; gợi ý ưu đãi bỏ sót ưu đãi hết hạn đúng hôm nay (cả ngày). Helper chung `packages/backend-core/src/vn-day.ts`.
+- Security review (agent, chưa độc lập): API mở, webhook, tệp, nhập .xlsx/Sheets, thông báo đẩy, mã đăng nhập học viên. Sửa 2 điểm: tìm và gắn trẻ vào ảnh theo phạm vi cơ sở của người soạn (D-066); webhook từ chối mọi IPv6 bắt đầu bằng `::`. Chấp nhận: giáo viên lấy mã đăng nhập của học viên lớp mình là đăng nhập được thay em (có audit); `/open/leads` không có giới hạn theo giờ riêng và bỏ reCAPTCHA (chỉ chủ API key).
+- Đã chạy: format:check, lint 10/10, typecheck 10/10, unit (backend-core 250, web 165, api 7, ui 3), build 6/6: đạt. Integration api 349/349, database, worker đạt (DB tạm, đã xóa). E2E (DB tạm, TZ=UTC, `E2E_WEB_PORT=3005` khớp `APP_ORIGIN` trong `.env`): 36 passed, 2 skipped, 0 failed, kể cả `curriculum.spec`.
+- Chưa UAT. Chưa commit.
+
 ## Kiểm chứng 31 mã P1 UNVERIFIED (2026-12-17, REVIEW)
 
 - 17 mã lên DONE (test server + màn hình đạt): LMS-08, 21, 26, 38, 43; WEB-01, 03, 04, 06, 09, 22, 28; CRM-08, 11, 26, 39, 40. DONE 43/143 = 30,1%; P1 43/76 = 56,6%. 14 mã P1 còn UNVERIFIED (màn hình hoặc một phần phạm vi chưa có test): xem mục 6 `PROJECT_PROGRESS_REPORT.md`.
