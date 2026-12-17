@@ -1,5 +1,9 @@
 # Changelog
 
+## Giới hạn .xlsx (2026-12-17)
+
+- Nhập Excel từ chối tệp giải nén quá 40 MB hoặc quá 500 mục, kể cả khi tệp khai báo sai kích thước.
+
 ## Sửa việc tồn (2026-12-17)
 
 - Webhook không còn bỏ sót sự kiện commit muộn hoặc trùng thời điểm ở mép lô; gửi trễ khoảng 60 giây. Chặn thêm vài dải địa chỉ không công khai.

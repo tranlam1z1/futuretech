@@ -1,5 +1,12 @@
 # Project Status
 
+## Việc không phụ thuộc ai (2026-12-17)
+
+- .xlsx: đã giới hạn dung lượng sau giải nén (D-064). backend-core typecheck, lint, unit 235/235, prettier đạt. Chưa chạy integration, E2E cho thay đổi này.
+- `npm audit` 22 moderate: chấp nhận tạm (D-064), chưa sửa.
+- WEB-17 A/B test đã có từ đợt 13 (`/p/lp-x` và `lp-x-b`); ghi "chưa làm" ở đợt 12 đã cũ.
+- Còn lại đều chờ duyệt hoặc bên ngoài: CSP script, dịch cổng (WEB-26), và các mục trong `BLOCKERS_AND_DECISIONS.md`. UAT chưa thử.
+
 ## Xử lý việc tồn (2026-12-17, sau E2E đợt 18)
 
 - Security review (đọc mã, do chính agent, không độc lập): API mở, webhook, Google Sheets, .xlsx, push, tệp hồ sơ, mã đăng nhập học viên. Không thấy lỗ hổng phân quyền hay SSRF nghiêm trọng.

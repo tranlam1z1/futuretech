@@ -1,5 +1,14 @@
 # Handover
 
+## Việc không phụ thuộc ai (2026-12-17)
+
+- File đổi: `packages/backend-core/src/integrations/application/xlsx{,.spec}.ts`, tài liệu.
+- Lệnh: `npm audit`, `turbo run typecheck lint --filter=@futuretech/backend-core`, `vitest run` (backend-core), `prettier --check`.
+- Kết quả: typecheck, lint đạt; unit backend-core 235/235; prettier đạt. Không chạy integration, E2E.
+- Chưa commit.
+- Blocker: CSP script, dịch cổng, `npm audit` cần duyệt (D-064); UAT cần người thử.
+- Task tiếp theo: commit khi được phép; chạy `UAT_CHECKLIST.md`.
+
 ## Xử lý việc tồn (2026-12-17)
 
 - File đổi: `integrations/application/developer{,.spec}.ts`, `web/src/lib/api-client{.ts,.test.tsx}`, 14 màn có ô chọn cơ sở/lớp, `package.json`, `package-lock.json`, `infra/scripts/restore-check.sh`, tài liệu.

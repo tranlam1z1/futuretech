@@ -1,5 +1,11 @@
 # Decision Log
 
+## D-064 (2026-12-17, chờ xác nhận)
+
+- Nhập .xlsx: giải nén thử từng mục trước khi đọc, tổng tối đa 40 MB, tối đa 500 mục, không nhận ZIP64. Không tin kích thước khai báo trong tệp.
+- `npm audit` 22 moderate (`glob`, `minimatch` qua jest và `archiver` của exceljs): chấp nhận tạm. Jest chỉ chạy khi test; exceljs không gọi `glob` của archiver. Sửa cần ép major mới hoặc hạ exceljs, chờ duyệt.
+- Chưa làm, chờ duyệt: CSP cho script (WEB-33) cần nonce mỗi request, làm website mất render tĩnh; dịch các cổng (WEB-26, P3) là khoảng 216 file giao diện, vượt D-060.
+
 ## D-063 (2026-12-17, chờ xác nhận)
 
 - LMS-08: chỉ giáo viên chính của lớp và quản lý, học vụ của cơ sở cấp mã cho học viên đang học lớp đó; trợ giảng không; giáo viên không thu hồi được.
