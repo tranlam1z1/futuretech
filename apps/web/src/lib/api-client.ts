@@ -59,6 +59,10 @@ export const apiSend = async <T>(
 ): Promise<T> => read(await send(method, path, body), schema);
 
 /** For endpoints that answer 204 or whose body the UI does not use. */
-export const apiAction = async (path: string, body?: unknown): Promise<void> => {
-  await send('POST', path, body);
+export const apiAction = async (
+  path: string,
+  body?: unknown,
+  method: 'POST' | 'PATCH' = 'POST',
+): Promise<void> => {
+  await send(method, path, body);
 };

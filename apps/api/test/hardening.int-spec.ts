@@ -1,30 +1,12 @@
-import {
-  changePassword,
-  enrollMfa,
-  type IdentityContext,
-  resolveSession,
-  sha256,
-  verifyMfa,
-} from '@futuretech/backend-core';
+import { changePassword, type IdentityContext, resolveSession } from '@futuretech/backend-core';
 import { randomUUID } from 'node:crypto';
-import {
-  call,
-  createUser,
-  currentCode,
-  env,
-  type Harness,
-  PASSWORD,
-  sessionCookie,
-  signIn,
-  signInAs,
-  startApp,
-} from './support.js';
+import { call, createUser, type Harness, PASSWORD, signIn, signInAs, startApp } from './support.js';
 
 let h: Harness;
 let ctx: IdentityContext;
 beforeAll(async () => {
   h = await startApp();
-  ctx = { prisma: h.prisma, mfaKey: Buffer.from(env.MFA_ENCRYPTION_KEY, 'base64') };
+  ctx = { prisma: h.prisma };
 });
 afterAll(async () => {
   await h?.stop();
@@ -54,14 +36,6 @@ describe('client address', () => {
 });
 
 describe('races', () => {
-  const change = async (cookie: string, next: string) =>
-    changePassword(
-      ctx,
-      await actorOf(cookie),
-      { currentPassword: PASSWORD, newPassword: next },
-      {},
-    );
-
   it('a sign-in with the old password cannot outlive a password change', async () => {
     const user = await createUser(h);
     let attempt!: PromiseLike<{ status: number }>;
@@ -86,34 +60,28 @@ describe('races', () => {
   });
 
   it('a session revoked mid-request mints nothing', async () => {
-    const user = await createUser(h, { mfa: true });
+    const user = await createUser(h);
     const cookie = await signIn(h, user.email);
     const actor = await actorOf(cookie);
     await h.prisma.session.updateMany({
       where: { userId: user.id },
       data: { revokedAt: new Date() },
     });
-    await expect(verifyMfa(ctx, actor, currentCode(user.secret!), {})).rejects.toThrow();
+    await expect(
+      changePassword(
+        ctx,
+        actor,
+        { currentPassword: PASSWORD, newPassword: 'another-new-pass' },
+        {},
+      ),
+    ).rejects.toThrow();
     expect(await h.prisma.session.count({ where: { userId: user.id, revokedAt: null } })).toBe(0);
-    await expect(change(cookie, 'another-new-password')).rejects.toThrow();
-  });
-
-  it('enrolment cannot replace a second factor that became active meanwhile', async () => {
-    const user = await createUser(h, { grants: [{ role: 'ADMIN' }] });
-    const actor = await actorOf(await signIn(h, user.email));
-    await h.prisma.user.update({
-      where: { id: user.id },
-      data: { mfaSecret: 'owner', mfaEnabledAt: new Date() },
-    });
-    await expect(enrollMfa(ctx, actor)).rejects.toThrow();
-    const stored = await h.prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-    expect(stored.mfaSecret).toBe('owner');
   });
 });
 
 describe('role changes', () => {
   it('end the sessions of the account, so a stolen cookie gains nothing', async () => {
-    const admin = await createUser(h, { grants: [{ role: 'ADMIN' }], mfa: true });
+    const admin = await createUser(h, { grants: [{ role: 'ADMIN' }] });
     const user = await createUser(h);
     const cookie = await signIn(h, user.email);
     await call(h, 'put', `/users/${user.id}/roles`, await signInAs(h, admin))
@@ -124,17 +92,9 @@ describe('role changes', () => {
 });
 
 describe('failed attempts are visible', () => {
-  it('records wrong second factors and wrong current passwords', async () => {
-    const user = await createUser(h, { mfa: true });
-    const pending = await signIn(h, user.email);
-    const wrong = currentCode(user.secret!) === '000000' ? '111111' : '000000';
-    await call(h, 'post', '/auth/mfa/verify', pending).send({ code: wrong }).expect(401);
-    expect(await events(user.id)).toContain('auth.mfa_failed');
-
-    const full = await call(h, 'post', '/auth/mfa/verify', pending)
-      .send({ code: currentCode(user.secret!) })
-      .expect(200);
-    await call(h, 'post', '/auth/password', sessionCookie(full))
+  it('records wrong current passwords', async () => {
+    const user = await createUser(h);
+    await call(h, 'post', '/auth/password', await signIn(h, user.email))
       .send({ currentPassword: 'wrong-password-000', newPassword: 'a-new-password-789' })
       .expect(401);
     expect(await events(user.id)).toContain('auth.password_change_failed');
@@ -148,40 +108,9 @@ describe('failed attempts are visible', () => {
     const found = await h.prisma.auditEvent.findMany({ where: { requestId: { in: ids } } });
     expect(found.map((e) => e.action)).toEqual(['auth.rate_limited']);
   });
-
-  it('caps second-factor guessing over a day, not only per quarter hour', async () => {
-    const user = await createUser(h, { mfa: true });
-    const cookie = await signIn(h, user.email);
-    const wrong = currentCode(user.secret!) === '000000' ? '111111' : '000000';
-    const guess = () => call(h, 'post', '/auth/mfa/verify', cookie).send({ code: wrong });
-    const { Redis } = await import('ioredis');
-    const redis = new Redis(env.REDIS_URL);
-    let refused = 0;
-    for (let i = 0; i < 30 && refused === 0; i++) {
-      await redis.del(`rl:mfa:${user.id}`); // as if the short window had passed
-      if ((await guess()).status === 429) refused = i;
-    }
-    redis.disconnect();
-    expect(refused).toBe(20);
-  });
 });
 
-describe('recovery codes and branches', () => {
-  it('issues 80-bit recovery codes', async () => {
-    const user = await createUser(h, { grants: [{ role: 'ADMIN' }] });
-    const cookie = await signIn(h, user.email);
-    const enrol = await call(h, 'post', '/auth/mfa/enroll', cookie).expect(200);
-    const done = await call(h, 'post', '/auth/mfa/confirm', cookie)
-      .send({ code: currentCode(enrol.body.secret) })
-      .expect(200);
-    expect(done.body.recoveryCodes[0]).toMatch(/^([0-9a-f]{5}-){3}[0-9a-f]{5}$/);
-    const stored = await h.prisma.recoveryCode.findMany({ where: { userId: user.id } });
-    expect(stored.map((c) => c.codeHash)).toContain(
-      sha256(done.body.recoveryCodes[0].replaceAll('-', '')),
-    );
-    expect(await events(user.id)).toContain('auth.mfa_enrollment_started');
-  });
-
+describe('branches', () => {
   it('cannot delete a branch that still has grants', async () => {
     const branch = await h.prisma.branch.create({
       data: { code: `T-${randomUUID().slice(0, 8)}`, name: 'Cơ sở giả lập' },

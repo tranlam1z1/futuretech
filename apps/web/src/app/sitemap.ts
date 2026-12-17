@@ -7,7 +7,17 @@ const PATH = { PAGE: '/p/', POST: '/blog/', COURSE: '/programs/' } as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const fixed = ['', '/programs', '/schedule', '/blog', '/contact'].map((path) => ({
+  const fixed = [
+    '',
+    '/programs',
+    '/schedule',
+    '/about',
+    '/blog',
+    '/contact',
+    '/c/gallery',
+    '/c/student-work',
+    '/c/events',
+  ].map((path) => ({
     url: `${base}${path}`,
   }));
   const pages = (await getSitemap().catch(() => null))?.items ?? [];

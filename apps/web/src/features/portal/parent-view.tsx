@@ -7,6 +7,8 @@ import { useState } from 'react';
 import { apiGet } from '../../lib/api-client';
 import { FamilyResults } from '../assessment/family-results';
 import { PortalSchedule } from '../academic/portal-schedule';
+import { ChildExtras } from '../family/family-panels';
+import { MessagesCard } from '../family/messages-card';
 import { ProfileCard } from './profile-card';
 
 /** Only children with a verified link come back from the server. */
@@ -51,6 +53,8 @@ export function ParentView() {
       <ProfileCard child={current} />
       <PortalSchedule path={`/me/children/${current.id}/schedule`} />
       <FamilyResults key={current.id} base={`/me/children/${current.id}`} />
+      <ChildExtras key={`extra-${current.id}`} childId={current.id} />
+      <MessagesCard key={`messages-${current.id}`} path={`/me/children/${current.id}/messages`} />
     </>
   );
 }

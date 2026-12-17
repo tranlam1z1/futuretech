@@ -1,12 +1,4 @@
-import {
-  apiEnvSchema,
-  generateTotpSecret,
-  hashPassword,
-  parseEnv,
-  type Role,
-  seal,
-  totpCode,
-} from '@futuretech/backend-core';
+import { apiEnvSchema, hashPassword, parseEnv, type Role } from '@futuretech/backend-core';
 import { createPrismaClient, testDatabaseUrl } from '@futuretech/database';
 import type { INestApplication } from '@nestjs/common';
 import { Redis } from 'ioredis';
@@ -24,7 +16,6 @@ export const env = parseEnv(apiEnvSchema, {
   ...source,
   DATABASE_URL: testDatabaseUrl(source.DATABASE_URL ?? ''),
 });
-const mfaKey = Buffer.from(env.MFA_ENCRYPTION_KEY, 'base64');
 
 export const PASSWORD = 'synthetic-password-123';
 export const ORIGIN = new URL(env.APP_ORIGIN).origin;
@@ -55,8 +46,6 @@ export type Harness = Awaited<ReturnType<typeof startApp>>;
 export interface UserOptions {
   grants?: { role: Role; branchId?: string }[];
   mustChangePassword?: boolean;
-  /** Enrol MFA directly in the database and return the secret. */
-  mfa?: boolean;
   disabled?: boolean;
 }
 
@@ -64,13 +53,11 @@ export interface TestUser {
   id: string;
   email: string;
   phone: string;
-  secret?: string;
 }
 
 export async function createUser(h: Harness, options: UserOptions = {}): Promise<TestUser> {
   const email = `${randomUUID()}@example.test`;
   const phone = `+849${String(randomInt(10_000_000, 99_999_999))}`;
-  const secret = options.mfa ? generateTotpSecret() : undefined;
   const user = await h.prisma.user.create({
     data: {
       name: 'Người dùng giả lập',
@@ -79,15 +66,11 @@ export async function createUser(h: Harness, options: UserOptions = {}): Promise
       passwordHash: await hashPassword(PASSWORD),
       mustChangePassword: options.mustChangePassword ?? false,
       disabledAt: options.disabled ? new Date() : null,
-      ...(secret ? { mfaSecret: seal(secret, mfaKey), mfaEnabledAt: new Date() } : {}),
       grants: { create: options.grants ?? [] },
     },
   });
-  return { id: user.id, email, phone, secret };
+  return { id: user.id, email, phone };
 }
-
-export const currentCode = (secret: string, offset = 0) =>
-  totpCode(secret, Math.floor(Date.now() / 30_000) + offset);
 
 /** A supertest request carrying the browser's Origin and, optionally, a session. */
 export function call(
@@ -114,14 +97,4 @@ export async function signIn(h: Harness, identifier: string, password = PASSWORD
   return sessionCookie(res);
 }
 
-/** A fully signed-in session, including the second factor when enrolled. */
-export async function signInAs(h: Harness, user: { email: string; secret?: string }) {
-  let cookie = await signIn(h, user.email);
-  if (user.secret) {
-    const res = await call(h, 'post', '/auth/mfa/verify', cookie)
-      .send({ code: currentCode(user.secret) })
-      .expect(200);
-    cookie = sessionCookie(res);
-  }
-  return cookie;
-}
+export const signInAs = (h: Harness, user: { email: string }) => signIn(h, user.email);

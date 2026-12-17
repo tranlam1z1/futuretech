@@ -1,5 +1,52 @@
 # Changelog
 
+## Tài liệu — báo cáo tiến độ sau đợt 8 (2026-12-17)
+
+- Chấm lại 143 mã: DONE 26, UNVERIFIED 18, PARTIAL 75, TODO 17, BLOCKED 7. Không đổi mã.
+
+## 2026-12-17 (đợt 8, chưa kiểm thử)
+
+- Bảo mật: webhook chỉ kết nối tới địa chỉ công khai đã kiểm (chặn DNS rebinding).
+- Website: khung giờ học thử, giáo viên và câu hỏi thường gặp, nút Messenger, feed Fanpage.
+- LMS: điểm theo chương, báo trả lời hỏi đáp. CRM: NPS, lịch học trên dòng thời gian lead.
+
+## 2026-12-17 (đợt 5–7, chưa kiểm thử)
+
+- CRM: chấm điểm, giới thiệu, tệp đính kèm, kéo thả, phân khúc, giao việc tự động, chỉ tiêu, đối soát, lịch sử chuyển cơ sở.
+- LMS: câu sắp xếp, rubric mẫu, mã lớp, cuộc thi, gợi ý khóa, nhiệm vụ tuần, bản tải ngoại tuyến, API mở và webhook.
+- Website: chuyên mục/thẻ, lên lịch đăng và lịch sử trang, học phí và lớp trên trang khóa, danh mục bộ kit.
+
+## 2026-12-17 (đợt tự động, chưa kiểm thử)
+
+- Website: khối nội dung và media, bản tin, tra cứu chứng chỉ, trang chiến dịch, giao diện tối, cài như ứng dụng.
+- Vận hành: khiếu nại, khảo sát, chiến dịch và chi phí, kho học cụ, chấm công, hỏi đáp lớp.
+- Cổng học viên, phụ huynh: học liệu, hồ sơ năng lực, điểm danh, học phí.
+- Khác: sao chép khóa học, xuất CSV lead, báo cáo nguy cơ bỏ học, nhắc việc tự động.
+
+## Tài liệu — kiểm lại tiến độ (2026-12-17)
+
+- Viết lại `docs/PROJECT_PROGRESS_REPORT.md`: 26/143 requirement DONE về mã (WEB-12 hạ về PARTIAL). Không đổi mã.
+
+## 2026-12-17 — Đóng C1, H1–H5 (đã chạy test, chưa UAT)
+
+- Bắt đầu, hoàn thành buổi từ giao diện; lối vào cho giáo viên; học bù; sửa lớp, phòng, thêm buổi.
+- Form tư vấn hỏi ngày sinh và chương trình; nhập học dùng lại hồ sơ học viên; sửa lead và phụ huynh.
+- Website: lọc, phân trang, liên hệ, bản đồ, chia sẻ, SEO. Công nợ theo cơ sở/khóa.
+
+## Bỏ xác thực hai bước (2026-12-17)
+
+- Xóa TOTP và mã khôi phục: endpoint `/auth/mfa/*`, `POST /users/:id/reset-mfa`, màn thiết lập và nhập mã, biến `MFA_ENCRYPTION_KEY`. Đăng nhập chỉ cần mật khẩu.
+- Cột và bảng MFA trong database được giữ nguyên, không có migration.
+
+## Tài liệu — báo cáo tiến độ (2026-12-17)
+
+- Thêm `docs/PROJECT_PROGRESS_REPORT.md`: đánh giá mức hoàn thiện mã theo PRD và plan. Không đổi mã.
+
+## F07 — tìm kiếm hợp đồng và công nợ (2026-12-16)
+
+- Thêm: `GET /contracts` và `GET /receivables` nhận `search` (tên học viên hoặc số hợp đồng); ô tìm trên hai màn.
+- Sửa: tổng và dòng của danh sách công nợ đọc cùng một snapshot database.
+
 ## F07 — phân trang và tổng hợp bằng SQL (2026-12-16)
 
 - Đổi API: `GET /contracts` và `GET /receivables` nhận `page`, `pageSize` (mặc định 20, tối đa 100), trả `items`, `page`, `pageSize`, `total`. Tổng còn phải thu và quá hạn tính trên toàn bộ kết quả lọc.
@@ -178,3 +225,11 @@
 - PostgreSQL + Prisma migration `init_platform`, seed giả chạy lại được.
 - Docker Compose: PostgreSQL, Redis, SeaweedFS.
 - Test unit/integration/E2E; workflow CI; tài liệu dự án.
+
+## 2026-12-17 — Đợt 9 (chưa kiểm thử)
+
+- Thêm: thông báo cho nhân viên và giáo viên; nhắn tin giáo viên–phụ huynh; luật phân lead; ROI chiến dịch; câu hỏi viết mã; liên kết lớp trực tuyến; xuất lịch `.ics`; in chứng chỉ; trang ngoại tuyến; TikTok Pixel, xác minh Search Console; nhúng YouTube; thu nhỏ ảnh khi tải.
+- Đổi: bộ lọc khóa học áp trên toàn danh mục; thêm header CSP cơ bản, HSTS, Permissions-Policy.
+- Sửa: lead đã nhập học không còn hiện thẻ lỗi cho vai trò thiếu quyền xem hồ sơ.
+
+- Thêm (đợt 9b): form ứng tuyển và xử lý hồ sơ; hạn xử lý phiếu phản hồi; lịch sử giao dịch học phí trên cổng phụ huynh; khóa đã hoàn thành trong hồ sơ năng lực; lời chúc sinh nhật, mời đánh giá khi xong khóa; trang Giới thiệu.

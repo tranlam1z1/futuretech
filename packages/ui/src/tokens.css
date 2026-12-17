@@ -16,3 +16,35 @@
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
 }
+
+/* Dark theme: follows the device unless the visitor picked one. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --color-background: #0b1120;
+    --color-surface: #111827;
+    --color-foreground: #e5e7eb;
+    --color-muted: #1f2937;
+    --color-muted-foreground: #a8b3c4;
+    --color-border: #334155;
+    --color-primary: #93c5fd;
+    --color-primary-foreground: #0b1120;
+    --color-success: #86efac;
+    --color-destructive: #fca5a5;
+    --color-ring: #93c5fd;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-background: #0b1120;
+  --color-surface: #111827;
+  --color-foreground: #e5e7eb;
+  --color-muted: #1f2937;
+  --color-muted-foreground: #a8b3c4;
+  --color-border: #334155;
+  --color-primary: #93c5fd;
+  --color-primary-foreground: #0b1120;
+  --color-success: #86efac;
+  --color-destructive: #fca5a5;
+  --color-ring: #93c5fd;
+}

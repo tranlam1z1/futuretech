@@ -4,7 +4,9 @@ export const QUESTION_KIND: Record<Question['kind'], string> = {
   SINGLE: 'Trắc nghiệm',
   TRUE_FALSE: 'Đúng/sai',
   FILL_BLANK: 'Điền khuyết',
+  ORDERING: 'Kéo thả sắp xếp',
   ESSAY: 'Tự luận',
+  CODE: 'Viết mã (giáo viên chấm)',
 };
 export const ASSIGNMENT_KIND: Record<Assignment['kind'], string> = {
   QUIZ: 'Trắc nghiệm',

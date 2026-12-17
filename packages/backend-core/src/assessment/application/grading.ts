@@ -8,6 +8,7 @@ import {
   percent,
   type QuestionCopy,
   type RubricCriterion,
+  isHandMarked,
 } from '../domain/marking.js';
 import {
   conflict,
@@ -61,8 +62,8 @@ export async function listSubmissions(ctx: IdentityContext, actor: Actor, assign
 /** What the teacher may still award: each essay, or each rubric criterion. */
 function limitsOf(assignment: { kind: string; questions: unknown; rubric: unknown }) {
   if (assignment.kind === 'QUIZ') {
-    const essays = ((assignment.questions as QuestionCopy[] | null) ?? []).filter(
-      (q) => q.kind === 'ESSAY',
+    const essays = ((assignment.questions as QuestionCopy[] | null) ?? []).filter((q) =>
+      isHandMarked(q.kind),
     );
     return Object.fromEntries(essays.map((q) => [q.id, q.points]));
   }
@@ -167,12 +168,24 @@ export function bestPublished<T extends { score: number | null; publishedAt: Dat
 }
 
 export async function gradebook(ctx: IdentityContext, actor: Actor, classId: string) {
-  await findWorkClass(ctx.prisma, actor, classId);
-  const [assignments, enrollments] = await Promise.all([
+  const klass = await findWorkClass(ctx.prisma, actor, classId);
+  const [chapters, assignments, enrollments] = await Promise.all([
+    ctx.prisma.chapter.findMany({
+      where: { courseId: klass.courseId },
+      orderBy: { position: 'asc' },
+      select: { id: true, title: true },
+    }),
     ctx.prisma.assignment.findMany({
       where: { classId, status: { not: 'DRAFT' } },
       orderBy: { publishedAt: 'asc' },
-      select: { id: true, title: true, kind: true, status: true, maxScore: true },
+      select: {
+        id: true,
+        title: true,
+        kind: true,
+        status: true,
+        maxScore: true,
+        chapterId: true,
+      },
     }),
     ctx.prisma.enrollment.findMany({
       where: { classId, status: { in: ['ACTIVE', 'COMPLETED'] } },
@@ -198,17 +211,29 @@ export async function gradebook(ctx: IdentityContext, actor: Actor, classId: str
       };
     });
     const published = cells.filter((c) => c.published && c.score !== null);
-    const earned = published.reduce((sum, c) => sum + (c.score ?? 0), 0);
-    const possible = published.reduce(
-      (sum, c) => sum + (assignments.find((a) => a.id === c.assignmentId)?.maxScore ?? 0),
-      0,
-    );
+    const share = (ids: Set<string>) => {
+      const counted = published.filter((c) => ids.has(c.assignmentId));
+      if (counted.length === 0) return null;
+      const earned = counted.reduce((sum, c) => sum + (c.score ?? 0), 0);
+      const possible = counted.reduce(
+        (sum, c) => sum + (assignments.find((a) => a.id === c.assignmentId)?.maxScore ?? 0),
+        0,
+      );
+      return percent(earned, possible);
+    };
+    const idsOf = (list: typeof assignments) => new Set(list.map((a) => a.id));
     return {
       enrollmentId: e.id,
       studentId: e.student.id,
       studentName: e.student.name,
       cells,
-      averagePercent: published.length > 0 ? percent(earned, possible) : null,
+      averagePercent: share(idsOf(assignments)),
+      chapters: chapters
+        .filter((chapter) => assignments.some((a) => a.chapterId === chapter.id))
+        .map((chapter) => ({
+          title: chapter.title,
+          percent: share(idsOf(assignments.filter((a) => a.chapterId === chapter.id))),
+        })),
     };
   });
   return { assignments, rows };

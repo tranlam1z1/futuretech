@@ -1,22 +1,74 @@
 import type { Metadata } from 'next';
-import { Card } from '@futuretech/ui';
-import { getSchedule } from '../../../lib/public-api';
+import Link from 'next/link';
+import { Button, Card, Field, Input, Select } from '@futuretech/ui';
+import { getSchedule, listPages } from '../../../lib/public-api';
 
 export const metadata: Metadata = { title: 'Lịch khai giảng' };
 
-export default async function Page() {
-  const schedule = await getSchedule();
+type Props = { searchParams: Promise<{ branch?: string; course?: string; age?: string }> };
+
+export default async function Page({ searchParams }: Props) {
+  const { branch, course, age } = await searchParams;
+  const [schedule, pages] = await Promise.all([getSchedule(), listPages('COURSE', 1, 50)]);
+  // Ages come from the published course pages, matched by course name.
+  const ages = new Map(pages?.items.flatMap((p) => (p.course ? [[p.course.name, p.course]] : [])));
+  const all = schedule?.items ?? [];
+  const shown = all.filter((c) => {
+    const range = ages.get(c.courseName);
+    return (
+      (!branch || c.branchName === branch) &&
+      (!course || c.courseName === course) &&
+      (!age || (range && range.ageMin <= Number(age) && Number(age) <= range.ageMax))
+    );
+  });
+  const branches = [...new Set(all.map((c) => c.branchName))];
+  const courses = [...new Set(all.map((c) => c.courseName))];
   return (
     <>
       <h1 className="mb-4 text-2xl font-semibold">Lịch khai giảng</h1>
-      {!schedule || schedule.items.length === 0 ? (
+      {all.length > 0 && (
+        <form className="mb-4 flex flex-wrap items-end gap-3">
+          <div className="w-52">
+            <Field label="Cơ sở">
+              <Select name="branch" defaultValue={branch ?? ''}>
+                <option value="">Tất cả</option>
+                {branches.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <div className="w-52">
+            <Field label="Khóa học">
+              <Select name="course" defaultValue={course ?? ''}>
+                <option value="">Tất cả</option>
+                {courses.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <div className="w-32">
+            <Field label="Độ tuổi">
+              <Input name="age" type="number" min={5} max={18} defaultValue={age} />
+            </Field>
+          </div>
+          <Button type="submit">Lọc lịch</Button>
+        </form>
+      )}
+      {shown.length === 0 ? (
         <p className="text-muted-foreground">
-          Chưa có lớp nào khai giảng trong 90 ngày tới. Hãy để lại thông tin để được báo khi có lớp
-          mới.
+          {all.length > 0
+            ? 'Không có lớp phù hợp bộ lọc.'
+            : 'Chưa có lớp nào khai giảng trong 90 ngày tới. Hãy để lại thông tin để được báo khi có lớp mới.'}
         </p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {schedule.items.map((c) => (
+          {shown.map((c) => (
             <Card key={`${c.className}-${c.startDate}-${c.branchName}`}>
               <h2 className="font-semibold">{c.className}</h2>
               <p className="text-sm">{c.courseName}</p>
@@ -28,6 +80,12 @@ export default async function Page() {
                 Khai giảng {c.startDate.split('-').reverse().join('/')} ·{' '}
                 {c.hasSeats ? 'Còn chỗ' : 'Hết chỗ, nhận danh sách chờ'}
               </p>
+              <Link
+                href={`/contact?program=${encodeURIComponent(c.courseName)}`}
+                className="inline-flex min-h-11 items-center text-primary underline"
+              >
+                Đăng ký học thử, giữ chỗ
+              </Link>
             </Card>
           ))}
         </div>

@@ -6,6 +6,7 @@ import {
   classDetailSchema,
   classPageSchema,
   discountListSchema,
+  discountHintsSchema,
   feePlanListSchema,
 } from '@futuretech/contracts';
 import {
@@ -22,7 +23,7 @@ import {
   Select,
   Table,
 } from '@futuretech/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { apiGet, apiSend } from '../../lib/api-client';
@@ -76,6 +77,12 @@ function NewContract({
     queryFn: () => apiGet('/discounts', discountListSchema),
   });
   const plan = plans.data?.items.find((p) => p.id === planId);
+  const [enrollmentId, setEnrollmentId] = useState('');
+  const hints = useQuery({
+    queryKey: ['discount-hints', enrollmentId],
+    queryFn: () => apiGet(`/discount-hints/${enrollmentId}`, discountHintsSchema),
+    enabled: enrollmentId !== '',
+  });
   const create = useMutation({
     mutationFn: (form: FormData) =>
       apiSend(
@@ -112,6 +119,7 @@ function NewContract({
             onChange={(e) => {
               setClassId(e.target.value);
               setPlanId('');
+              setEnrollmentId('');
             }}
           >
             <option value="" disabled>
@@ -124,8 +132,16 @@ function NewContract({
             ))}
           </Select>
         </Field>
-        <Field label="Học viên">
-          <Select name="enrollmentId" required defaultValue="">
+        <Field
+          label="Học viên"
+          hint={hints.data?.items.map((h) => `Gợi ý ưu đãi: ${h.name} (${h.reason})`).join('; ')}
+        >
+          <Select
+            name="enrollmentId"
+            required
+            value={enrollmentId}
+            onChange={(e) => setEnrollmentId(e.target.value)}
+          >
             <option value="" disabled>
               Chọn học viên
             </option>
@@ -400,9 +416,12 @@ export function ContractsPanel({ canManage }: { canManage: boolean }) {
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string>();
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const q = `?page=${page}${search ? `&search=${encodeURIComponent(search)}` : ''}`;
   const list = useQuery({
-    queryKey: ['contracts', page],
-    queryFn: () => apiGet(`/contracts?page=${page}`, billingContractListSchema),
+    queryKey: ['contracts', search, page],
+    queryFn: () => apiGet(`/contracts${q}`, billingContractListSchema),
+    placeholderData: keepPreviousData,
   });
   return (
     <Card>
@@ -415,11 +434,26 @@ export function ContractsPanel({ canManage }: { canManage: boolean }) {
         </p>
         {canManage && <Button onClick={() => setCreating(true)}>Lập hợp đồng</Button>}
       </div>
+      <div className="mb-2 w-full sm:w-72">
+        <Field label="Tìm hợp đồng">
+          <Input
+            type="search"
+            value={search}
+            maxLength={100}
+            placeholder="Tên học viên hoặc số HĐ"
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        </Field>
+      </div>
       {list.isPending && <LoadingState />}
       {list.isError && (
         <ErrorState description={list.error.message} onRetry={() => void list.refetch()} />
       )}
-      {list.data?.items.length === 0 && (
+      {list.data?.total === 0 && search && <EmptyState title="Không tìm thấy hợp đồng phù hợp" />}
+      {list.data?.items.length === 0 && !search && (
         <EmptyState
           title="Chưa có hợp đồng"
           description="Lập hợp đồng cho một học viên đã ghi danh."

@@ -141,7 +141,6 @@ function RowActions({ user, onOpen }: { user: UserView; onOpen: (open: Open) => 
       {button('Sửa', { kind: 'edit', user })}
       {button('Vai trò', { kind: 'roles', user })}
       {action('Đặt lại mật khẩu', 'reset-password')}
-      {user.mfaEnabled && action('Đặt lại MFA', 'reset-mfa')}
       {user.disabled ? action('Mở khóa', 'enable') : action('Khóa', 'disable')}
     </div>
   );

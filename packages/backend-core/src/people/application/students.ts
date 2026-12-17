@@ -244,6 +244,16 @@ export async function updateStudent(
       data: { ...data(input), active: input.active, version: { increment: 1 } },
     });
     if (count === 0) throw stale();
+    if (input.branchId !== before.branchId) {
+      await tx.studentTransfer.create({
+        data: {
+          studentId: id,
+          fromBranchId: before.branchId,
+          toBranchId: input.branchId,
+          actorId: actor.userId,
+        },
+      });
+    }
     // A code or session handed out by the old branch must not follow the student.
     if (!input.active || input.branchId !== before.branchId) await cutStudentAccess(tx, id);
     await recordAudit(tx, meta, {

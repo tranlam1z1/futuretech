@@ -1,26 +1,52 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PageBody } from '../../../../components/page-body';
-import { getPage } from '../../../../lib/public-api';
+import { LeadForm } from '../../../../features/site/lead-form';
+import { Breadcrumb, JsonLd } from '../../../../components/seo';
+import { getBranches, getPage, siteUrl } from '../../../../lib/public-api';
+import { pageMetadata } from '../../../../lib/seo';
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await getPage((await params).slug);
   if (!page || page.kind !== 'PAGE') return {};
-  return {
-    title: page.seoTitle ?? page.title,
-    description: page.seoDescription ?? page.summary ?? undefined,
-  };
+  return pageMetadata(page, `/p/${page.slug}`);
 }
 
 export default async function Page({ params }: Props) {
   const page = await getPage((await params).slug);
   if (!page || page.kind !== 'PAGE') notFound();
+  // Pages whose address starts with `lp-` are campaign landing pages with a sign-up form.
+  const branches = page.slug.startsWith('lp-') ? await getBranches() : null;
   return (
     <article className="space-y-3">
+      <Breadcrumb
+        items={[
+          { name: 'Trang chủ', path: '/' },
+          { name: page.title, path: `/p/${page.slug}` },
+        ]}
+      />
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: page.title,
+          headline: page.title,
+          description: page.summary ?? undefined,
+          url: `${siteUrl()}/p/${page.slug}`,
+        }}
+      />
       <h1 className="text-2xl font-semibold">{page.title}</h1>
       <PageBody html={page.body} />
+      {branches && branches.items.length > 0 && (
+        <section aria-labelledby="register">
+          <h2 id="register" className="mb-3 text-xl font-semibold">
+            Đăng ký tư vấn, học thử
+          </h2>
+          <LeadForm branches={branches.items} />
+        </section>
+      )}
     </article>
   );
 }

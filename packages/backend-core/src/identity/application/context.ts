@@ -2,8 +2,6 @@ import type { PrismaClient } from '@futuretech/database';
 
 export interface IdentityContext {
   prisma: PrismaClient;
-  /** Encrypts TOTP secrets at rest. */
-  mfaKey: Buffer;
 }
 
 export interface RequestMeta {

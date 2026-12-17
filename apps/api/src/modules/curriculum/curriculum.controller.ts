@@ -1,6 +1,7 @@
 import {
   type Actor,
   createChapter,
+  copyCourse,
   createCourse,
   createDraft,
   createLesson,
@@ -26,6 +27,7 @@ import {
 } from '@futuretech/backend-core';
 import {
   chapterInputSchema,
+  copyCourseSchema,
   courseInputSchema,
   courseTeachersSchema,
   lessonInputSchema,
@@ -133,6 +135,18 @@ export class CurriculumController {
     @Meta() meta: RequestMeta,
   ) {
     return updateCourse(this.ctx, actor, id, body, meta);
+  }
+
+  @Post('courses/:id/copy')
+  @Require('curriculum:manage')
+  @ApiZodBody(copyCourseSchema)
+  copy(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Valid(copyCourseSchema) body: In<typeof copyCourseSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    return copyCourse(this.ctx, actor, id, body, meta);
   }
 
   @Get('curriculum/teachers')

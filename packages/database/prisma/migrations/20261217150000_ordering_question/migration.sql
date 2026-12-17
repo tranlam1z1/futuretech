@@ -1,0 +1,1 @@
+ALTER TYPE "QuestionKind" ADD VALUE 'ORDERING';

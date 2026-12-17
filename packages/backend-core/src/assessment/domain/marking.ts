@@ -1,4 +1,7 @@
-export type QuestionKind = 'SINGLE' | 'TRUE_FALSE' | 'FILL_BLANK' | 'ESSAY';
+export type QuestionKind = 'SINGLE' | 'TRUE_FALSE' | 'FILL_BLANK' | 'ORDERING' | 'ESSAY' | 'CODE';
+
+/** Written answers have no key: the teacher marks them. Code is read, never executed. */
+export const isHandMarked = (kind: QuestionKind): boolean => kind === 'ESSAY' || kind === 'CODE';
 
 /** A question as copied into an assignment. */
 export interface QuestionCopy {
@@ -55,18 +58,31 @@ export function questionProblem(
         answer.every((a) => typeof a === 'string' && normalizeAnswer(a).length > 0)
         ? null
         : 'Nhập ít nhất một đáp án chấp nhận';
+    // The options are stored in the right order; they are the key.
+    case 'ORDERING':
+      if (options.length < 2 || options.length > 8) return 'Cần từ 2 đến 8 bước';
+      if (new Set(options.map(normalizeAnswer)).size !== options.length) {
+        return 'Các bước không được trùng nhau';
+      }
+      return answer == null ? null : 'Câu sắp xếp lấy đáp án từ thứ tự các bước';
     case 'ESSAY':
+    case 'CODE':
       return options.length === 0 && answer == null ? null : 'Câu tự luận không có đáp án';
   }
 }
 
-/** Points earned by a closed question; essays are marked by hand (`null`). */
+/** Points earned by a closed question; written answers are marked by hand (`null`). */
 export function markQuestion(question: QuestionCopy, given: unknown): number | null {
-  if (question.kind === 'ESSAY') return null;
+  if (isHandMarked(question.kind)) return null;
   let correct = false;
   if (question.kind === 'SINGLE') correct = given === question.answer;
   else if (question.kind === 'TRUE_FALSE') correct = given === question.answer;
-  else if (typeof given === 'string') {
+  else if (question.kind === 'ORDERING') {
+    correct =
+      Array.isArray(given) &&
+      given.length === question.options.length &&
+      question.options.every((option, at) => given[at] === option);
+  } else if (typeof given === 'string') {
     correct = (question.answer as string[]).some(
       (a) => normalizeAnswer(a) === normalizeAnswer(given),
     );
@@ -77,7 +93,7 @@ export function markQuestion(question: QuestionCopy, given: unknown): number | n
 export function markQuiz(questions: readonly QuestionCopy[], answers: Record<string, unknown>) {
   let auto = 0;
   for (const question of questions) auto += markQuestion(question, answers[question.id]) ?? 0;
-  return { auto, needsHand: questions.some((q) => q.kind === 'ESSAY') };
+  return { auto, needsHand: questions.some((q) => isHandMarked(q.kind)) };
 }
 
 export const quizMax = (questions: readonly QuestionCopy[]): number =>

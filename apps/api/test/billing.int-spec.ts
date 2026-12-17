@@ -25,7 +25,7 @@ const iso = (offsetDays: number) =>
   new Date(Date.now() + offsetDays * DAY).toISOString().slice(0, 10);
 
 async function accountant(branchId: string) {
-  const user = await createUser(h, { grants: [{ role: 'ACCOUNTANT', branchId }], mfa: true });
+  const user = await createUser(h, { grants: [{ role: 'ACCOUNTANT', branchId }] });
   return signInAs(h, user);
 }
 
@@ -134,7 +134,7 @@ beforeAll(async () => {
   const branch = (name: string) =>
     h.prisma.branch.create({ data: { code: `B-${tag()}`.toUpperCase(), name } });
   [north, south] = await Promise.all([branch('Bắc'), branch('Nam')]);
-  asAdmin = await signInAs(h, await createUser(h, { grants: [{ role: 'ADMIN' }], mfa: true }));
+  asAdmin = await signInAs(h, await createUser(h, { grants: [{ role: 'ADMIN' }] }));
   asAccountant = await accountant(north.id);
   asSouthAccountant = await accountant(south.id);
   asManager = await signIn(
@@ -552,6 +552,28 @@ describe('reports and access', () => {
     expect(first.total).toBeGreaterThanOrEqual(2);
     expect([first.items[0].id, second.items[0].id]).toEqual([newer.id, older.id]);
     await get('/contracts?pageSize=101', asAccountant).expect(400);
+    for (const path of ['contracts', 'receivables']) {
+      await get(`/${path}?pageSize=100&page=${Number.MAX_SAFE_INTEGER}`, asAccountant).expect(200);
+    }
+  });
+
+  it('finds contracts and debt by student name or contract number, within the branch', async () => {
+    const c = await confirmed();
+    const view = (await get(`/contracts/${c.id}`, asAccountant).expect(200)).body;
+    const by = async (path: string, search: string, cookie = asAccountant) =>
+      (await get(`/${path}?search=${encodeURIComponent(search)}`, cookie).expect(200)).body;
+    for (const search of [view.studentName.toLowerCase(), String(view.number)]) {
+      const contracts = await by('contracts', search);
+      expect(contracts.items.map((r: { id: string }) => r.id)).toContain(c.id);
+      const debt = await by('receivables', search);
+      expect(debt.items.map((r: Due) => r.contractId)).toContain(c.id);
+    }
+    // The totals follow the search, and wildcards are plain characters.
+    expect((await by('receivables', view.studentName)).outstanding).toBe(c.total);
+    for (const path of ['contracts', 'receivables']) {
+      expect((await by(path, '%')).total).toBe(0);
+      expect((await by(path, view.studentName, asSouthAccountant)).total).toBe(0);
+    }
   });
 
   it('keeps other branches and other roles out', async () => {

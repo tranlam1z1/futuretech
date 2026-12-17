@@ -19,7 +19,7 @@ import {
   Select,
   Table,
 } from '@futuretech/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { z } from 'zod';
 import { apiGet, apiSend } from '../../lib/api-client';
@@ -123,13 +123,18 @@ function MoneyTable({
   return (
     <div>
       <h2 className="mb-1 font-medium">{title}</h2>
-      <Table label={title} headers={['Tên', 'Đã ký', 'Đã thu', 'Hoàn phí']}>
+      <Table
+        label={title}
+        headers={['Tên', 'Đã ký', 'Đã thu', 'Hoàn phí', 'Còn phải thu', 'Quá hạn']}
+      >
         {rows.map((r) => (
           <tr key={r.id}>
             <td>{r.name}</td>
             <td>{vnd(r.contracted)}</td>
             <td>{vnd(r.collected)}</td>
             <td>{vnd(r.refunded)}</td>
+            <td>{vnd(r.outstanding)}</td>
+            <td>{vnd(r.overdue)}</td>
           </tr>
         ))}
       </Table>
@@ -147,9 +152,13 @@ export function ReceivablesPanel({
   const [status, setStatus] = useState('');
   const [action, setAction] = useState<{ row: Row; refund: boolean }>();
   const [page, setPage] = useState(1);
-  const q = `?page=${page}${status ? `&status=${status}` : ''}`;
+  const [search, setSearch] = useState('');
+  const q = `?page=${page}${status ? `&status=${status}` : ''}${
+    search ? `&search=${encodeURIComponent(search)}` : ''
+  }`;
   const list = useQuery({
-    queryKey: ['receivables', status, page],
+    queryKey: ['receivables', status, search, page],
+    placeholderData: keepPreviousData,
     queryFn: () => apiGet(`/receivables${q}`, receivableListSchema),
   });
   const [from, setFrom] = useState('');
@@ -227,6 +236,20 @@ export function ReceivablesPanel({
               ))}
             </Select>
           </Field>
+          <div className="w-full sm:w-72">
+            <Field label="Tìm công nợ">
+              <Input
+                type="search"
+                value={search}
+                maxLength={100}
+                placeholder="Tên học viên hoặc số HĐ"
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </Field>
+          </div>
           <p className="text-sm text-muted-foreground">
             Công nợ không tự khóa việc học của học viên.
           </p>

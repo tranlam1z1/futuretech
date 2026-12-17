@@ -1,3 +1,4 @@
+import { toCsv } from '../../integrations/domain/csv.js';
 import type { CreateLeadInput, PublicLeadInput, UpdateLeadInput } from '@futuretech/contracts';
 import type { Prisma } from '@futuretech/database';
 import { recordAudit } from '../../identity/application/audit.js';
@@ -26,6 +27,9 @@ import {
   summary,
   type LeadRow,
 } from './shared.js';
+import { notifyUser } from '../../notifications/application/notify.js';
+import { enrolledStudentId } from './enrolled.js';
+import { holdTrialSlot } from './trial-slots.js';
 
 type Utm = CreateLeadInput['utm'];
 interface NewLead {
@@ -64,7 +68,7 @@ async function insert(
   actorId: string | null,
   consent: boolean,
 ) {
-  const assigneeId = await nextAssignee(db, input.branchId);
+  const assigneeId = await nextAssignee(db, input.branchId, { source, program: input.program });
   const row = await db.lead.create({
     data: {
       ...fresh(input, contact),
@@ -77,6 +81,13 @@ async function insert(
     },
   });
   await addEvent(db, row.id, 'CREATED', actorId, null, { source, assigneeId });
+  if (assigneeId && assigneeId !== actorId) {
+    await notifyUser(db, assigneeId, {
+      title: 'Bạn được giao lead',
+      body: `Lead #${row.number} · ${row.parentName}`,
+      dedupeKey: `lead-new:${row.id}`,
+    });
+  }
   return row;
 }
 
@@ -131,6 +142,7 @@ export async function submitPublicLead(
     // An unknown code looks the same as a known one: a stranger learns nothing about branches.
     if (!branch) return;
     await lockContact(tx, branch.id, contact);
+    if (input.trialSlotId) await holdTrialSlot(tx, input.trialSlotId, branch.id);
     const [known] = await findDuplicates(tx, branch.id, contact);
     if (known) {
       // One line a day, and never the stranger's free text: the timeline cannot be cleaned up.
@@ -139,10 +151,27 @@ export async function submitPublicLead(
         where: { leadId: known.id, kind: 'RESUBMITTED', createdAt: { gt: since } },
       });
       if (recent === 0) {
-        await addEvent(tx, known.id, 'RESUBMITTED', null, null, { program: input.program ?? null });
+        await addEvent(tx, known.id, 'RESUBMITTED', null, null, {
+          program: input.program ?? null,
+          // A stranger may not move a known family's booking: staff read this and decide.
+          trialSlotId: input.trialSlotId ?? null,
+        });
       }
     } else {
-      await insert(tx, { ...input, branchId: branch.id }, contact, 'WEBSITE', null, true);
+      const lead = await insert(
+        tx,
+        { ...input, branchId: branch.id },
+        contact,
+        'WEBSITE',
+        null,
+        true,
+      );
+      if (input.trialSlotId) {
+        await tx.lead.update({
+          where: { id: lead.id },
+          data: { trialSlotId: input.trialSlotId },
+        });
+      }
     }
     await recordAudit(tx, meta, {
       action: 'lead.public_submitted',
@@ -346,7 +375,7 @@ export async function getLead(ctx: IdentityContext, actor: Actor, id: string) {
     consent: lead.consent,
     lostReason: lead.lostReason as never,
     lostNote: lead.lostNote,
-    studentId: lead.studentId,
+    studentId: await enrolledStudentId(ctx.prisma, lead),
     mergedIntoId: lead.mergedIntoId,
     duplicates: duplicates.map((d) => ({
       id: d.id,
@@ -435,4 +464,42 @@ export async function updateLead(
     });
   });
   return getLead(ctx, actor, id);
+}
+
+const EXPORT_LIMIT = 5000;
+
+/** Leads of the actor's branches as CSV. Personal data leaves the system, so it is audited. */
+export async function exportLeads(ctx: IdentityContext, actor: Actor, meta: RequestMeta) {
+  const rows = await ctx.prisma.lead.findMany({
+    where: { AND: [leadScope(actor, 'leads:assign'), { mergedIntoId: null }] },
+    include: { branch: { select: { code: true } } },
+    orderBy: { createdAt: 'desc' },
+    take: EXPORT_LIMIT,
+  });
+  await recordAudit(ctx.prisma, meta, {
+    actorId: actor.userId,
+    action: 'crm.leads_exported',
+    objectType: 'lead',
+    objectId: 'export',
+    data: { count: rows.length },
+  });
+  const header = ['Mã', 'Cơ sở', 'Phụ huynh', 'Điện thoại', 'Email', 'Con', 'Chương trình'];
+  header.push('Nguồn', 'Chiến dịch', 'Bước', 'Đồng ý liên hệ', 'Ngày tạo');
+  return toCsv([
+    header,
+    ...rows.map((l) => [
+      String(l.number),
+      l.branch.code,
+      l.parentName,
+      l.phone ?? '',
+      l.email ?? '',
+      l.childName ?? '',
+      l.program ?? '',
+      l.source,
+      l.utmCampaign ?? '',
+      l.stage,
+      l.consent ? 'Có' : 'Không',
+      l.createdAt.toISOString().slice(0, 10),
+    ]),
+  ]);
 }

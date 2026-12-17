@@ -1,6 +1,11 @@
 'use client';
 
-import { assigneesSchema, trialSchema, trialSessionsSchema } from '@futuretech/contracts';
+import {
+  assigneesSchema,
+  studentMatchesSchema,
+  trialSchema,
+  trialSessionsSchema,
+} from '@futuretech/contracts';
 import {
   Button,
   Dialog,
@@ -12,6 +17,8 @@ import {
   Select,
 } from '@futuretech/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useState } from 'react';
 import { apiGet, apiSend } from '../../lib/api-client';
 import { dayKey, instantOf, timeOf } from '../../lib/time';
 
@@ -176,6 +183,17 @@ export function EnrollDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const [child, setChild] = useState({ name: childName ?? '', birth: childBirthDate ?? '' });
+  const [picked, setPicked] = useState('');
+  const matches = useQuery({
+    queryKey: ['student-matches', leadId, child.name.trim(), child.birth],
+    queryFn: () =>
+      apiGet(
+        `/leads/${leadId}/student-matches?childName=${encodeURIComponent(child.name.trim())}&childBirthDate=${child.birth}`,
+        studentMatchesSchema,
+      ),
+  });
+  const found = matches.data?.items ?? [];
   const save = useMutation({
     mutationFn: (body: Record<string, unknown>) =>
       apiSend('POST', `/leads/${leadId}/enroll`, { ...body, version }, anything),
@@ -192,8 +210,13 @@ export function EnrollDialog({
           event.preventDefault();
           const form = new FormData(event.currentTarget);
           save.mutate({
-            childName: String(form.get('childName')).trim(),
-            childBirthDate: String(form.get('childBirthDate')),
+            ...(picked
+              ? { studentId: picked }
+              : {
+                  childName: child.name.trim(),
+                  childBirthDate: child.birth,
+                  createNew: form.get('createNew') === 'on',
+                }),
             relationship: String(form.get('relationship')),
             useExisting: form.get('useExisting') === 'on',
           });
@@ -204,11 +227,60 @@ export function EnrollDialog({
         </p>
         <FormError message={save.error?.message} />
         <Field label="Họ tên học viên">
-          <Input name="childName" required maxLength={100} defaultValue={childName ?? ''} />
+          <Input
+            required={!picked}
+            disabled={!!picked}
+            maxLength={100}
+            value={child.name}
+            onChange={(e) => setChild({ ...child, name: e.target.value })}
+          />
         </Field>
         <Field label="Ngày sinh">
-          <Input name="childBirthDate" type="date" required defaultValue={childBirthDate ?? ''} />
+          <Input
+            type="date"
+            required={!picked}
+            disabled={!!picked}
+            value={child.birth}
+            onChange={(e) => setChild({ ...child, birth: e.target.value })}
+          />
         </Field>
+        <FormError message={matches.error?.message} />
+        {found.length > 0 && (
+          <fieldset className="rounded-md border border-border p-3 text-sm">
+            <legend className="font-medium">Hồ sơ học viên có thể trùng</legend>
+            {found.map((s) => (
+              <div key={s.id} className="flex flex-wrap items-center gap-x-3">
+                <label className="flex min-h-11 items-center gap-2">
+                  <input
+                    type="radio"
+                    name="profile"
+                    checked={picked === s.id}
+                    onChange={() => setPicked(s.id)}
+                  />
+                  Dùng {s.name} · {s.code} · {s.birthDate.split('-').reverse().join('/')}
+                  {!s.sameChild && ' (cùng số phụ huynh)'}
+                </label>
+                <Link
+                  href={`/staff/students/${s.id}`}
+                  target="_blank"
+                  className="text-primary underline"
+                >
+                  Xem hồ sơ
+                </Link>
+              </div>
+            ))}
+            <label className="flex min-h-11 items-center gap-2">
+              <input type="radio" name="profile" checked={!picked} onChange={() => setPicked('')} />
+              Tạo hồ sơ mới
+            </label>
+            {!picked && found.some((s) => s.sameChild) && (
+              <label className="flex min-h-11 items-center gap-2">
+                <input type="checkbox" name="createNew" required /> Tôi đã kiểm tra: đây là học viên
+                khác
+              </label>
+            )}
+          </fieldset>
+        )}
         <Field label="Người liên hệ là">
           <Select name="relationship" defaultValue="MOTHER">
             <option value="MOTHER">Mẹ</option>
@@ -225,7 +297,7 @@ export function EnrollDialog({
             Hủy
           </Button>
           <Button type="submit" disabled={save.isPending}>
-            Tạo hồ sơ học viên
+            {picked ? 'Nhập học với hồ sơ đã chọn' : 'Tạo hồ sơ học viên'}
           </Button>
         </div>
       </form>

@@ -1,15 +1,17 @@
 'use client';
 
 import { classProgressListSchema, studentProgressListSchema } from '@futuretech/contracts';
-import { Card, EmptyState, ErrorState, LoadingState, Table } from '@futuretech/ui';
+import { Card, EmptyState, ErrorState, Field, LoadingState, Select, Table } from '@futuretech/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useState } from 'react';
 import { apiGet } from '../../lib/api-client';
 
 const pct = (value: number | null) => (value === null ? '—' : `${value}%`);
 
 /** Learning progress of the classes the account may see. No data shows as "—", not 0. */
 export function ProgressReport() {
+  const [course, setCourse] = useState('');
   const list = useQuery({
     queryKey: ['progress'],
     queryFn: () => apiGet('/reports/progress', classProgressListSchema),
@@ -21,8 +23,20 @@ export function ProgressReport() {
   if (list.data.items.length === 0) {
     return <EmptyState title="Chưa có lớp nào" description="Không có lớp trong phạm vi của bạn." />;
   }
+  const courses = [...new Set(list.data.items.map((c) => c.courseName))].sort();
+  const items = list.data.items.filter((c) => !course || c.courseName === course);
   return (
     <Card>
+      <div className="mb-3 max-w-sm">
+        <Field label="Khóa học">
+          <Select value={course} onChange={(e) => setCourse(e.target.value)}>
+            <option value="">Tất cả khóa</option>
+            {courses.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </Select>
+        </Field>
+      </div>
       <p className="mb-2 text-sm text-muted-foreground">
         Chuyên cần tính trên các buổi đã điểm danh. Hoàn thành bài là số bài đã nộp trên số bài đã
         giao. Điểm trung bình chỉ tính bài đã công bố. Thời gian học chưa có dữ liệu.
@@ -39,7 +53,7 @@ export function ProgressReport() {
           'Điểm TB',
         ]}
       >
-        {list.data.items.map((c) => (
+        {items.map((c) => (
           <tr key={c.classId}>
             <td>
               <Link href={`/staff/reports/${c.classId}`} className="text-primary underline">

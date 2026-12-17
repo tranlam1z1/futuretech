@@ -149,7 +149,7 @@ test('is read-only when the session cannot take attendance', async () => {
   renderWithQuery(<AttendanceSheet id="s1" />);
   await screen.findByText('An');
   expect(screen.queryByRole('button', { name: 'Lưu điểm danh' })).toBeNull();
-  expect(screen.getByText('Buổi học đã hủy')).toBeDefined();
+  expect(screen.getByRole('status').textContent).toContain('Đã hủy');
 });
 
 test('explains a closed attendance window', async () => {

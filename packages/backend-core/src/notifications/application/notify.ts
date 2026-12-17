@@ -1,7 +1,7 @@
 import type { Db } from '../../identity/application/context.js';
 
 export type NotificationKind =
-  'GRADES_PUBLISHED' | 'CERTIFICATE_ISSUED' | 'REPORT_PUBLISHED' | 'ANNOUNCEMENT';
+  'GRADES_PUBLISHED' | 'CERTIFICATE_ISSUED' | 'REPORT_PUBLISHED' | 'ANNOUNCEMENT' | 'REMINDER';
 
 /** The accounts that may read about a student: their own, and verified, live parent links. */
 export async function recipientsOf(
@@ -58,4 +58,16 @@ export async function notifyStudents(
   if (rows.length === 0) return 0;
   const { count } = await db.notification.createMany({ data: rows, skipDuplicates: true });
   return count;
+}
+
+/** In-app notice to one staff account. The same key never notifies twice. */
+export async function notifyUser(
+  db: Db,
+  userId: string,
+  notice: { title: string; body: string; dedupeKey: string },
+): Promise<void> {
+  await db.notification.createMany({
+    data: [{ userId, kind: 'REMINDER', ...notice }],
+    skipDuplicates: true,
+  });
 }

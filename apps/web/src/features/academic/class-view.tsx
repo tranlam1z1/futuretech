@@ -21,13 +21,15 @@ import { z } from 'zod';
 import { apiAction, apiGet, apiSend } from '../../lib/api-client';
 import { dayKey, timeOf } from '../../lib/time';
 import { AttachDialog } from './attach-dialog';
+import { AddSessionDialog, EditClassDialog, TeachersDialog } from './class-edit';
+import { MakeupCard } from './makeup-card';
 import { EnrollDialog, ReasonDialog, RescheduleDialog, TransferDialog } from './dialogs';
 import { ENROLLMENT_STATUS, SESSION_STATUS } from './status';
 
 type Session = ClassDetail['sessions'][number];
 type Enrollment = ClassDetail['enrollments'][number];
 type Open =
-  | { kind: 'enroll' }
+  | { kind: 'enroll' | 'edit' | 'teachers' | 'add-session' }
   | { kind: 'reschedule' | 'cancel' | 'attach'; session: Session }
   | { kind: 'hold' | 'drop' | 'transfer' | 'history'; enrollment: Enrollment }
   | null;
@@ -80,15 +82,36 @@ export function ClassView({ id }: { id: string }) {
           {data.assistants.length > 0 &&
             ` · Trợ giảng: ${data.assistants.map((a) => a.name).join(', ')}`}
         </p>
+        {data.canManage && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setOpen({ kind: 'edit' })}>
+              Sửa lớp
+            </Button>
+            <Button variant="outline" onClick={() => setOpen({ kind: 'teachers' })}>
+              Đổi giáo viên
+            </Button>
+          </div>
+        )}
       </Card>
 
       <Card>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Buổi học</h2>
           {data.canManage && (
-            <Button variant="outline" disabled={inOrder.isPending} onClick={() => inOrder.mutate()}>
-              Gắn bài theo thứ tự
-            </Button>
+            <span className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                disabled={inOrder.isPending}
+                onClick={() => inOrder.mutate()}
+              >
+                Gắn bài theo thứ tự
+              </Button>
+              {data.active && (
+                <Button variant="outline" onClick={() => setOpen({ kind: 'add-session' })}>
+                  Thêm buổi
+                </Button>
+              )}
+            </span>
           )}
         </div>
         <FormError message={inOrder.error?.message} />
@@ -190,6 +213,13 @@ export function ClassView({ id }: { id: string }) {
         </ul>
       </Card>
 
+      {data.canManage && <MakeupCard classId={id} />}
+
+      {open?.kind === 'edit' && <EditClassDialog klass={data} onClose={close} onSaved={done} />}
+      {open?.kind === 'teachers' && <TeachersDialog klass={data} onClose={close} onSaved={done} />}
+      {open?.kind === 'add-session' && (
+        <AddSessionDialog klass={data} onClose={close} onSaved={done} />
+      )}
       {open?.kind === 'enroll' && <EnrollDialog classId={id} onClose={close} onSaved={done} />}
       {open?.kind === 'attach' && (
         <AttachDialog

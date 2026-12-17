@@ -5,7 +5,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 const KEY = 'ft_cookie_consent';
 const EVENT = 'ft-consent';
-type Tracking = { ga4?: string; gtm?: string; metaPixel?: string };
+type Tracking = { ga4?: string; gtm?: string; metaPixel?: string; tiktokPixel?: string };
 
 function subscribe(listener: () => void) {
   window.addEventListener(EVENT, listener);
@@ -29,8 +29,9 @@ function add(attributes: Record<string, string>, text?: string) {
 const GA = /^G-[A-Z0-9]{4,12}$/;
 const GTM = /^GTM-[A-Z0-9]{4,10}$/;
 const PIXEL = /^\d{8,20}$/;
+const TIKTOK = /^[A-Z0-9]{10,30}$/;
 
-function load({ ga4, gtm, metaPixel }: Tracking) {
+function load({ ga4, gtm, metaPixel, tiktokPixel }: Tracking) {
   if (document.head.querySelector('script[data-tracking]')) return;
   if (ga4 && GA.test(ga4)) {
     add({ async: '', src: `https://www.googletagmanager.com/gtag/js?id=${ga4}` });
@@ -51,6 +52,17 @@ function load({ ga4, gtm, metaPixel }: Tracking) {
       `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${metaPixel}');fbq('track','PageView');`,
     );
   }
+  if (tiktokPixel && TIKTOK.test(tiktokPixel)) {
+    // The loader TikTok documents, reduced to the queue and the page view.
+    add(
+      {},
+      `window.TiktokAnalyticsObject='ttq';window.ttq=window.ttq||[];ttq._i=ttq._i||{};ttq._i['${tiktokPixel}']=[];ttq._t=ttq._t||{};ttq._t['${tiktokPixel}']=Date.now();ttq.push(['page']);`,
+    );
+    add({
+      async: '',
+      src: `https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${tiktokPixel}&lib=ttq`,
+    });
+  }
 }
 
 /**
@@ -59,7 +71,7 @@ function load({ ga4, gtm, metaPixel }: Tracking) {
  */
 export function ConsentTracking({ tracking }: { tracking: Tracking }) {
   const saved = useSyncExternalStore(subscribe, choice, () => 'unknown');
-  const any = !!(tracking.ga4 || tracking.gtm || tracking.metaPixel);
+  const any = !!(tracking.ga4 || tracking.gtm || tracking.metaPixel || tracking.tiktokPixel);
   useEffect(() => {
     if (any && saved === 'granted') load(tracking);
   }, [any, saved, tracking]);
@@ -90,7 +102,8 @@ export function ConsentTracking({ tracking }: { tracking: Tracking }) {
 
 /** Withdraws or changes the choice: the page reloads so loaded tools are gone, then asks again. */
 export function CookieSettings({ tracking }: { tracking: Tracking }) {
-  if (!tracking.ga4 && !tracking.gtm && !tracking.metaPixel) return null;
+  const { ga4, gtm, metaPixel, tiktokPixel } = tracking;
+  if (!ga4 && !gtm && !metaPixel && !tiktokPixel) return null;
   return (
     <Button
       variant="outline"

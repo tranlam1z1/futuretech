@@ -44,6 +44,16 @@ export function ScheduleList({
               );
               return (
                 <li key={s.id}>
+                  {s.meetingUrl && !cancelled && (
+                    <a
+                      href={s.meetingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center px-3 text-sm text-primary underline"
+                    >
+                      Vào lớp trực tuyến: {s.className}
+                    </a>
+                  )}
                   {href ? (
                     <Link href={href(s)} className="block min-h-11 hover:bg-muted">
                       {body}

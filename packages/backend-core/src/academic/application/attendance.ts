@@ -13,9 +13,10 @@ import {
   isOffice,
   mayRecordAttendance,
   requireManage,
+  visibleSessions,
 } from './access.js';
 import { findSession } from './sessions.js';
-import { sessionItem } from './classes.js';
+import { findClass, sessionItem } from './classes.js';
 
 export type Status = 'PRESENT' | 'LATE' | 'ABSENT_EXCUSED' | 'ABSENT_UNEXCUSED';
 const EARLY_MS = 60 * 60_000;
@@ -201,6 +202,15 @@ export async function bookMakeup(
     if (target.status === 'CANCELLED' || target.startsAt.getTime() < Date.now()) {
       throw conflict('INVALID_STATE', 'Buổi học bù đã hủy hoặc đã qua');
     }
+    const madeUp = await tx.attendance.count({
+      where: {
+        studentId: input.studentId,
+        makeupForSessionId: missed.id,
+        status: { in: ['EXPECTED', 'PRESENT', 'LATE'] },
+        session: { status: { not: 'CANCELLED' } },
+      },
+    });
+    if (madeUp) throw conflict('ALREADY_MADE_UP', 'Buổi nghỉ này đã có lịch học bù');
     if (await tx.attendance.count({ where: { sessionId, studentId: input.studentId } })) {
       throw conflict('ALREADY_BOOKED', 'Học viên đã có trong buổi này');
     }
@@ -227,4 +237,71 @@ export async function bookMakeup(
     });
   });
   return getSession(ctx, actor, sessionId);
+}
+
+/** Absences of a class's students, each with the makeup booked for it, newest first. */
+export async function listAbsences(ctx: IdentityContext, actor: Actor, classId: string) {
+  const klass = await findClass(ctx.prisma, actor, classId);
+  requireManage(actor, klass.branchId);
+  const absent = await ctx.prisma.attendance.findMany({
+    where: {
+      session: { classId },
+      kind: 'REGULAR',
+      status: { in: ['ABSENT_EXCUSED', 'ABSENT_UNEXCUSED'] },
+    },
+    include: { student: true, session: true },
+    orderBy: { session: { startsAt: 'desc' } },
+    take: 500,
+  });
+  const makeups = await ctx.prisma.attendance.findMany({
+    where: { kind: 'MAKEUP', makeupForSessionId: { in: absent.map((a) => a.sessionId) } },
+    include: { session: { include: { class: true } } },
+    orderBy: { createdAt: 'asc' },
+  });
+  return {
+    items: absent.map((a) => ({
+      studentId: a.studentId,
+      studentName: a.student.name,
+      sessionId: a.sessionId,
+      sessionNumber: a.session.number,
+      startsAt: a.session.startsAt.toISOString(),
+      excused: a.status === 'ABSENT_EXCUSED',
+      makeups: makeups
+        .filter((m) => m.studentId === a.studentId && m.makeupForSessionId === a.sessionId)
+        .map((m) => ({
+          sessionId: m.sessionId,
+          className: m.session.class.name,
+          startsAt: m.session.startsAt.toISOString(),
+          status: m.status,
+          cancelled: m.session.status === 'CANCELLED',
+        })),
+    })),
+  };
+}
+
+/** Upcoming sessions of other classes of the same course that this person may book into. */
+export async function makeupOptions(ctx: IdentityContext, actor: Actor, missedSessionId: string) {
+  const missed = await findSession(ctx.prisma, actor, missedSessionId);
+  requireManage(actor, missed.class.branchId);
+  const rows = await ctx.prisma.classSession.findMany({
+    where: {
+      AND: [
+        visibleSessions(actor),
+        {
+          classId: { not: missed.classId },
+          class: { courseId: missed.class.courseId },
+          status: { in: ['PLANNED', 'CONFIRMED'] },
+          startsAt: { gt: new Date() },
+        },
+      ],
+    },
+    include: { class: true, room: true, teacher: true },
+    orderBy: { startsAt: 'asc' },
+    take: 100,
+  });
+  return {
+    items: rows
+      .filter((s) => canManageBranch(actor, s.class.branchId))
+      .map((s) => sessionItem(s.class, s)),
+  };
 }

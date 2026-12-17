@@ -90,3 +90,39 @@ Chưa PRD ID nào DONE: chưa có UAT, và một phần phạm vi thuộc phase 
 | WEB-29 | —                                                | —                               | —                          | Thư viện media                            | TODO        |
 | WEB-31 | Menu, footer, cấu hình chung                     | `/staff/cms/site`               | cms.int-spec, cms.test     | —                                         | REVIEW      |
 | WEB-32 | Dữ liệu form gửi về nằm trong CRM (lead)         | `/staff/leads`                  | website.spec               | Xuất dữ liệu                              | REVIEW      |
+
+## F07 (nhánh `feat/F07-billing`)
+
+| PRD ID | Đã có                                           | API / Screen                                 | Test                           | Còn thiếu                        | Trạng thái |
+| ------ | ----------------------------------------------- | -------------------------------------------- | ------------------------------ | -------------------------------- | ---------- |
+| CRM-24 | Hợp đồng theo ghi danh, xác nhận, hủy, tìm kiếm | `/contracts`, `/staff/contracts`             | billing.int-spec, billing.test | Ký số, combo; UAT                | REVIEW     |
+| CRM-25 | Bảng giá theo hiệu lực, ưu đãi chọn tay         | `/fee-plans`, `/discounts`, `/staff/pricing` | billing.int-spec, money.spec   | Bảng giá thật (Q05); UAT         | REVIEW     |
+| CRM-26 | Phiếu thu, hoàn phí, công nợ, quá hạn, tìm kiếm | `/receivables`, `/staff/receivables`         | billing.int-spec, billing.test | Chính sách Q04, nhắc nợ; UAT     | REVIEW     |
+| CRM-41 | Doanh thu theo cơ sở và khóa, lọc theo ngày     | `/reports/finance`, `/staff/receivables`     | billing.int-spec, billing.test | Xuất Excel/PDF (CRM-42, P2); UAT | REVIEW     |
+
+## Đợt 2026-12-17 (UNVERIFIED)
+
+| Requirement                | Mã nguồn                                                                                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| LMS-33, 37, 43 (C1)        | `web/features/academic/session-lifecycle.tsx` → `academic/application/sessions.ts`                                                       |
+| LMS-27, 41                 | `web/features/teaching/{teacher-dashboard,teacher-classes,teacher-class}.tsx`; `teaching/application/dashboard.ts`                       |
+| CRM-30                     | `web/features/academic/makeup-card.tsx`; `academic/application/attendance.ts`                                                            |
+| CRM-29                     | `web/features/academic/{class-edit,class-view,classes-panel}.tsx`; `academic/application/classes.ts` (`addSession`)                      |
+| WEB-13, 01                 | `web/features/site/lead-form.tsx`                                                                                                        |
+| CRM-12, LMS-48, INT-14     | `crm/application/{enroll,enrolled}.ts`; `web/features/crm/{lead-dialogs,admission-card}.tsx`; `web/features/students/guardians-card.tsx` |
+| CRM-13                     | `web/features/crm/edit-lead-dialog.tsx`                                                                                                  |
+| WEB-03, 05, 06, 12, 21, 24 | `web/app/(site)`; `web/components/seo.tsx`; `web/lib/seo.ts`                                                                             |
+| CRM-41                     | `billing/application/finance-report.ts`                                                                                                  |
+
+## Đợt 9 (2026-12-17, chưa kiểm thử, không có test)
+
+| Requirement    | Mã nguồn                                                           |
+| -------------- | ------------------------------------------------------------------ |
+| CRM-05         | `backend-core/src/crm/application/{routing,shared}.ts`             |
+| CRM-11, CRM-21 | `backend-core/src/notifications/application/{notify,reminders}.ts` |
+| CRM-36         | `backend-core/src/operations/application/campaigns.ts`             |
+| LMS-29, LMS-35 | `backend-core/src/family/application/messages.ts`                  |
+| LMS-26         | `backend-core/src/assessment/domain/marking.ts`                    |
+| LMS-17         | `backend-core/src/academic/application/classes.ts`                 |
+| LMS-18         | `web/src/lib/ics.ts`                                               |
+| LMS-33         | `web/src/app/(site)/certificates/page.tsx`                         |

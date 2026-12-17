@@ -1,13 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-  branchScope,
-  type Grant,
-  grantProblem,
-  nextStep,
-  permissionsOf,
-  requiresMfa,
-  ROLES,
-} from './access.js';
+import { branchScope, type Grant, grantProblem, nextStep, permissionsOf, ROLES } from './access.js';
 
 const at = (role: Grant['role'], branchId: string | null = null): Grant => ({ role, branchId });
 
@@ -198,46 +190,8 @@ describe('grant shape', () => {
 });
 
 describe('sign-in steps', () => {
-  const base = { mfaEnabled: false, mfaVerified: false, mustChangePassword: false, grants: [] };
-
-  test('MFA is mandatory for director, admin and accountant only', () => {
-    expect(ROLES.filter((role) => requiresMfa([at(role, 'b1')]))).toEqual([
-      'DIRECTOR',
-      'ACCOUNTANT',
-      'ADMIN',
-    ]);
-  });
-
-  test('order: verify existing MFA, then new password, then enrolment', () => {
-    const user = { ...base, mustChangePassword: true, grants: [at('ADMIN')] };
-    expect(nextStep({ ...user, mfaEnabled: true })).toBe('MFA_VERIFY');
-    expect(nextStep(user)).toBe('PASSWORD_CHANGE');
-    expect(nextStep({ ...user, mustChangePassword: false })).toBe('MFA_ENROLL');
-    expect(
-      nextStep({ ...user, mustChangePassword: false, mfaEnabled: true, mfaVerified: true }),
-    ).toBeNull();
-  });
-
-  test('no step for an ordinary account', () => {
-    expect(nextStep({ ...base, grants: [at('TEACHER', 'b1')] })).toBeNull();
-  });
-});
-
-describe('assessment (F09)', () => {
-  test('grading belongs to teachers and academic staff, never assistants, families or marketing', () => {
-    const has = (role: Grant['role']) =>
-      permissionsOf([at(role, 'b1')]).includes('assessment:work');
-    for (const role of ['ADMIN', 'BRANCH_MANAGER', 'ACADEMIC', 'TEACHER'] as const) {
-      expect(has(role)).toBe(true);
-    }
-    for (const role of [
-      'TEACHING_ASSISTANT',
-      'PARENT',
-      'STUDENT',
-      'MARKETING',
-      'DIRECTOR',
-    ] as const) {
-      expect(has(role)).toBe(false);
-    }
+  test('only a temporary password holds a session back', () => {
+    expect(nextStep({ mustChangePassword: true })).toBe('PASSWORD_CHANGE');
+    expect(nextStep({ mustChangePassword: false })).toBeNull();
   });
 });

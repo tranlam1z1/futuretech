@@ -9,8 +9,11 @@ export const metadata: Metadata = {
 
 const LINKS = [
   { href: '/teacher', label: 'Tổng quan' },
+  { href: '/teacher/notifications', label: 'Thông báo' },
+  { href: '/teacher/classes', label: 'Lớp của tôi' },
   { href: '/teacher/schedule', label: 'Lịch dạy' },
-  { href: '/staff/curriculum', label: 'Chương trình' },
+  { href: '/staff/curriculum', label: 'Bài giảng và học liệu' },
+  { href: '/staff/reports', label: 'Báo cáo tiến độ' },
 ];
 
 export default function Layout({ children }: { children: ReactNode }) {

@@ -32,7 +32,7 @@ const publish = (page: { id: string; version: number }, cookie = asAdmin) =>
 
 beforeAll(async () => {
   h = await startApp();
-  asAdmin = await signInAs(h, await createUser(h, { grants: [{ role: 'ADMIN' }], mfa: true }));
+  asAdmin = await signInAs(h, await createUser(h, { grants: [{ role: 'ADMIN' }] }));
   asEditor = await signIn(h, (await createUser(h, { grants: [{ role: 'EDITOR' }] })).email);
   asMarketing = await signIn(h, (await createUser(h, { grants: [{ role: 'MARKETING' }] })).email);
   branch = await h.prisma.branch.create({

@@ -37,7 +37,7 @@ type Detail = ReturnType<typeof assignmentDetailSchema.parse>;
 function itemsOf(a: Detail): { key: string; label: string; max: number }[] {
   if (a.kind === 'QUIZ') {
     return a.questions
-      .filter((q) => q.kind === 'ESSAY')
+      .filter((q) => q.kind === 'ESSAY' || q.kind === 'CODE')
       .map((q) => ({ key: q.id, label: q.prompt, max: q.points }));
   }
   return (a.rubric ?? []).map((c) => ({ key: c.name, label: c.name, max: c.max }));

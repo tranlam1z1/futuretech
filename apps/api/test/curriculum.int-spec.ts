@@ -29,7 +29,7 @@ beforeAll(async () => {
   const branch = await h.prisma.branch.create({ data: { code: code(), name: 'Giả lập' } });
   const staff = (role: 'ACADEMIC' | 'TEACHER' | 'TEACHING_ASSISTANT') =>
     createUser(h, { grants: [{ role, branchId: branch.id }] });
-  const admin = await createUser(h, { grants: [{ role: 'ADMIN' }], mfa: true });
+  const admin = await createUser(h, { grants: [{ role: 'ADMIN' }] });
   asAdmin = await signInAs(h, admin);
   asAcademic = await signIn(h, (await staff('ACADEMIC')).email);
   teacher = await staff('TEACHER');
@@ -335,7 +335,6 @@ describe('review hardening', () => {
     const branch = await h.prisma.branch.create({ data: { code: code(), name: 'B' } });
     const both = await createUser(h, {
       grants: [{ role: 'DIRECTOR' }, { role: 'TEACHER', branchId: branch.id }],
-      mfa: true,
     });
     const cookie = await signInAs(h, both);
     await get(`/courses/${courseId}`, cookie).expect(200);

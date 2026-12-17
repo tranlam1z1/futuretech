@@ -3,7 +3,6 @@ import request from 'supertest';
 import {
   call,
   createUser,
-  currentCode,
   type Harness,
   PASSWORD,
   sessionCookie,
@@ -167,76 +166,10 @@ describe('forced password change', () => {
   });
 });
 
-describe('second factor', () => {
-  it('is enrolled before a privileged account can work', async () => {
+describe('privileged accounts', () => {
+  it('work after the password alone', async () => {
     const user = await createUser(h, { grants: [{ role: 'ADMIN' }] });
-    const res = await login(user.email).expect(200, { nextStep: 'MFA_ENROLL' });
-    const cookie = sessionCookie(res);
-
-    const enrol = await call(h, 'post', '/auth/mfa/enroll', cookie).expect(200);
-    expect(enrol.body.otpauthUrl).toContain(`secret=${enrol.body.secret}`);
-    expect(enrol.body.qrDataUrl).toMatch(/^data:image\/png;base64,/);
-    const stored = await h.prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-    expect(stored.mfaSecret).not.toContain(enrol.body.secret);
-    expect(stored.mfaEnabledAt).toBeNull();
-
-    const confirm = (code: string) => call(h, 'post', '/auth/mfa/confirm', cookie).send({ code });
-    await confirm('000000' === currentCode(enrol.body.secret) ? '111111' : '000000').expect(401);
-    const done = await confirm(currentCode(enrol.body.secret)).expect(200);
-    expect(done.body.recoveryCodes).toHaveLength(10);
-
-    await me(cookie).expect(401);
-    const profile = await me(sessionCookie(done)).expect(200);
-    expect(profile.body.nextStep).toBeNull();
-  });
-
-  it('cannot be enrolled by an account that is not asked to', async () => {
-    const user = await createUser(h);
-    const cookie = await signIn(h, user.email);
-    await call(h, 'post', '/auth/mfa/enroll', cookie).expect(403);
-  });
-
-  it('cannot be skipped or replaced by enrolled accounts', async () => {
-    const user = await createUser(h, { mfa: true, mustChangePassword: true });
-    const res = await login(user.email).expect(200, { nextStep: 'MFA_VERIFY' });
-    const cookie = sessionCookie(res);
-    await call(h, 'post', '/auth/mfa/enroll', cookie).expect(403);
-    await call(h, 'post', '/auth/password', cookie)
-      .send({ currentPassword: PASSWORD, newPassword })
-      .expect(403);
-  });
-
-  it('refuses the same code twice', async () => {
-    const user = await createUser(h, { mfa: true });
-    const first = await signIn(h, user.email);
-    const second = await signIn(h, user.email);
-    const code = currentCode(user.secret!);
-    await call(h, 'post', '/auth/mfa/verify', first).send({ code }).expect(200);
-    await call(h, 'post', '/auth/mfa/verify', second).send({ code }).expect(401);
-  });
-
-  it('accepts a recovery code once', async () => {
-    const user = await createUser(h, { mfa: true });
-    await h.prisma.recoveryCode.create({
-      data: {
-        userId: user.id,
-        codeHash: createHash('sha256').update('abcde12345abcde12345').digest('hex'),
-      },
-    });
-    const use = async () =>
-      call(h, 'post', '/auth/mfa/verify', await signIn(h, user.email)).send({
-        code: 'ABCDE-12345-ABCDE-12345',
-      });
-    expect((await use()).status).toBe(200);
-    expect((await use()).status).toBe(401);
-  });
-
-  it('limits guessing', async () => {
-    const user = await createUser(h, { mfa: true });
-    const cookie = await signIn(h, user.email);
-    const wrong = currentCode(user.secret!) === '000000' ? '111111' : '000000';
-    const guess = () => call(h, 'post', '/auth/mfa/verify', cookie).send({ code: wrong });
-    for (let i = 0; i < 5; i++) await guess().expect(401);
-    await guess().expect(429);
+    const res = await login(user.email).expect(200, { nextStep: null });
+    await call(h, 'get', '/users', sessionCookie(res)).expect(200);
   });
 });

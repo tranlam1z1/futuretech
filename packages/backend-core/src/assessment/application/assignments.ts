@@ -20,6 +20,7 @@ import {
 
 export interface AssignmentInput {
   kind: 'QUIZ' | 'PROJECT';
+  chapterId: string | null;
   title: string;
   instructions: string | null;
   dueAt: string | null;
@@ -39,6 +40,7 @@ const view = (a: Row, counts?: { submitted: number; graded: number }) => ({
   id: a.id,
   classId: a.classId,
   kind: a.kind,
+  chapterId: a.chapterId,
   title: a.title,
   instructions: a.instructions,
   dueAt: day(a.dueAt),
@@ -71,6 +73,12 @@ async function check(db: Db, courseId: string, input: AssignmentInput) {
     if (new Set(names).size !== names.length)
       throw invalid('INVALID_RUBRIC', 'Tiêu chí bị trùng tên');
   }
+  if (
+    input.chapterId &&
+    !(await db.chapter.findFirst({ where: { id: input.chapterId, courseId } }))
+  ) {
+    throw invalid('INVALID_ASSIGNMENT', 'Chương không thuộc khóa học của lớp');
+  }
   if (input.questionIds.length > 0) {
     const found = await db.question.count({
       where: { id: { in: input.questionIds }, courseId, active: true },
@@ -86,6 +94,7 @@ async function check(db: Db, courseId: string, input: AssignmentInput) {
 
 const data = (input: AssignmentInput) => ({
   kind: input.kind,
+  chapterId: input.chapterId,
   title: input.title,
   instructions: input.instructions,
   dueAt: input.dueAt ? new Date(input.dueAt) : null,

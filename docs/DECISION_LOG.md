@@ -1,5 +1,13 @@
 # Decision Log
 
+## D-054 (2026-12-17): quyết định tạm trong đợt 5–7, chờ xác nhận
+
+Điểm lead là quy tắc cộng điểm công khai; học phí chỉ hiện công khai khi bật theo từng trang; mã lớp tạo yêu cầu thay vì ghi danh thẳng; webhook chỉ gửi mã lead, không gửi dữ liệu cá nhân; API mở dùng một loại key toàn quyền đọc khóa học, lịch và tạo lead.
+
+## D-053 (2026-12-17): đợt triển khai tự động
+
+Người dùng duyệt viết mã toàn bộ P1, P2, P3, Integration và bỏ qua kiểm thử, lint, typecheck, build. Đảo D-043 (làm thư viện media). Quyết định kỹ thuật tạm, chờ xác nhận: một bảng `site_blocks` cho mọi nội dung giới thiệu; ảnh công khai đi qua API và chỉ khi khối đang hiển thị; tên trên trang tra cứu chứng chỉ được viết tắt; PWA không có service worker để không lưu dữ liệu trẻ trên máy; nhắc lịch chạy `setInterval` trong worker, chống trùng bằng `dedupeKey`.
+
 Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nhận** (đã áp dụng ở mức đảo ngược được) · **Mở** (chưa quyết).
 
 ## D-001 — Stack và package manager
@@ -236,3 +244,37 @@ Trạng thái: **Đã xác nhận** (người dùng chốt) · **Chờ xác nh�
 ## Câu hỏi mở từ PRD chặn các phase sau
 
 Q07/D05 (chính sách trẻ em: chặn dữ liệu thật từ F01), Q02 (PSE: F11), Q04/Q05 (F06/F07), Q06 (F05/F08). Chưa câu nào chặn F00.
+
+## D-050 — Bỏ xác thực hai bước
+
+- 2026-12-17 · **Đã xác nhận** (người dùng yêu cầu). Thay D-014: mọi tài khoản đăng nhập chỉ bằng mật khẩu. Giữ cột và bảng MFA trong database. PRD NFR-03 (MFA cho quyền cao) hiện **không đạt**; PRD và Architecture không sửa.
+
+## D-051 — "Học viên cần hỗ trợ" trên bảng giáo viên
+
+- 2026-12-17 · **Chờ xác nhận**. Vắng từ 2 buổi trong 30 ngày ở lớp mình dạy.
+
+## D-052 — Ghép hồ sơ khi nhập học từ lead
+
+- 2026-12-17 · **Chờ xác nhận**. Nhân viên chọn hồ sơ; server từ chối tạo mới khi trùng họ tên + ngày sinh nếu chưa xác nhận; không tự ghép; chỉ cùng cơ sở. Giữ unique index `leads.student_id`: lead thứ hai của một học viên lưu liên kết trong sự kiện `ENROLLED`.
+
+## D-053 — Buổi bổ sung và buổi quá giờ
+
+- 2026-12-17 · **Chờ xác nhận**. Buổi bổ sung chỉ ở tương lai, không đổi học phí hay số buổi đã mua. Không đổi quy tắc giờ bắt đầu buổi (câu hỏi B1).
+
+## D-054 — Đợt triển khai không kiểm thử
+
+- 2026-12-17 · **Đã xác nhận** (người dùng). Không viết, không chạy test/lint/typecheck/build; Quality Gate giữ nguyên, mã mới ở trạng thái UNVERIFIED.
+
+## D-055 — Khung giờ học thử, điểm theo chương
+
+- 2026-12-17 · **Chờ xác nhận**. Đăng ký từ website giữ chỗ nhưng không đổi bước lead; nhân viên xác nhận. Gửi lại từ liên hệ đã có chỉ ghi sự kiện, không đổi chỗ đã giữ. Điểm theo chương = tổng điểm đạt / tổng điểm tối đa, không trọng số.
+
+## D-056 — Quyết định kỹ thuật đợt 9
+
+- 2026-12-17 · **Chờ xác nhận**.
+- Nhắn tin theo học viên: giáo viên chính của lớp đang học hoặc học vụ cơ sở viết cho phụ huynh đã xác minh; tài khoản học viên không thấy.
+- Luật phân lead chỉ thu hẹp vòng chia; không khớp thì chia như cũ.
+- ROI chỉ hiện cho người có `finance:read` toàn hệ thống.
+- Câu viết mã do giáo viên chấm; hệ thống không chạy mã.
+- Liên kết lớp trực tuyến dùng chung danh sách tên miền được duyệt của học liệu.
+- Service worker chỉ lưu trang báo mất mạng.

@@ -54,10 +54,17 @@ export function SiteSettingsForm() {
               youtube: text(f, 'youtube'),
               zalo: text(f, 'zalo'),
               tiktok: text(f, 'tiktok'),
+              messenger: text(f, 'messenger'),
             },
             menu: parseMenu(text(f, 'menu')),
             footerText: text(f, 'footerText'),
-            tracking: { ga4: text(f, 'ga4'), gtm: text(f, 'gtm'), metaPixel: text(f, 'metaPixel') },
+            tracking: {
+              ga4: text(f, 'ga4'),
+              gtm: text(f, 'gtm'),
+              metaPixel: text(f, 'metaPixel'),
+              tiktokPixel: text(f, 'tiktokPixel'),
+              googleVerification: text(f, 'googleVerification'),
+            },
           },
         });
       }}
@@ -86,7 +93,7 @@ export function SiteSettingsForm() {
       <Field label="Bản đồ (https)">
         <Input name="mapUrl" maxLength={300} defaultValue={s.mapUrl ?? ''} />
       </Field>
-      {(['facebook', 'youtube', 'zalo', 'tiktok'] as const).map((name) => (
+      {(['facebook', 'youtube', 'zalo', 'tiktok', 'messenger'] as const).map((name) => (
         <Field key={name} label={`Liên kết ${name} (https)`}>
           <Input name={name} maxLength={300} defaultValue={s.social[name] ?? ''} />
         </Field>
@@ -122,6 +129,12 @@ export function SiteSettingsForm() {
         </Field>
         <Field label="Mã Meta Pixel">
           <Input name="metaPixel" defaultValue={s.tracking.metaPixel ?? ''} />
+        </Field>
+        <Field label="Mã TikTok Pixel">
+          <Input name="tiktokPixel" defaultValue={s.tracking.tiktokPixel ?? ''} />
+        </Field>
+        <Field label="Mã xác minh Google Search Console">
+          <Input name="googleVerification" defaultValue={s.tracking.googleVerification ?? ''} />
         </Field>
       </fieldset>
       <Button type="submit" disabled={save.isPending}>

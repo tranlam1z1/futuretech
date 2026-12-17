@@ -50,6 +50,9 @@ export interface MoneyRow {
   contracted: number;
   collected: number;
   refunded: number;
+  /** Debt as of today, whatever the period. */
+  outstanding: number;
+  overdue: number;
 }
 
 export async function financeReport(ctx: IdentityContext, actor: Actor, filter: ReportFilter) {
@@ -61,7 +64,7 @@ export async function financeReport(ctx: IdentityContext, actor: Actor, filter: 
   const from = period.start.toISOString();
   const to = period.end.toISOString();
   // Added up in the database, never capped (a cap would understate money).
-  const [sums, [owed], branchRows, courseRows] = await Promise.all([
+  const [sums, debts, branchRows, courseRows] = await Promise.all([
     ctx.prisma.$queryRaw<
       {
         branchId: string;
@@ -91,15 +94,27 @@ export async function financeReport(ctx: IdentityContext, actor: Actor, filter: 
       JOIN fee_plans f ON f.id = m.fee_plan_id
       WHERE ${inBranches(Prisma.sql`m.branch_id`, branches)}
       GROUP BY m.branch_id, f.course_id`,
-    ctx.prisma.$queryRaw<{ outstanding: number; overdue: number }[]>`
-      SELECT ${owedColumns(today)} FROM (${balances(branches)}) b`,
+    ctx.prisma.$queryRaw<
+      { branchId: string; courseId: string; outstanding: number; overdue: number }[]
+    >`
+      SELECT "branchId", "courseId", ${owedColumns(today)}
+      FROM (
+        SELECT b.*, c.branch_id AS "branchId", f.course_id AS "courseId"
+        FROM (${balances(branches)}) b
+        JOIN contracts c ON c.number = b.contract_number
+        JOIN fee_plans f ON f.id = c.fee_plan_id
+      ) d
+      GROUP BY "branchId", "courseId"`,
     ctx.prisma.branch.findMany({ select: { id: true, name: true } }),
     ctx.prisma.course.findMany({ select: { id: true, name: true } }),
   ]);
 
   const group = (names: Map<string, string>) =>
     new Map<string, MoneyRow>(
-      [...names].map(([id, name]) => [id, { id, name, contracted: 0, collected: 0, refunded: 0 }]),
+      [...names].map(([id, name]) => [
+        id,
+        { id, name, contracted: 0, collected: 0, refunded: 0, outstanding: 0, overdue: 0 },
+      ]),
     );
   const byBranch = group(new Map(branchRows.map((b) => [b.id, b.name])));
   const byCourse = group(new Map(courseRows.map((c) => [c.id, c.name])));
@@ -110,9 +125,15 @@ export async function financeReport(ctx: IdentityContext, actor: Actor, filter: 
       row.refunded += s.refunded;
     }
   }
+  for (const d of debts) {
+    for (const row of [byBranch.get(d.branchId)!, byCourse.get(d.courseId)!]) {
+      row.outstanding += d.outstanding;
+      row.overdue += d.overdue;
+    }
+  }
   const used = (rows: Map<string, MoneyRow>) =>
     [...rows.values()]
-      .filter((r) => r.contracted || r.collected || r.refunded)
+      .filter((r) => r.contracted || r.collected || r.refunded || r.outstanding)
       .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   const total = (pick: (r: MoneyRow) => number) => used(byBranch).reduce((s, r) => s + pick(r), 0);
   return {
@@ -121,8 +142,8 @@ export async function financeReport(ctx: IdentityContext, actor: Actor, filter: 
       contracted: total((r) => r.contracted),
       collected: total((r) => r.collected),
       refunded: total((r) => r.refunded),
-      outstanding: owed!.outstanding,
-      overdue: owed!.overdue,
+      outstanding: total((r) => r.outstanding),
+      overdue: total((r) => r.overdue),
     },
     byBranch: used(byBranch),
     byCourse: used(byCourse),

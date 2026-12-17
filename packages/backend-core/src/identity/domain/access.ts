@@ -45,6 +45,14 @@ export type Permission =
   | 'cms:publish'
   | 'classes:read'
   | 'classes:manage'
+  /** Complaints and feedback of a branch. */
+  | 'support:work'
+  /** Marketing campaigns and their cost. */
+  | 'campaigns:manage'
+  /** Robot kits and other equipment of a branch. */
+  | 'inventory:manage'
+  /** Staff profiles and approving timesheets: organisation-wide. */
+  | 'hr:manage'
   /** Teachers and assistants: the classes they are assigned to, not the whole branch. */
   | 'schedule:own'
   | 'attendance:record'
@@ -89,6 +97,10 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     ...CMS_AUTHOR,
     'cms:publish',
     'assessment:work',
+    'support:work',
+    'campaigns:manage',
+    'inventory:manage',
+    'hr:manage',
   ],
   DIRECTOR: [
     'users:read',
@@ -110,10 +122,12 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     'reports:read',
     ...FINANCE,
     'assessment:work',
+    'support:work',
+    'inventory:manage',
   ],
   ACCOUNTANT: ['branches:read', 'classes:read', 'finance:read', 'finance:manage'],
-  ADMISSIONS: ['branches:read', ...STUDENT_STAFF, 'leads:read', 'leads:work'],
-  MARKETING: ['leads:read', 'reports:read', ...CMS_AUTHOR],
+  ADMISSIONS: ['branches:read', ...STUDENT_STAFF, 'leads:read', 'leads:work', 'support:work'],
+  MARKETING: ['leads:read', 'reports:read', ...CMS_AUTHOR, 'campaigns:manage'],
   EDITOR: [...CMS_AUTHOR],
   ACADEMIC: [
     'branches:read',
@@ -122,6 +136,8 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
     ...CLASSES,
     'attendance:record',
     'assessment:work',
+    'support:work',
+    'inventory:manage',
   ],
   TEACHER: [
     'curriculum:read',
@@ -135,7 +151,6 @@ const ROLE_PERMISSIONS: Partial<Record<Role, readonly Permission[]>> = {
   STUDENT: ['self:read'],
 };
 
-const MFA_ROLES: readonly Role[] = ['DIRECTOR', 'ADMIN', 'ACCOUNTANT'];
 const ORG_ONLY: readonly Role[] = ['DIRECTOR', 'ADMIN', 'PARENT', 'STUDENT'];
 const BRANCH_OPTIONAL: readonly Role[] = ['MARKETING', 'EDITOR'];
 
@@ -162,20 +177,9 @@ export function grantProblem({ role, branchId }: Grant): string | null {
   return null;
 }
 
-export const requiresMfa = (grants: readonly Grant[]): boolean =>
-  grants.some((grant) => MFA_ROLES.includes(grant.role));
-
-export type Step = 'MFA_VERIFY' | 'PASSWORD_CHANGE' | 'MFA_ENROLL';
+export type Step = 'PASSWORD_CHANGE';
 
 /** What a signed-in session still has to do before it is allowed to work. */
-export function nextStep(state: {
-  mfaEnabled: boolean;
-  mfaVerified: boolean;
-  mustChangePassword: boolean;
-  grants: readonly Grant[];
-}): Step | null {
-  if (state.mfaEnabled && !state.mfaVerified) return 'MFA_VERIFY';
-  if (state.mustChangePassword) return 'PASSWORD_CHANGE';
-  if (!state.mfaEnabled && requiresMfa(state.grants)) return 'MFA_ENROLL';
-  return null;
+export function nextStep(state: { mustChangePassword: boolean }): Step | null {
+  return state.mustChangePassword ? 'PASSWORD_CHANGE' : null;
 }

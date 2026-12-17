@@ -288,6 +288,17 @@ export async function getContract(ctx: IdentityContext, actor: Actor, id: string
   return load(ctx.prisma, id);
 }
 
+/** By student name, or by contract number when the text is one. */
+const matches = (search: string): Prisma.ContractWhereInput[] => [
+  // Prisma leaves % and _ as wildcards in `contains`.
+  {
+    enrollment: {
+      student: { name: { contains: search.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' } },
+    },
+  },
+  ...(/^\d{1,9}$/.test(search) ? [{ number: Number(search) }] : []),
+];
+
 export async function listContracts(
   ctx: IdentityContext,
   actor: Actor,
@@ -295,6 +306,7 @@ export async function listContracts(
     status?: 'DRAFT' | 'CONFIRMED' | 'CANCELLED';
     classId?: string;
     branchId?: string;
+    search?: string;
   },
 ) {
   const scope = requireScope(actor, 'finance:read');
@@ -303,6 +315,7 @@ export async function listContracts(
     branchId: filter.branchId ?? inScope(scope),
     status: filter.status,
     classId: filter.classId,
+    OR: filter.search ? matches(filter.search) : undefined,
   };
   const [rows, total] = await ctx.prisma.$transaction([
     ctx.prisma.contract.findMany({

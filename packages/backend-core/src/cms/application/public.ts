@@ -32,6 +32,8 @@ function shape(row: Row & { published: object; publishedAt: Date }) {
     seoTitle: live.seoTitle,
     seoDescription: live.seoDescription,
     publishedAt: row.publishedAt.toISOString(),
+    category: row.category,
+    tags: row.tags,
     course: row.course
       ? {
           name: row.course.name,
@@ -57,9 +59,20 @@ const liveWhere = {
 
 export async function listPublicPages(
   ctx: IdentityContext,
-  query: { kind: 'POST' | 'COURSE'; page: number; pageSize: number },
+  query: {
+    kind: 'POST' | 'COURSE';
+    page: number;
+    pageSize: number;
+    category?: string;
+    tag?: string;
+  },
 ) {
-  const where = { ...liveWhere, kind: query.kind };
+  const where = {
+    ...liveWhere,
+    kind: query.kind,
+    ...(query.category ? { category: query.category } : {}),
+    ...(query.tag ? { tags: { has: query.tag } } : {}),
+  };
   const [rows, total] = await ctx.prisma.$transaction([
     ctx.prisma.sitePage.findMany({
       where,

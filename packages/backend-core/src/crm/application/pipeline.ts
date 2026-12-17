@@ -1,4 +1,5 @@
 import { recordAudit } from '../../identity/application/audit.js';
+import { notifyUser } from '../../notifications/application/notify.js';
 import type { IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
 import { requireScope } from '../../identity/application/users.js';
@@ -70,6 +71,13 @@ export async function assignLead(
       from: lead.assigneeId,
       to: input.assigneeId,
     });
+    if (input.assigneeId && input.assigneeId !== actor.userId) {
+      await notifyUser(tx, input.assigneeId, {
+        title: 'Bạn được giao lead',
+        body: `Lead #${lead.number} · ${lead.parentName}`,
+        dedupeKey: `lead-assigned:${id}:${input.version}`,
+      });
+    }
     await recordAudit(tx, meta, {
       actorId: actor.userId,
       action: 'lead.assigned',
@@ -123,7 +131,8 @@ export async function mergeLead(
     const from = await findLead(tx, actor, id, 'leads:assign');
     const into = await findLead(tx, actor, intoId, 'leads:assign');
     if (from.branchId !== into.branchId) throw invalid('INVALID_MERGE', 'Chỉ gộp lead cùng cơ sở');
-    if (from.studentId) throw conflict('INVALID_MERGE', 'Lead đã nhập học không gộp được');
+    if (from.studentId || from.stage === 'ENROLLED')
+      throw conflict('INVALID_MERGE', 'Lead đã nhập học không gộp được');
     const known = await tx.leadTrial.findMany({
       where: { leadId: into.id },
       select: { sessionId: true },

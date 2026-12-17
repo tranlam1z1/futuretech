@@ -6,6 +6,9 @@ import { sessionItem } from '../../academic/application/classes.js';
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
 const VN_OFFSET = 7 * HOUR;
+/** Pending D-051: what counts as a student who needs support. */
+const SUPPORT_DAYS = 30;
+const SUPPORT_ABSENCES = 2;
 
 const include = { class: true, room: true, teacher: true } as const;
 
@@ -71,7 +74,69 @@ export async function teacherDashboard(ctx: IdentityContext, actor: Actor) {
     _count: { _all: true },
   });
   const taken = new Map(taking.map((t) => [t.classId, t._count._all]));
+  const [unfinished, waiting, absent] = await Promise.all([
+    ctx.prisma.classSession.findMany({
+      where: { AND: [mine, { status: 'TEACHING', endsAt: { lt: new Date(now) } }] },
+      include,
+      orderBy: { startsAt: 'asc' },
+      take: 50,
+    }),
+    // Grading belongs to the main teacher of a class, not to assistants.
+    ctx.prisma.assignment.findMany({
+      where: {
+        class: { AND: [ownClasses(actor), { teacherId: actor.userId }] },
+        submissions: { some: { status: 'SUBMITTED' } },
+      },
+      select: {
+        id: true,
+        title: true,
+        class: { select: { name: true } },
+        _count: { select: { submissions: { where: { status: 'SUBMITTED' } } } },
+      },
+      orderBy: { dueAt: 'asc' },
+      take: 50,
+    }),
+    ctx.prisma.attendance.findMany({
+      where: {
+        status: { in: ['ABSENT_EXCUSED', 'ABSENT_UNEXCUSED'] },
+        session: {
+          class: ownClasses(actor),
+          startsAt: { gte: new Date(now - SUPPORT_DAYS * DAY) },
+        },
+        enrollment: { status: 'ACTIVE' },
+      },
+      select: {
+        studentId: true,
+        student: { select: { name: true } },
+        session: { select: { classId: true, class: { select: { name: true } } } },
+      },
+    }),
+  ]);
+  const absences = new Map<
+    string,
+    { studentId: string; name: string; classId: string; className: string; absences: number }
+  >();
+  for (const a of absent) {
+    const key = `${a.session.classId}:${a.studentId}`;
+    absences.set(key, {
+      studentId: a.studentId,
+      name: a.student.name,
+      classId: a.session.classId,
+      className: a.session.class.name,
+      absences: (absences.get(key)?.absences ?? 0) + 1,
+    });
+  }
   return {
+    unfinished: unfinished.map((s) => sessionItem(s.class, s)),
+    toGrade: waiting.map((a) => ({
+      assignmentId: a.id,
+      title: a.title,
+      className: a.class.name,
+      waiting: a._count.submissions,
+    })),
+    needSupport: [...absences.values()]
+      .filter((s) => s.absences >= SUPPORT_ABSENCES)
+      .sort((a, b) => b.absences - a.absences),
     today: today.map((s) => sessionItem(s.class, s)),
     pendingAttendance: pending.map((s) => sessionItem(s.class, s)),
     withoutLesson: soon.map((s) => sessionItem(s.class, s)),

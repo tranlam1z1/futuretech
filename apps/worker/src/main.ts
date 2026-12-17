@@ -1,4 +1,10 @@
-import { loadDotEnv, logRedactPaths, parseEnv, workerEnvSchema } from '@futuretech/backend-core';
+import {
+  createReminderJob,
+  loadDotEnv,
+  logRedactPaths,
+  parseEnv,
+  workerEnvSchema,
+} from '@futuretech/backend-core';
 import { Worker } from 'bullmq';
 import { pino } from 'pino';
 import { processSmoke } from './processors/smoke.js';
@@ -18,6 +24,17 @@ worker.on('failed', (job, err) =>
 );
 worker.on('error', (err) => log.error({ err }, 'worker error'));
 
+const REMINDER_INTERVAL_MS = 15 * 60_000;
+const reminders = createReminderJob(env.DATABASE_URL);
+// Safe to repeat or run on several workers: every notice has a unique key per recipient.
+const remind = () =>
+  reminders
+    .run()
+    .then((sent) => log.info({ sent }, 'reminders done'))
+    .catch((err: unknown) => log.error({ err }, 'reminders failed'));
+void remind();
+setInterval(() => void remind(), REMINDER_INTERVAL_MS).unref();
+
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 async function shutdown(signal: string): Promise<void> {
@@ -27,6 +44,7 @@ async function shutdown(signal: string): Promise<void> {
   try {
     await worker.close(); // waits for the active job
     await connection.quit();
+    await reminders.close();
     process.exit(0);
   } catch (err) {
     log.error({ err }, 'shutdown failed');

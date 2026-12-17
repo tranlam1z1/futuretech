@@ -39,3 +39,14 @@ body {
   overflow-x: auto;
   padding: 0.75rem;
 }
+
+/* Printing shows the page content without site or app chrome. */
+@media print {
+  header,
+  footer,
+  nav,
+  aside,
+  .no-print {
+    display: none !important;
+  }
+}

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Prisma } from '@futuretech/database';
 import type { Db, IdentityContext } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
@@ -87,6 +88,11 @@ export async function listOwnAssignments(ctx: IdentityContext, actor: Actor) {
   };
 }
 
+const mixed = (options: readonly string[], seed: string): string[] => {
+  const rank = (value: string) => createHash('sha256').update(`${seed}:${value}`).digest('hex');
+  return [...options].sort((a, b) => rank(a).localeCompare(rank(b)));
+};
+
 /** Question text and choices only: never the key, and never before the attempt has started. */
 function shown(assignment: Prisma.AssignmentGetPayload<object>, attempt: SubRow | undefined) {
   if (assignment.kind !== 'QUIZ' || !attempt) return [];
@@ -96,7 +102,16 @@ function shown(assignment: Prisma.AssignmentGetPayload<object>, attempt: SubRow 
   return attempt.order.flatMap((id) => {
     const q = byId.get(id);
     return q
-      ? [{ id: q.id, kind: q.kind, prompt: q.prompt, options: q.options, points: q.points }]
+      ? [
+          {
+            id: q.id,
+            kind: q.kind,
+            prompt: q.prompt,
+            // Stored order is the key: mix it, the same way every time for this attempt.
+            options: q.kind === 'ORDERING' ? mixed(q.options, attempt.id) : q.options,
+            points: q.points,
+          },
+        ]
       : [];
   });
 }

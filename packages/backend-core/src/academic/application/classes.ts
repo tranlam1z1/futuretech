@@ -1,3 +1,5 @@
+import { activeHosts } from '../../teaching/application/hosts.js';
+import { isAllowed } from '../../teaching/domain/hosts.js';
 import type { Prisma } from '@futuretech/database';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { Db, IdentityContext, RequestMeta } from '../../identity/application/context.js';
@@ -246,12 +248,13 @@ export async function getClass(ctx: IdentityContext, actor: Actor, id: string) {
         overrides: manages ? e.overrides : [],
         reason: manages ? e.reason : null,
       })),
+    meetingUrl: klass.meetingUrl,
     canManage: manages,
   };
 }
 
 export function sessionItem(
-  klass: { id: string; name: string; code: string },
+  klass: { id: string; name: string; code: string; meetingUrl?: string | null },
   s: {
     id: string;
     number: number;
@@ -279,6 +282,7 @@ export function sessionItem(
     teacherName: s.teacher.name,
     status: s.status,
     version: s.version,
+    meetingUrl: klass.meetingUrl ?? null,
   };
 }
 
@@ -286,9 +290,19 @@ export async function updateClass(
   ctx: IdentityContext,
   actor: Actor,
   id: string,
-  input: { name: string; capacity: number; active: boolean; version: number },
+  input: {
+    name: string;
+    capacity: number;
+    active: boolean;
+    version: number;
+    meetingUrl?: string | null;
+  },
   meta: RequestMeta,
 ) {
+  // Children follow this link, so it must be on the same allowlist as lesson links.
+  if (input.meetingUrl && !isAllowed(input.meetingUrl, await activeHosts(ctx.prisma))) {
+    throw conflict('HOST_NOT_ALLOWED', 'Tên miền của liên kết chưa được quản trị viên duyệt');
+  }
   await ctx.prisma.$transaction(async (tx) => {
     await lockClasses(tx, id); // an enrolment in flight has read the old capacity
     const klass = await findClass(tx, actor, id);
@@ -373,4 +387,60 @@ export async function setClassTeachers(
     return asScheduleConflict(error);
   }
   return getClass(ctx, actor, id);
+}
+
+/** An extra session outside the weekly rules. Tuition and purchased sessions do not change. */
+export async function addSession(
+  ctx: IdentityContext,
+  actor: Actor,
+  classId: string,
+  input: { startsAt: string; endsAt: string; roomId: string; teacherId: string },
+  meta: RequestMeta,
+) {
+  const startsAt = new Date(input.startsAt);
+  const endsAt = new Date(input.endsAt);
+  if (!(startsAt < endsAt)) throw invalid('INVALID_RANGE', 'Giờ kết thúc phải sau giờ bắt đầu');
+  if (startsAt.getTime() <= Date.now()) {
+    throw invalid('INVALID_RANGE', 'Buổi bổ sung phải ở tương lai');
+  }
+  try {
+    await ctx.prisma.$transaction(async (tx) => {
+      await lockClasses(tx, classId); // the next session number is read below
+      const klass = await findClass(tx, actor, classId);
+      requireManage(actor, klass.branchId);
+      if (!klass.active) throw conflict('CLASS_INACTIVE', 'Lớp đã ngừng');
+      await checkRooms(tx, klass.branchId, [input.roomId]);
+      const teacher = await tx.user.count({
+        where: {
+          id: input.teacherId,
+          disabledAt: null,
+          grants: {
+            some: { role: { in: ['TEACHER', 'TEACHING_ASSISTANT'] }, branchId: klass.branchId },
+          },
+        },
+      });
+      if (!teacher)
+        throw invalid('INVALID_TEACHER', 'Giáo viên không thuộc cơ sở này hoặc đã ngừng');
+      const slot = { startsAt, endsAt, roomId: input.roomId, teacherId: input.teacherId };
+      const found = await findConflict(tx, [slot]);
+      if (found) throw scheduleConflict([found]);
+      const last = await tx.classSession.aggregate({
+        where: { classId },
+        _max: { number: true },
+      });
+      const session = await tx.classSession.create({
+        data: { ...slot, classId, number: (last._max.number ?? 0) + 1 },
+      });
+      await recordAudit(tx, meta, {
+        actorId: actor.userId,
+        action: 'session.added',
+        objectType: 'session',
+        objectId: session.id,
+        branchId: klass.branchId,
+      });
+    });
+  } catch (error) {
+    return asScheduleConflict(error);
+  }
+  return getClass(ctx, actor, classId);
 }

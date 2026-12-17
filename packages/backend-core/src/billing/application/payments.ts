@@ -155,33 +155,47 @@ function statusFilter(status: ReceivableStatus, today: string): Prisma.Sql {
 export async function listReceivables(
   ctx: IdentityContext,
   actor: Actor,
-  filter: Page & { status?: ReceivableStatus; branchId?: string },
+  filter: Page & { status?: ReceivableStatus; branchId?: string; search?: string },
 ) {
   const scope = requireScope(actor, 'finance:read');
   if (filter.branchId && !reaches(scope, filter.branchId)) throw notFound();
   const branches = filter.branchId ? { in: [filter.branchId] } : inScope(scope);
   const today = vnToday();
+  // strpos, not LIKE: what was typed is never a pattern.
+  const searched = filter.search
+    ? Prisma.sql`contract_number IN (SELECT c.number FROM contracts c
+        JOIN enrollments e ON e.id = c.enrollment_id JOIN students s ON s.id = e.student_id
+        WHERE strpos(lower(s.name), lower(${filter.search})) > 0
+          OR c.number::text = ${filter.search})`
+    : Prisma.sql`TRUE`;
   const matching = Prisma.sql`(${balances(branches)}) b
-    WHERE ${filter.status ? statusFilter(filter.status, today) : Prisma.sql`TRUE`}`;
+    WHERE ${filter.status ? statusFilter(filter.status, today) : Prisma.sql`TRUE`}
+      AND ${searched}`;
   const { skip, take } = paging(filter);
   // Status is derived from payments, so the database filters, counts and adds up.
-  const [[sums], ids] = await Promise.all([
-    ctx.prisma.$queryRaw<{ total: number; outstanding: number; overdue: number }[]>`
-      SELECT COUNT(*)::int AS total, ${owedColumns(today)} FROM ${matching}`,
-    ctx.prisma.$queryRaw<{ id: string }[]>`
+  const { sums, found, net } = await ctx.prisma.$transaction(
+    async (tx) => {
+      const [sums] = await tx.$queryRaw<{ total: number; outstanding: number; overdue: number }[]>`
+      SELECT COUNT(*)::int AS total, ${owedColumns(today)} FROM ${matching}`;
+      const ids = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM ${matching}
-      ORDER BY due_date, contract_number, seq LIMIT ${take} OFFSET ${skip}`,
-  ]);
-  const found = await ctx.prisma.receivable.findMany({
-    where: { id: { in: ids.map((r) => r.id) } },
-    include: {
-      contract: { include: { enrollment: { include: { student: { select: { name: true } } } } } },
+      ORDER BY due_date, contract_number, seq LIMIT ${take} OFFSET ${skip}`;
+      const found = await tx.receivable.findMany({
+        where: { id: { in: ids.map((r) => r.id) } },
+        include: {
+          contract: {
+            include: { enrollment: { include: { student: { select: { name: true } } } } },
+          },
+        },
+        orderBy: [{ dueDate: 'asc' }, { contract: { number: 'asc' } }, { seq: 'asc' }],
+      });
+      const net = await netPaid(
+        tx,
+        found.map((r) => r.id),
+      );
+      return { sums, found, net };
     },
-    orderBy: [{ dueDate: 'asc' }, { contract: { number: 'asc' } }, { seq: 'asc' }],
-  });
-  const net = await netPaid(
-    ctx.prisma,
-    found.map((r) => r.id),
+    { isolationLevel: 'RepeatableRead' },
   );
   const classes = await ctx.prisma.schoolClass.findMany({
     where: { id: { in: [...new Set(found.map((r) => r.contract.classId))] } },

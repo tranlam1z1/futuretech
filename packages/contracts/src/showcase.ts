@@ -1,0 +1,98 @@
+import { z } from 'zod';
+
+export const BLOCK_KINDS = [
+  'BANNER',
+  'ANNOUNCEMENT',
+  'GALLERY',
+  'TESTIMONIAL',
+  'STUDENT_WORK',
+  'EVENT',
+  'JOB',
+  'PARTNER',
+  'PRODUCT',
+  'TEACHER',
+  'FAQ',
+] as const;
+export const blockKindSchema = z.enum(BLOCK_KINDS);
+export type BlockKind = z.infer<typeof blockKindSchema>;
+
+/** A path of this site or an https address: never `javascript:` or a protocol-relative URL. */
+const linkSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .regex(/^(\/(?!\/)|https:\/\/)\S*$/, 'Liên kết phải bắt đầu bằng / hoặc https://');
+
+export const blockInputSchema = z.object({
+  kind: blockKindSchema,
+  title: z.string().trim().min(1).max(150),
+  body: z.string().trim().max(2000).default(''),
+  link: linkSchema.nullable().default(null),
+  mediaId: z.uuid().nullable().default(null),
+  sort: z.number().int().min(0).max(9999).default(0),
+  published: z.boolean().default(false),
+  startsAt: z.iso.datetime().nullable().default(null),
+  endsAt: z.iso.datetime().nullable().default(null),
+});
+export type BlockInput = z.infer<typeof blockInputSchema>;
+
+export const updateBlockSchema = blockInputSchema.extend({ version: z.number().int().min(1) });
+export type UpdateBlockInput = z.infer<typeof updateBlockSchema>;
+
+export const blockViewSchema = z.object({
+  id: z.uuid(),
+  kind: blockKindSchema,
+  title: z.string(),
+  body: z.string(),
+  link: z.string().nullable(),
+  mediaId: z.uuid().nullable(),
+  mediaType: z.string().nullable(),
+  mediaAlt: z.string().nullable(),
+  sort: z.number(),
+  published: z.boolean(),
+  startsAt: z.string().nullable(),
+  endsAt: z.string().nullable(),
+  version: z.number(),
+});
+export type BlockView = z.infer<typeof blockViewSchema>;
+export const blockListSchema = z.object({ items: z.array(blockViewSchema) });
+export const blockQuerySchema = z.object({ kind: blockKindSchema.optional() });
+
+export const MEDIA_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'video/mp4'] as const;
+export const createMediaSchema = z.object({
+  fileName: z.string().trim().min(1).max(200),
+  mimeType: z.enum(MEDIA_TYPES),
+  size: z.number().int().min(1),
+  /** Screen readers and search engines read this: required, not optional. */
+  alt: z.string().trim().min(1).max(200),
+});
+export type CreateMediaInput = z.infer<typeof createMediaSchema>;
+export const mediaUploadSchema = z.object({ id: z.uuid(), uploadUrl: z.string() });
+export const mediaViewSchema = z.object({
+  id: z.uuid(),
+  fileName: z.string(),
+  mimeType: z.string(),
+  size: z.number(),
+  alt: z.string(),
+  createdAt: z.string(),
+});
+export const mediaListSchema = z.object({ items: z.array(mediaViewSchema) });
+
+export const subscribeSchema = z.object({
+  email: z.email().max(200).toLowerCase(),
+  consent: z.literal(true, { error: 'Cần đồng ý nhận bản tin' }),
+  /** Honeypot: people never see it. */
+  website: z.string().max(0).optional(),
+});
+export type SubscribeInput = z.infer<typeof subscribeSchema>;
+
+export const certificateCheckSchema = z.object({
+  code: z.string(),
+  valid: z.boolean(),
+  /** Initials and given name only: the page is public and the holder is a child. */
+  studentName: z.string(),
+  courseName: z.string(),
+  issuedAt: z.string(),
+  revokedAt: z.string().nullable(),
+});
+export type CertificateCheck = z.infer<typeof certificateCheckSchema>;

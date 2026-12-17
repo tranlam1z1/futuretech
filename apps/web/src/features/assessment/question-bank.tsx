@@ -33,6 +33,7 @@ function bodyOf(kind: Question['kind'], form: FormData) {
   }
   if (kind === 'TRUE_FALSE') return { ...base, options: [], answer: text('truth') === 'true' };
   if (kind === 'FILL_BLANK') return { ...base, options: [], answer: lines(text('accepted')) };
+  if (kind === 'ORDERING') return { ...base, options: lines(text('steps')), answer: null };
   return { ...base, options: [], answer: null };
 }
 
@@ -129,6 +130,17 @@ function QuestionDialog({
               required
               rows={3}
               defaultValue={answers.join('\n')}
+              className="w-full rounded-md border border-border bg-surface p-3 text-sm"
+            />
+          </Field>
+        )}
+        {kind === 'ORDERING' && (
+          <Field label="Các bước theo đúng thứ tự" hint="Mỗi dòng một bước, từ 2 đến 8 dòng">
+            <textarea
+              name="steps"
+              required
+              rows={4}
+              defaultValue={question?.options.join('\n')}
               className="w-full rounded-md border border-border bg-surface p-3 text-sm"
             />
           </Field>

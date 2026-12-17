@@ -10,7 +10,6 @@ const user = {
   phone: null,
   disabled: false,
   mustChangePassword: false,
-  mfaEnabled: false,
   version: 1,
   roles: [],
 };

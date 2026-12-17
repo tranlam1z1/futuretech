@@ -1,11 +1,43 @@
 # Project Status
 
-Cập nhật: 2026-12-16
+## Kiểm biên dịch đợt 9 (2026-12-17, người dùng cho phép)
+
+- DB mới `futuretech_w9`: `db:migrate:deploy` áp dụng sạch toàn bộ migration; `prisma migrate diff` so với schema: rỗng.
+- `turbo run typecheck`: 10/10 task exit 0. `npm run build`: 6/6 task exit 0.
+- Lỗi đã sửa: sai đường dẫn import ở 4 trang `staff/{campaigns,equipment,forum,tickets}`.
+- Chưa chạy: test, lint, `tsc -p tests/tsconfig.json`, ứng dụng. Trạng thái requirement giữ nguyên.
+- Các câu "chưa typecheck, build" và "migration chưa áp dụng" ở phần dưới là trạng thái trước mục này (DB dev `futuretech` vẫn chưa áp dụng).
+
+## Đợt 9 (2026-12-17, UNVERIFIED)
+
+DONE 26/143 (không đổi); UNVERIFIED 23; PARTIAL 71; TODO 16; BLOCKED 7. DONE + UNVERIFIED 49/143 = 34,3% (P1 39/76 = 51,3%). 18 migration chờ áp dụng. Chưa typecheck, build, test, chạy.
+
+## Đợt tự động 2026-12-17 (UNVERIFIED)
+
+Thêm mã cho khoảng 45 requirement (gồm P2, P3), phần lớn mới phủ một phần phạm vi PRD. Chưa typecheck, build, test, chạy; không requirement nào được đánh DONE từ đợt này. Chi tiết: `AUTONOMOUS_TASK_QUEUE.md`. Testing: DEFERRED. Chưa Production Ready.
+
+Đợt 8 cùng ngày: thêm khung giờ học thử, điểm theo chương, NPS, giáo viên/FAQ, vá SSRF webhook. UNVERIFIED; 13 migration chưa áp dụng. Vẫn còn TODO (WEB-26) và PARTIAL.
+
+Cập nhật: 2026-12-17
+
+## Tiến độ mã nguồn (đánh giá 2026-12-17, sau đợt 8)
+
+Chi tiết: [PROJECT_PROGRESS_REPORT.md](PROJECT_PROGRESS_REPORT.md). Chấm trên giấy; không chạy test, lint, typecheck, build.
+
+| Chỉ số                       | Giá trị                                        |
+| ---------------------------- | ---------------------------------------------- |
+| Requirement DONE, toàn dự án | 26/143 = 18,2%                                 |
+| P1 / P2 / P3 DONE            | 26/76 · 0/39 · 0/14                            |
+| UNVERIFIED (đợt tự động)     | 18                                             |
+| PARTIAL / TODO / BLOCKED     | 75 / 17 / 7                                    |
+| Task phát triển DONE         | F00–F12 35/56 = 62,5%; toàn plan 35/87 = 40,2% |
+
+Đợt C1, H1–H5: **REVIEW**. Kiểm thử 2026-12-17, local: lint, typecheck, format:check, build exit 0; unit: backend-core 208, web 114, api 7, ui 3; integration: database 29, api 300, worker 2 (DB mới `futuretech_c1h5`); E2E 34 passed, 2 skipped (DB mới `futuretech_e2e_c1h5`, TZ=UTC). Lần đỏ đã gặp: integration `teaching` timeout 5000 ms ở `beforeAll` (chạy riêng và chạy lại đều xanh); E2E `assessment` một lần chậm ở bước lưu gói học phí (chạy lại 34/34). Chưa viết test riêng cho API mới (thêm buổi, buổi vắng, buổi học bù, gợi ý hồ sơ, tình trạng ghi danh); chưa UAT. PRD NFR-03 không đạt (MFA đã bỏ, D-050). Còn mở: B1 (buổi quá giờ).
 
 ## Giai đoạn hiện tại
 
 **F07 — Học phí và hợp đồng: code xong, REVIEW** (chờ demo/UAT; D-048 đã xác nhận, D-049 chờ xác nhận). Nhánh `feat/F07-billing`.
-PRD ID hoàn thành: 0/143.
+PRD ID đã nghiệm thu: 0/143 (khác với “DONE về mã” ở trên).
 
 ## Phase trước
 
@@ -53,22 +85,28 @@ Lần đỏ đã gặp, chạy lại thì xanh, chưa rõ nguyên nhân: (1) m�
 
 Security review độc lập (bản sửa F07 và phân trang): không CRITICAL/HIGH/MEDIUM, 3 LOW; đã sửa 2, còn 1 (xem Tồn đọng). Hai bản sửa đó chưa được review lại.
 
+## Bổ sung F07: tìm kiếm (2026-12-16, chưa commit)
+
+Ô tìm theo tên học viên hoặc số hợp đồng cho `/staff/contracts` và `/staff/receivables` (tổng tiền theo kết quả tìm); tổng và dòng công nợ đọc trong một snapshot `RepeatableRead`.
+
+Đã chạy: lint, typecheck, format:check, build: exit 0 · unit: backend-core 223, web 115, api 7, ui 3 · integration 309/309 (DB mới `futuretech_f07s`) · E2E 34 passed, 2 skipped (DB mới `futuretech_e2e_f07s2`, TZ=UTC). Chưa chạy gitleaks (chạy trước khi commit). Review độc lập bản diff và code billing hiện tại: không CRITICAL/HIGH/MEDIUM; một nghi vấn (`page` rất lớn gây 500) đã kiểm bằng test, trả 200. Chưa test tự động cho tính nhất quán snapshot.
+
 ## Tồn đọng
 
-- F07: danh sách hợp đồng và công nợ chưa có ô tìm kiếm; tổng và dòng của danh sách công nợ đọc bằng các truy vấn rời, có thể lệch nhau khi đang thu tiền đồng thời (chỉ ảnh hưởng hiển thị).
+- Traceability chưa có mục cho F09–F12.
+
 - F07: chính sách hoàn phí/bảo lưu/chuyển lớp chưa chốt (Q04); bảng giá và ưu đãi thật chưa có (Q05); chưa combo, ưu đãi tự động, hóa đơn điện tử (CRM-27), thanh toán online, ký số, nhắc nợ, cổng phụ huynh xem học phí (LMS-39/40), tư vấn viên lập hợp đồng.
-- F12: chưa báo cáo tài chính (CRM-41), doanh thu/CAC (F07, chi phí chiến dịch CRM-08), xuất Excel/PDF và gửi định kỳ (CRM-42), drill-down, báo cáo tiến độ theo khóa (có theo lớp ở F11), pilot/UAT thật. Định nghĩa KPI đã được xác nhận cùng D-047.
+- F12: chưa doanh thu theo tư vấn viên, CAC (chi phí chiến dịch CRM-08), xuất Excel/PDF và gửi định kỳ (CRM-42), drill-down, báo cáo tiến độ theo khóa (có theo lớp ở F11), pilot/UAT thật. Định nghĩa KPI đã được xác nhận cùng D-047.
 - F11: chưa đọc cột PSE ONE (Q02), chưa nhập lớp/công nợ (F07), chưa webhook và API mở có khóa, chưa diễn tập hoàn tác lô nhập, chưa nhập Google Sheets trực tiếp (chỉ CSV), xuất chỉ học viên, báo cáo chưa có "thời gian học" và chưa lọc theo khóa/cơ sở trên UI.
 - F10: chưa email/Zalo ZNS/SMS (CRM-17, INT-04, INT-13), chưa nhắn tin giáo viên–phụ huynh, ảnh/video trong báo cáo, nhắc lịch, báo đã đọc theo kênh, outbox/thử lại (chưa cần vì chỉ có kênh trong ứng dụng).
 - F09: chưa câu kéo thả và mã code (cần môi trường chạy riêng), chưa tải tệp bài nộp, chưa cuộc thi/huy hiệu (LMS-30..32), chưa rubric tùy chỉnh theo khóa (LMS-28 P2), chưa file chứng chỉ PDF và kiểm tra chứng chỉ công khai, chưa nhận xét định kỳ gửi phụ huynh (F10), nộp muộn chỉ gắn cờ, trợ giảng chưa xem bài nộp.
-- UI chưa có: đổi giáo viên chính của lớp (API có), sửa phòng, sửa lớp, tạo buổi bổ sung.
 - Nhắc lịch qua Zalo/email, đồng bộ Google Calendar: chưa có tích hợp.
-- F03: chưa sửa thông tin lead trên UI (API có), chưa kéo thả thẻ (dùng ô chuyển bước), chưa chấm điểm lead (CRM-07), chưa chi phí mỗi lead (CRM-08), chưa nhắc việc qua email/Zalo, chưa bàn giao CSKH, chưa test đầu vào (GAP-01), chưa form trên website (F04).
+- F03: chưa kéo thả thẻ (dùng ô chuyển bước), chưa chấm điểm lead (CRM-07), chưa chi phí mỗi lead (CRM-08), chưa nhắc việc qua email/Zalo, chưa bàn giao CSKH, chưa test đầu vào (GAP-01), chưa cảnh báo lead tồn.
 - F04: chưa thư viện media/ảnh (WEB-29), thư viện ảnh/video, cảm nhận, chat, popup; chưa CSP; tracking BLOCKED tới khi có tài khoản; nội dung thật cần Q01/Q12; production cần `TRUST_PROXY_HOPS` ≥ 1.
 - Học viên chưa mở học liệu trên cổng học viên (LMS-41 một phần), chưa có nhật ký truy cập, SSO (INT-08).
 - Phụ huynh chưa xem điểm danh của con (LMS-38, F10).
 - Khi một ghi danh bị cho nghỉ, điểm danh cũ vẫn giữ; chưa có quy tắc hiển thị.
-- Tồn đọng F01/F02/F05: UI đổi mật khẩu/MFA, sửa phụ huynh, quét mã độc tệp, backup tự động, Dockerfile.
+- Tồn đọng F01/F02/F05: UI đổi mật khẩu, quét mã độc tệp, backup tự động, Dockerfile.
 - Danh sách cơ sở trong form chỉ tải 100 cơ sở đầu (sắp theo mã); DB dev đã tích tụ hơn 100 cơ sở do E2E nên E2E local có thể fail ở bước chọn cơ sở. CI dùng DB mới nên không bị. Cần ô chọn có tìm kiếm khi số cơ sở lớn.
 - E2E F08 24/24 trên DB mới (giả lập CI, TZ=UTC); CI GitHub xanh ở commit 692f98f. CI từng đỏ vì axe đọc màu giữa lúc chuyển (transition) — đã chờ animation xong trước khi quét.
 - Repo GitHub đang public.
@@ -79,4 +117,16 @@ Q07/D05 (dữ liệu trẻ em). Q04 (chính sách học vụ, tài chính). Goog
 
 ## Tiếp theo
 
-Người dùng demo F07, rồi quyết định: UAT hay bắt đầu P2.
+Trả lời B1–B7; làm 10 task ở mục 14 của báo cáo.
+
+## Tài khoản demo theo yêu cầu người dùng (2026-12-16)
+
+Bổ sung hỗ trợ demo F01/F02 (LMS-06/07/08/09), trạng thái REVIEW; không đổi trạng
+thái phase. Đã chạy `npm run accounts:demo` trên database local futuretech: 12 tài
+khoản email, một học viên code-only, cơ sở DEMO và liên kết phụ huynh giả.
+Mật khẩu chỉ lưu trong file root `.env.demo-accounts.<id>.json` bị Git bỏ qua.
+Đã kiểm chứng đủ 13 role, hash mật khẩu, yêu cầu đổi mật khẩu, liên kết phụ huynh,
+chạy lại không tạo trùng/đổi User hoặc grants, chặn production và database remote:
+exit 0. Build database/backend-core exit 0. UAT đăng nhập trình duyệt UNVERIFIED.
+
+Validation demo accounts (2026-12-16): backend-core lint/typecheck exit 0; unit 223/223 passed; Prettier check (CLI, manifests, README) exit 0; git diff --check exit 0; credential file confirmed Git-ignored.

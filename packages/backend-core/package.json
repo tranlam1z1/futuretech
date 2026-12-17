@@ -15,7 +15,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "admin:create": "node dist/identity/cli/create-admin.js"
+    "admin:create": "node dist/identity/cli/create-admin.js",
+    "accounts:demo": "node dist/identity/cli/create-demo-accounts.js"
   },
   "dependencies": {
     "@futuretech/database": "^0.1.0",

@@ -143,6 +143,9 @@ const dash = (extra: object = {}) => ({
   today: [],
   pendingAttendance: [],
   withoutLesson: [],
+  unfinished: [],
+  toGrade: [],
+  needSupport: [],
   classes: [],
   ...extra,
 });

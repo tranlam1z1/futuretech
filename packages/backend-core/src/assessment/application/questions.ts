@@ -44,6 +44,17 @@ export async function listQuestions(ctx: IdentityContext, actor: Actor, courseId
   return { items: rows.map(view) };
 }
 
+/** Chapter titles only, for whoever may see the question bank. */
+export async function listChapterOptions(ctx: IdentityContext, actor: Actor, courseId: string) {
+  await findCourse(ctx.prisma, actor, courseId, courseScope(actor));
+  const items = await ctx.prisma.chapter.findMany({
+    where: { courseId },
+    orderBy: { position: 'asc' },
+    select: { id: true, title: true },
+  });
+  return { items };
+}
+
 export async function createQuestion(
   ctx: IdentityContext,
   actor: Actor,

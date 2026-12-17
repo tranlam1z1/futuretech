@@ -9,7 +9,7 @@ const base = {
   REDIS_URL: url(/^rediss?$/),
 };
 
-export const workerEnvSchema = z.object(base);
+export const workerEnvSchema = z.object({ ...base, DATABASE_URL: url(/^postgres(ql)?$/) });
 
 export const apiEnvSchema = z.object({
   ...base,
@@ -27,10 +27,6 @@ export const apiEnvSchema = z.object({
   S3_BUCKET: z.string().min(3),
   S3_ACCESS_KEY: z.string().min(1),
   S3_SECRET_KEY: z.string().min(1),
-  /** Base64 of 32 bytes: encrypts TOTP secrets at rest. */
-  MFA_ENCRYPTION_KEY: z
-    .string()
-    .refine((value) => Buffer.from(value, 'base64').length === 32, 'must be base64 of 32 bytes'),
 });
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;
@@ -51,11 +47,7 @@ export function parseEnv<T extends z.ZodType>(
   }
   if (source.NODE_ENV === 'production') {
     const leaked = Object.entries(result.data as Record<string, unknown>)
-      .filter(([name, value]) => {
-        const text = String(value);
-        const decoded = name === 'MFA_ENCRYPTION_KEY' ? Buffer.from(text, 'base64').toString() : '';
-        return PLACEHOLDER.test(text) || PLACEHOLDER.test(decoded);
-      })
+      .filter(([, value]) => PLACEHOLDER.test(String(value)))
       .map(([name]) => name);
     if (leaked.length > 0) {
       throw new Error(`Placeholder values are not allowed in production: ${leaked.join(', ')}`);

@@ -1,6 +1,7 @@
 'use client';
 
-import { classPageSchema, roomListSchema } from '@futuretech/contracts';
+import { classPageSchema, type roomSchema, roomListSchema } from '@futuretech/contracts';
+import type { z } from 'zod';
 import {
   Button,
   Card,
@@ -20,6 +21,7 @@ import { apiGet, apiSend } from '../../lib/api-client';
 import { FormDialog } from '../curriculum/form-dialog';
 import { ClassFormDialog } from './class-form';
 
+type Room = z.infer<typeof roomSchema>;
 const anything = { safeParse: (data: unknown) => ({ success: true as const, data }) };
 
 export function ClassesPanel({ canManage }: { canManage: boolean }) {
@@ -29,6 +31,7 @@ export function ClassesPanel({ canManage }: { canManage: boolean }) {
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
   const [addingRoom, setAddingRoom] = useState(false);
+  const [editingRoom, setEditingRoom] = useState<Room>();
   const classes = useQuery({
     queryKey: ['classes', page, search],
     queryFn: () =>
@@ -106,10 +109,19 @@ export function ClassesPanel({ canManage }: { canManage: boolean }) {
           {rooms.data?.items.length === 0 && <p className="text-sm">Chưa có phòng nào.</p>}
           <ul className="text-sm">
             {rooms.data?.items.map((room) => (
-              <li key={room.id} className="py-1">
-                {room.name}
-                {room.capacity && ` · ${room.capacity} chỗ`}
-                {!room.active && ' · đã ngừng'}
+              <li key={room.id} className="flex flex-wrap items-center gap-x-3 py-1">
+                <span>
+                  {room.name}
+                  {room.capacity && ` · ${room.capacity} chỗ`}
+                  {!room.active && ' · đã ngừng'}
+                </span>
+                <Button
+                  variant="outline"
+                  aria-label={`Sửa phòng ${room.name}`}
+                  onClick={() => setEditingRoom(room)}
+                >
+                  Sửa
+                </Button>
               </li>
             ))}
           </ul>
@@ -120,6 +132,44 @@ export function ClassesPanel({ canManage }: { canManage: boolean }) {
         <ClassFormDialog
           onClose={() => setAdding(false)}
           onCreated={(id) => router.push(`/staff/classes/${id}`)}
+        />
+      )}
+      {editingRoom && (
+        <FormDialog
+          title={`Sửa phòng ${editingRoom.name}`}
+          fields={[
+            { name: 'name', label: 'Tên phòng', value: editingRoom.name },
+            {
+              name: 'capacity',
+              label: 'Số chỗ',
+              type: 'number',
+              required: false,
+              value: editingRoom.capacity ? String(editingRoom.capacity) : '',
+            },
+            {
+              name: 'active',
+              label: 'Trạng thái',
+              value: String(editingRoom.active),
+              options: [
+                { value: 'true', label: 'Đang dùng' },
+                { value: 'false', label: 'Ngừng dùng' },
+              ],
+            },
+          ]}
+          save={(values) =>
+            apiSend(
+              'PATCH',
+              `/rooms/${editingRoom.id}`,
+              {
+                name: values.name,
+                capacity: values.capacity ? Number(values.capacity) : null,
+                active: values.active === 'true',
+                version: editingRoom.version,
+              },
+              anything,
+            ).then(() => client.invalidateQueries({ queryKey: ['rooms'] }))
+          }
+          onClose={() => setEditingRoom(undefined)}
         />
       )}
       {addingRoom && (

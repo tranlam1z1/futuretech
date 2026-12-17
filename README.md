@@ -36,9 +36,7 @@ Sau khi migrate và `npm run build`:
 npm run admin:create -- --name "Họ tên" --email admin@example.vn
 ```
 
-Lệnh in mật khẩu tạm một lần. Đăng nhập tại http://localhost:3000/login, đổi mật khẩu rồi thiết lập ứng dụng xác thực. Lưu mã khôi phục: nếu chỉ có một quản trị viên và mất cả điện thoại lẫn mã, hiện chưa có lệnh đặt lại.
-
-Biến `.env` mới so với F00: `MFA_ENCRYPTION_KEY` (xem `.env.example`). Đổi key sẽ làm mọi thiết lập xác thực hai bước mất hiệu lực.
+Lệnh in mật khẩu tạm một lần. Đăng nhập tại http://localhost:3000/login, rồi đổi mật khẩu.
 
 ## Object storage
 
@@ -78,3 +76,28 @@ docs/         PRD, architecture, plan, trạng thái, quyết định
 - `npm run infra:down` dừng dịch vụ, giữ dữ liệu. Đừng thêm `-v` trừ khi muốn xóa dữ liệu local.
 - Giá trị trong `.env.example` chỉ cho local; API từ chối chúng khi `NODE_ENV=production`.
 - Production: Nginx theo `infra/nginx/futuretech.conf`, `TRUST_PROXY_HOPS=1`, `APP_ORIGIN` https. Dockerfile cho app chưa có (giai đoạn release).
+
+## Tài khoản demo cho từng role
+
+Với database local đã migrate, chạy từ root:
+
+```bash
+npm run accounts:demo
+```
+
+Lệnh chỉ chạy với NODE_ENV=development hoặc test và database localhost. Tạo cơ sở
+DEMO, 12 tài khoản email và một tài khoản học viên, bao phủ 13 role. Email dạng
+`<role viết thường, thay _ bằng ->@demo.futuretech.test`, ví dụ
+`admin@demo.futuretech.test`, `branch-manager@demo.futuretech.test`.
+
+Mật khẩu tạm ngẫu nhiên được lưu trong file `.env.demo-accounts.<id>.json` tại root
+(được Git bỏ qua); terminal chỉ in đường dẫn. Chạy lại giữ nguyên mật khẩu, quyền
+và trạng thái tài khoản cũ. File mới chỉ có mật khẩu của tài khoản vừa tạo; giữ file
+của lần chạy đầu. Không chia sẻ hoặc đưa các file này lên Git.
+
+Đăng nhập tại /login rồi đổi mật khẩu. Học viên không có email/mật khẩu: Admin hoặc Học vụ mở hồ sơ
+“Học viên demo — dữ liệu giả”, cấp mã một lần rồi đăng nhập tại /student/enter;
+mã hết hạn sau 10 phút. Phụ huynh demo đã liên kết hồ sơ này.
+
+Chưa tạo lớp, ghi danh hay kết quả học tập. CUSTOMER_CARE hiện chưa được định nghĩa
+quyền nghiệp vụ, nên vẫn bị từ chối theo chính sách hiện có.

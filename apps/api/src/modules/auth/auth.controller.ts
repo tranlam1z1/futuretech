@@ -2,9 +2,6 @@ import {
   type Actor,
   type ApiEnv,
   changePassword,
-  confirmMfa,
-  DomainError,
-  enrollMfa,
   login,
   logout,
   normalizeIdentifier,
@@ -13,7 +10,6 @@ import {
   type RequestMeta,
   type SignIn,
   signInWithCode,
-  verifyMfa,
 } from '@futuretech/backend-core';
 import {
   type ChangePasswordInput,
@@ -21,15 +17,12 @@ import {
   type LoginInput,
   loginSchema,
   type Me,
-  type MfaCodeInput,
-  mfaCodeSchema,
   type StudentSignInInput,
   studentSignInSchema,
 } from '@futuretech/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Post, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import QRCode from 'qrcode';
 import { Authenticated, Public } from '../../common/access.decorators.js';
 import { clearSessionCookie, setSessionCookie } from '../../common/cookie.js';
 import { RateLimiter } from '../../common/rate-limit.js';
@@ -41,11 +34,9 @@ import { Dependencies } from '../../infra/dependencies.js';
 const WINDOW_SECONDS = 15 * 60;
 const PER_IDENTIFIER_AND_IP = 5;
 const PER_IDENTIFIER = 20;
-const DAY_SECONDS = 24 * 60 * 60;
-const MFA_PER_DAY = 20;
 const CODES_PER_IP = 20;
 
-type Limit = [key: string, limit: number, windowSeconds?: number];
+type Limit = [key: string, limit: number];
 
 @ApiTags('auth')
 @Controller('auth')
@@ -74,8 +65,8 @@ export class AuthController {
         objectType: 'rate_limit',
         data: { scope },
       });
-    for (const [key, limit, windowSeconds = WINDOW_SECONDS] of keys) {
-      await this.limiter.hit(key, limit, windowSeconds, refused);
+    for (const [key, limit] of keys) {
+      await this.limiter.hit(key, limit, WINDOW_SECONDS, refused);
     }
     const result = await attempt();
     await this.limiter.reset(...keys.map(([key]) => key));
@@ -122,7 +113,7 @@ export class AuthController {
   }
 
   @Get('me')
-  @Authenticated({ pending: ['MFA_VERIFY', 'PASSWORD_CHANGE', 'MFA_ENROLL'] })
+  @Authenticated({ pending: ['PASSWORD_CHANGE'] })
   me(@CurrentActor() actor: Actor): Me {
     return {
       id: actor.userId,
@@ -135,7 +126,7 @@ export class AuthController {
   }
 
   @Post('logout')
-  @Authenticated({ pending: ['MFA_VERIFY', 'PASSWORD_CHANGE', 'MFA_ENROLL'] })
+  @Authenticated({ pending: ['PASSWORD_CHANGE'] })
   @HttpCode(204)
   async logout(
     @CurrentActor() actor: Actor,
@@ -163,59 +154,5 @@ export class AuthController {
       () => changePassword(this.dependencies.identity, actor, body, meta),
     );
     return this.signedIn(res, result);
-  }
-
-  @Post('mfa/verify')
-  @Authenticated({ pending: ['MFA_VERIFY'] })
-  @HttpCode(200)
-  @ApiZodBody(mfaCodeSchema)
-  async verify(
-    @CurrentActor() actor: Actor,
-    @Body(new ZodPipe(mfaCodeSchema)) body: MfaCodeInput,
-    @Meta() meta: RequestMeta,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    if (actor.step !== 'MFA_VERIFY') this.wrongStep();
-    const result = await this.guarded('mfa', meta, this.mfaLimits(actor), () =>
-      verifyMfa(this.dependencies.identity, actor, body.code, meta),
-    );
-    return this.signedIn(res, result);
-  }
-
-  @Post('mfa/enroll')
-  @Authenticated({ pending: ['MFA_ENROLL'] })
-  @HttpCode(200)
-  async enroll(@CurrentActor() actor: Actor, @Meta() meta: RequestMeta) {
-    if (actor.step !== 'MFA_ENROLL') this.wrongStep();
-    const enrollment = await enrollMfa(this.dependencies.identity, actor, meta);
-    return { ...enrollment, qrDataUrl: await QRCode.toDataURL(enrollment.otpauthUrl) };
-  }
-
-  @Post('mfa/confirm')
-  @Authenticated({ pending: ['MFA_ENROLL'] })
-  @HttpCode(200)
-  @ApiZodBody(mfaCodeSchema)
-  async confirm(
-    @CurrentActor() actor: Actor,
-    @Body(new ZodPipe(mfaCodeSchema)) body: MfaCodeInput,
-    @Meta() meta: RequestMeta,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    if (actor.step !== 'MFA_ENROLL') this.wrongStep();
-    const result = await this.guarded('mfa', meta, this.mfaLimits(actor), () =>
-      confirmMfa(this.dependencies.identity, actor, body.code, meta),
-    );
-    return { ...this.signedIn(res, result), recoveryCodes: result.recoveryCodes };
-  }
-
-  private mfaLimits(actor: Actor): Limit[] {
-    return [
-      [`mfa:${actor.userId}`, PER_IDENTIFIER_AND_IP],
-      [`mfa-day:${actor.userId}`, MFA_PER_DAY, DAY_SECONDS],
-    ];
-  }
-
-  private wrongStep(): never {
-    throw new DomainError('forbidden', 'FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này');
   }
 }

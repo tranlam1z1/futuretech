@@ -75,7 +75,7 @@ async function parentOf(studentId: string) {
 beforeAll(async () => {
   h = await startApp();
   [north, south] = await Promise.all([newBranch(), newBranch()]);
-  const admin = await createUser(h, { grants: [{ role: 'ADMIN' }], mfa: true });
+  const admin = await createUser(h, { grants: [{ role: 'ADMIN' }] });
   asAdmin = await signInAs(h, admin);
   const a = await createUser(h, { grants: [{ role: 'ACADEMIC', branchId: north.id }] });
   const b = await createUser(h, { grants: [{ role: 'ADMISSIONS', branchId: south.id }] });
@@ -156,7 +156,7 @@ describe('student profiles', () => {
 
   it('are closed to roles without the duty', async () => {
     const teacher = await createUser(h, { grants: [{ role: 'TEACHER', branchId: north.id }] });
-    const director = await createUser(h, { grants: [{ role: 'DIRECTOR' }], mfa: true });
+    const director = await createUser(h, { grants: [{ role: 'DIRECTOR' }] });
     const asDirector = await signInAs(h, director);
     await get('/students', await signIn(h, teacher.email)).expect(403);
     await get('/students', asDirector).expect(200);

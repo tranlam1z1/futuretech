@@ -1,20 +1,32 @@
 'use client';
 
 import { branchPageSchema, leadPageSchema } from '@futuretech/contracts';
-import { Button, Card, ErrorState, Field, Input, LoadingState, Select } from '@futuretech/ui';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Button,
+  Card,
+  ErrorState,
+  Field,
+  FormError,
+  Input,
+  LoadingState,
+  Select,
+} from '@futuretech/ui';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { apiGet } from '../../lib/api-client';
+import { apiGet, apiSend } from '../../lib/api-client';
 import { CreateLeadDialog } from './create-lead-dialog';
 import { ImportDialog } from './import-dialog';
-import { SOURCE_LABELS, STAGE_LABELS, STAGES } from './labels';
+import { MANUAL_NEXT, SOURCE_LABELS, STAGES, type Stage } from './labels';
+import { useStageLabels } from './stage-labels';
 import { StageControl } from './stage-control';
 
 const LIMIT = 100;
+const anything = { safeParse: (data: unknown) => ({ success: true as const, data }) };
 
 /** The pipeline as columns. Each card can move on by its own control: no dragging needed. */
 export function LeadBoard({ canWork }: { canWork: boolean }) {
+  const stageLabels = useStageLabels();
   const client = useQueryClient();
   const [branchId, setBranchId] = useState('');
   const [search, setSearch] = useState('');
@@ -33,6 +45,19 @@ export function LeadBoard({ canWork }: { canWork: boolean }) {
     queryFn: () => apiGet(`/leads?${params}`, leadPageSchema),
   });
   const refresh = () => client.invalidateQueries({ queryKey: ['leads'] });
+  const [dragged, setDragged] = useState('');
+  const move = useMutation({
+    mutationFn: ({ id, stage, version }: { id: string; stage: Stage; version: number }) =>
+      apiSend('PUT', `/leads/${id}/stage`, { stage, version }, anything),
+    onSettled: () => void refresh(),
+  });
+  // Losing a lead needs a reason, so it is only offered by the control on the card.
+  const drop = (stage: Stage) => {
+    const lead = leads.data?.items.find((l) => l.id === dragged);
+    setDragged('');
+    if (!lead || stage === 'LOST' || !MANUAL_NEXT[lead.stage].includes(stage)) return;
+    move.mutate({ id: lead.id, stage, version: lead.version });
+  };
 
   return (
     <div className="space-y-4">
@@ -79,6 +104,7 @@ export function LeadBoard({ canWork }: { canWork: boolean }) {
               thu hẹp.
             </p>
           )}
+          <FormError message={move.error?.message} />
           <div className="flex gap-3 overflow-x-auto pb-2">
             {STAGES.map((stage) => {
               const items = leads.data.items.filter((l) => l.stage === stage);
@@ -86,14 +112,16 @@ export function LeadBoard({ canWork }: { canWork: boolean }) {
                 <section
                   key={stage}
                   className="w-64 shrink-0 space-y-2"
-                  aria-label={STAGE_LABELS[stage]}
+                  aria-label={stageLabels[stage]}
+                  onDragOver={(e) => canWork && e.preventDefault()}
+                  onDrop={() => drop(stage)}
                 >
                   <h2 className="font-semibold">
-                    {STAGE_LABELS[stage]} ({items.length})
+                    {stageLabels[stage]} ({items.length})
                   </h2>
                   {items.length === 0 && <p className="text-sm text-muted-foreground">Trống</p>}
                   {items.map((lead) => (
-                    <Card key={lead.id}>
+                    <Card key={lead.id} draggable={canWork} onDragStart={() => setDragged(lead.id)}>
                       <Link
                         href={`/staff/leads/${lead.id}`}
                         className="block min-h-11 font-medium text-primary underline"

@@ -1,9 +1,15 @@
 'use client';
 
-import { type Assignment, assignmentSchema, questionListSchema } from '@futuretech/contracts';
+import {
+  type Assignment,
+  assignmentSchema,
+  chapterOptionsSchema,
+  questionListSchema,
+} from '@futuretech/contracts';
 import { Button, Dialog, Field, FormError, Input, Select } from '@futuretech/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { RubricPicker, SaveRubric } from './rubric-templates';
 import { apiGet, apiSend } from '../../lib/api-client';
 import { ASSIGNMENT_KIND, instantFromLocal, localFromInstant, QUESTION_KIND } from './labels';
 
@@ -36,10 +42,17 @@ export function AssignmentDialog({
 }) {
   const [kind, setKind] = useState<Assignment['kind']>(assignment?.kind ?? 'QUIZ');
   const [picked, setPicked] = useState<string[]>(assignment?.questionIds ?? []);
+  const [rubricText, setRubricText] = useState(
+    assignment?.rubric?.map((c) => `${c.name}: ${c.max}`).join('\n') ?? '',
+  );
   const bank = useQuery({
     queryKey: ['questions', courseId],
     queryFn: () => apiGet(`/courses/${courseId}/questions`, questionListSchema),
     enabled: kind === 'QUIZ',
+  });
+  const chapters = useQuery({
+    queryKey: ['chapter-options', courseId],
+    queryFn: () => apiGet(`/courses/${courseId}/chapter-options`, chapterOptionsSchema),
   });
   const save = useMutation({
     mutationFn: (form: FormData) => {
@@ -48,6 +61,8 @@ export function AssignmentDialog({
       const rubric = parseRubric(text('rubric'));
       const body = {
         kind,
+        // Until the list arrives the saved chapter must survive a save.
+        chapterId: chapters.data ? text('chapterId') || null : (assignment?.chapterId ?? null),
         title: text('title'),
         instructions: text('instructions') || null,
         dueAt: instantFromLocal(text('dueAt')),
@@ -89,6 +104,20 @@ export function AssignmentDialog({
             {Object.entries(ASSIGNMENT_KIND).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Chương (để tính điểm theo chương)">
+          <Select
+            key={chapters.data ? 'ready' : 'loading'}
+            name="chapterId"
+            defaultValue={assignment?.chapterId ?? ''}
+          >
+            <option value="">Không thuộc chương nào</option>
+            {chapters.data?.items.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title}
               </option>
             ))}
           </Select>
@@ -171,17 +200,22 @@ export function AssignmentDialog({
             </fieldset>
           </>
         ) : (
-          <Field
-            label="Rubric"
-            hint="Mỗi dòng một tiêu chí, dạng “Tên: điểm tối đa”. Để trống để dùng rubric mẫu (4 tiêu chí, 10 điểm)."
-          >
-            <textarea
-              name="rubric"
-              rows={4}
-              defaultValue={assignment?.rubric?.map((c) => `${c.name}: ${c.max}`).join('\n') ?? ''}
-              className={area}
-            />
-          </Field>
+          <>
+            <RubricPicker courseId={courseId} onPick={setRubricText} />
+            <Field
+              label="Rubric"
+              hint="Mỗi dòng một tiêu chí, dạng “Tên: điểm tối đa”. Để trống để dùng rubric mẫu (4 tiêu chí, 10 điểm)."
+            >
+              <textarea
+                name="rubric"
+                rows={4}
+                value={rubricText}
+                onChange={(e) => setRubricText(e.target.value)}
+                className={area}
+              />
+            </Field>
+            <SaveRubric courseId={courseId} criteria={parseRubric(rubricText)} />
+          </>
         )}
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>

@@ -18,6 +18,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
+import { OrderInput } from './order-input';
 import { apiGet, apiSend } from '../../lib/api-client';
 import { ASSIGNMENT_KIND, dateTime } from './labels';
 
@@ -64,7 +65,7 @@ export function StudentAssignments() {
   );
 }
 
-type Answers = Record<string, number | boolean | string>;
+type Answers = Record<string, number | boolean | string | string[]>;
 
 function Quiz({
   a,
@@ -76,7 +77,7 @@ function Quiz({
   busy: boolean;
 }) {
   const [answers, setAnswers] = useState<Answers>({});
-  const set = (id: string, value: number | boolean | string) =>
+  const set = (id: string, value: number | boolean | string | string[]) =>
     setAnswers((now) => ({ ...now, [id]: value }));
   return (
     <form
@@ -122,8 +123,13 @@ function Quiz({
               onChange={(event) => set(q.id, event.target.value)}
             />
           )}
-          {q.kind === 'ESSAY' && (
+          {q.kind === 'ORDERING' && (
+            <OrderInput options={q.options} onChange={(order) => set(q.id, order)} />
+          )}
+          {(q.kind === 'ESSAY' || q.kind === 'CODE') && (
             <textarea
+              spellCheck={q.kind !== 'CODE'}
+              style={q.kind === 'CODE' ? { fontFamily: 'monospace' } : undefined}
               aria-label={`Trả lời câu ${index + 1}`}
               rows={4}
               maxLength={5000}

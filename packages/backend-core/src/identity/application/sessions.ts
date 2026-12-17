@@ -20,8 +20,6 @@ export interface Actor {
   sessionId: string;
   name: string;
   grants: Grant[];
-  mfaEnabled: boolean;
-  mfaVerifiedAt: Date | null;
   expiresAt: Date;
   /** What the account must still do before it may use anything else. */
   step: Step | null;
@@ -30,17 +28,12 @@ export interface Actor {
 export async function createSession(
   db: Db,
   userId: string,
-  options: { mfaVerifiedAt?: Date | null; expiresAt?: Date } = {},
+  options: { expiresAt?: Date } = {},
 ): Promise<IssuedSession> {
   const token = randomBytes(32).toString('base64url');
   const expiresAt = options.expiresAt ?? new Date(Date.now() + ABSOLUTE_TIMEOUT_MS);
   await db.session.create({
-    data: {
-      tokenHash: sha256(token),
-      userId,
-      expiresAt,
-      mfaVerifiedAt: options.mfaVerifiedAt ?? null,
-    },
+    data: { tokenHash: sha256(token), userId, expiresAt },
   });
   return { token, expiresAt };
 }
@@ -54,16 +47,6 @@ export async function endOwnSession(db: Db, actor: Actor): Promise<void> {
   if (count !== 1) {
     throw new DomainError('unauthenticated', 'UNAUTHENTICATED', 'Vui lòng đăng nhập');
   }
-}
-
-/** Replaces the current session after a privilege change; the lifetime is not extended. */
-export async function rotateSession(
-  db: Db,
-  actor: Actor,
-  mfaVerifiedAt: Date | null,
-): Promise<IssuedSession> {
-  await endOwnSession(db, actor);
-  return createSession(db, actor.userId, { mfaVerifiedAt, expiresAt: actor.expiresAt });
 }
 
 export async function revokeSessions(db: Db, userId: string): Promise<void> {
@@ -94,20 +77,12 @@ export async function resolveSession(ctx: IdentityContext, token: string): Promi
   }
   const { user } = session;
   const grants: Grant[] = user.grants.map(({ role, branchId }) => ({ role, branchId }));
-  const mfaEnabled = user.mfaEnabledAt !== null;
   return {
     userId: user.id,
     sessionId: session.id,
     name: user.name,
     grants,
-    mfaEnabled,
-    mfaVerifiedAt: session.mfaVerifiedAt,
     expiresAt: session.expiresAt,
-    step: nextStep({
-      mfaEnabled,
-      mfaVerified: session.mfaVerifiedAt !== null,
-      mustChangePassword: user.mustChangePassword,
-      grants,
-    }),
+    step: nextStep(user),
   };
 }

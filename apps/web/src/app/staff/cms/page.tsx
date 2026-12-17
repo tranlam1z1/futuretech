@@ -19,6 +19,12 @@ export default function Page() {
                 Cấu hình website (thương hiệu, menu, theo dõi)
               </Link>
             )}
+            <Link
+              href="/staff/cms/showcase"
+              className="ml-4 inline-flex min-h-11 items-center text-primary underline"
+            >
+              Banner, hình ảnh, cảm nhận, sự kiện, media
+            </Link>
             <PagesPanel canAuthor={has('cms:author')} />
           </div>
         )}

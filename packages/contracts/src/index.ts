@@ -27,15 +27,6 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
-/** A 6-digit code from the authenticator app, or a recovery code. */
-export const mfaCodeSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .regex(/^(\d{6}|[0-9a-fA-F]{5}(-?[0-9a-fA-F]{5}){3})$/, 'Mã gồm 6 chữ số hoặc mã khôi phục'),
-});
-export type MfaCodeInput = z.infer<typeof mfaCodeSchema>;
-
 export const newPasswordSchema = z
   .string()
   .min(12, 'Mật khẩu cần ít nhất 12 ký tự')
@@ -46,7 +37,7 @@ export const changePasswordSchema = z.object({
 });
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
-export const stepSchema = z.enum(['MFA_VERIFY', 'PASSWORD_CHANGE', 'MFA_ENROLL']);
+export const stepSchema = z.enum(['PASSWORD_CHANGE']);
 export const signInSchema = z.object({ nextStep: stepSchema.nullable() });
 export const meSchema = signInSchema.extend({
   id: z.string(),
@@ -55,12 +46,6 @@ export const meSchema = signInSchema.extend({
   permissions: z.array(z.string()),
 });
 export type Me = z.infer<typeof meSchema>;
-export const mfaEnrollmentSchema = z.object({
-  secret: z.string(),
-  otpauthUrl: z.string(),
-  qrDataUrl: z.string(),
-});
-export const recoveryCodesSchema = signInSchema.extend({ recoveryCodes: z.array(z.string()) });
 
 // --- Accounts, branches, audit -------------------------------------------------
 
@@ -164,7 +149,6 @@ export const userSchema = z.object({
   phone: z.string().nullable(),
   disabled: z.boolean(),
   mustChangePassword: z.boolean(),
-  mfaEnabled: z.boolean(),
   version: z.number(),
   roles: z.array(z.object({ role: roleSchema, branchId: z.string().nullable() })),
 });
@@ -338,6 +322,8 @@ export const updateCourseSchema = z
   .refine(ages, agesMessage);
 export const courseTeachersSchema = z.object({ userIds: z.array(z.uuid()).max(100) });
 
+export const copyCourseSchema = z.object({ code: catalogCode, name: courseFields.name });
+export const copiedCourseSchema = z.object({ id: z.uuid() });
 export const chapterInputSchema = z.object({ title });
 export const updateChapterSchema = z.object({ title, position });
 export const lessonInputSchema = z.object({ title, tags: tags.default([]) });
@@ -543,10 +529,19 @@ export const updateClassSchema = z.object({
   capacity: z.number().int().min(1).max(60),
   active: z.boolean(),
   version,
+  /** https link on an approved host; `null` removes it, omitted leaves it. */
+  meetingUrl: z.url().max(500).nullable().optional(),
 });
 export const classTeachersSchema = z.object({
   teacherId: z.uuid(),
   assistantIds: z.array(z.uuid()).max(10).default([]),
+});
+
+export const addSessionSchema = z.object({
+  startsAt: z.iso.datetime({ offset: true }),
+  endsAt: z.iso.datetime({ offset: true }),
+  roomId: z.uuid(),
+  teacherId: z.uuid(),
 });
 
 export const sessionStatusSchema = z.enum([
@@ -570,6 +565,7 @@ export const sessionItemSchema = z.object({
   teacherName: z.string(),
   status: sessionStatusSchema,
   version: z.number(),
+  meetingUrl: z.string().nullable().optional(),
 });
 export type SessionItem = z.infer<typeof sessionItemSchema>;
 export const sessionPageSchema = page(sessionItemSchema);
@@ -617,6 +613,28 @@ export const attendanceInputSchema = z.object({
 });
 export type AttendanceInput = z.infer<typeof attendanceInputSchema>;
 export const makeupSchema = z.object({ studentId: z.uuid(), missedSessionId: z.uuid() });
+export const absenceListSchema = z.object({
+  items: z.array(
+    z.object({
+      studentId: z.string(),
+      studentName: z.string(),
+      sessionId: z.string(),
+      sessionNumber: z.number(),
+      startsAt: z.string(),
+      excused: z.boolean(),
+      makeups: z.array(
+        z.object({
+          sessionId: z.string(),
+          className: z.string(),
+          startsAt: z.string(),
+          status: z.enum(['PRESENT', 'LATE', 'ABSENT_EXCUSED', 'ABSENT_UNEXCUSED', 'EXPECTED']),
+          cancelled: z.boolean(),
+        }),
+      ),
+    }),
+  ),
+});
+export type AbsenceList = z.infer<typeof absenceListSchema>;
 
 export const rosterRowSchema = z.object({
   studentId: z.string(),
@@ -697,6 +715,7 @@ export const classDetailSchema = classSummarySchema.extend({
   assistants: z.array(person),
   sessions: z.array(sessionItemSchema.extend({ lessonTitle: z.string().nullable() })),
   enrollments: z.array(enrollmentSchema),
+  meetingUrl: z.string().nullable().optional(),
   canManage: z.boolean(),
 });
 export type ClassDetail = z.infer<typeof classDetailSchema>;
@@ -790,6 +809,26 @@ export const dashboardSchema = z.object({
   today: z.array(sessionItemSchema),
   pendingAttendance: z.array(sessionItemSchema),
   withoutLesson: z.array(sessionItemSchema),
+  /** Started, past their end time and not yet marked finished. */
+  unfinished: z.array(sessionItemSchema),
+  toGrade: z.array(
+    z.object({
+      assignmentId: z.string(),
+      title: z.string(),
+      className: z.string(),
+      waiting: z.number(),
+    }),
+  ),
+  /** Active students absent twice or more in the last 30 days. */
+  needSupport: z.array(
+    z.object({
+      studentId: z.string(),
+      name: z.string(),
+      classId: z.string(),
+      className: z.string(),
+      absences: z.number(),
+    }),
+  ),
   classes: z.array(
     z.object({
       id: z.string(),
@@ -880,6 +919,7 @@ export const publicLeadSchema = z.object({
   branchCode: z.string().trim().min(1).max(40),
   consent: z.literal(true, { error: 'Cần đồng ý để chúng tôi liên hệ' }),
   utm: utmSchema,
+  trialSlotId: z.uuid().optional(),
   website: z.string().max(200).optional(),
 });
 export type PublicLeadInput = z.infer<typeof publicLeadSchema>;
@@ -934,7 +974,37 @@ export const enrollLeadSchema = z.object({
   relationship: relationshipSchema,
   /** Confirms that a guardian record already using this phone is the same person. */
   useExisting: z.boolean().optional(),
+  /** An existing profile picked by the officer instead of creating one. */
+  studentId: z.uuid().optional(),
+  /** Confirms a new profile although one with the same name and birth date exists. */
+  createNew: z.boolean().optional(),
   version,
+});
+export const studentMatchQuerySchema = z.object({
+  childName: z.string().max(100).optional(),
+  childBirthDate: z.union([z.iso.date(), z.literal('')]).optional(),
+});
+export const studentMatchesSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      code: z.string(),
+      name: z.string(),
+      birthDate: z.string(),
+      sameChild: z.boolean(),
+    }),
+  ),
+});
+export const leadAdmissionSchema = z.object({
+  enrollments: z.array(
+    z.object({ classId: z.string(), className: z.string(), status: z.string() }),
+  ),
+  /** `null` when the reader may not see money. */
+  contracts: z
+    .array(
+      z.object({ id: z.string(), planName: z.string(), total: z.number(), status: z.string() }),
+    )
+    .nullable(),
 });
 export const importLeadsSchema = z.object({
   branchId: z.uuid(),
@@ -1149,6 +1219,7 @@ export const siteSettingsSchema = z.object({
       youtube: orNone(httpsUrl),
       zalo: orNone(httpsUrl),
       tiktok: orNone(httpsUrl),
+      messenger: orNone(httpsUrl),
     })
     .default({}),
   menu: z.array(z.object({ label: z.string().trim().min(1).max(40), path: internalPath })).max(8),
@@ -1172,6 +1243,19 @@ export const siteSettingsSchema = z.object({
           .string()
           .trim()
           .regex(/^\d{8,20}$/, 'Mã Pixel gồm 8–20 chữ số'),
+      ),
+      tiktokPixel: orNone(
+        z
+          .string()
+          .trim()
+          .regex(/^[A-Z0-9]{10,30}$/, 'Mã TikTok Pixel gồm 10–30 ký tự in hoa và số'),
+      ),
+      /** Search Console ownership token; rendered as a meta tag, not a script. */
+      googleVerification: orNone(
+        z
+          .string()
+          .trim()
+          .regex(/^[A-Za-z0-9_-]{20,100}$/, 'Mã xác minh Search Console không hợp lệ'),
       ),
     })
     .default({}),
@@ -1203,6 +1287,8 @@ export const publicPageSchema = z.object({
   seoTitle: z.string().nullable(),
   seoDescription: z.string().nullable(),
   publishedAt: z.string(),
+  category: z.string().nullish(),
+  tags: z.array(z.string()).nullish(),
   course: publicCourse.nullable(),
 });
 export type PublicPage = z.infer<typeof publicPageSchema>;
@@ -1210,6 +1296,8 @@ export const publicPageListQuerySchema = z.object({
   kind: z.enum(['POST', 'COURSE']),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(12),
+  category: z.string().max(60).optional(),
+  tag: z.string().max(30).optional(),
 });
 export const publicPageListSchema = z.object({
   items: z.array(publicPageSchema.omit({ body: true })),
@@ -1244,7 +1332,14 @@ export const publicScheduleSchema = z.object({
 
 // --- Assessment (F09) -----------------------------------------------------------------
 
-export const questionKindSchema = z.enum(['SINGLE', 'TRUE_FALSE', 'FILL_BLANK', 'ESSAY']);
+export const questionKindSchema = z.enum([
+  'SINGLE',
+  'TRUE_FALSE',
+  'FILL_BLANK',
+  'ORDERING',
+  'ESSAY',
+  'CODE',
+]);
 const questionFields = {
   kind: questionKindSchema,
   prompt: z.string().trim().min(1, 'Nhập câu hỏi').max(2000, 'Tối đa 2000 ký tự'),
@@ -1287,6 +1382,10 @@ const rubricSchema = z
   .max(10);
 const assignmentFields = {
   kind: z.enum(['QUIZ', 'PROJECT']),
+  chapterId: z
+    .uuid()
+    .nullish()
+    .transform((v) => v ?? null),
   title,
   instructions: z
     .string()
@@ -1314,6 +1413,7 @@ export const assignmentSchema = z.object({
   id: z.string(),
   classId: z.string(),
   kind: z.enum(['QUIZ', 'PROJECT']),
+  chapterId: z.string().nullable(),
   title: z.string(),
   instructions: z.string().nullable(),
   dueAt: z.string().nullable(),
@@ -1402,8 +1502,13 @@ export const gradebookSchema = z.object({
         }),
       ),
       averagePercent: z.number().nullable(),
+      /** Published scores grouped by the chapter of their assignment. */
+      chapters: z.array(z.object({ title: z.string(), percent: z.number().nullable() })),
     }),
   ),
+});
+export const chapterOptionsSchema = z.object({
+  items: z.array(z.object({ id: z.string(), title: z.string() })),
 });
 
 // Student side: the answer key never appears here.
@@ -1465,7 +1570,10 @@ export type OwnAssignment = z.infer<typeof ownAssignmentSchema>;
 
 export const submitWorkSchema = z.object({
   answers: z
-    .record(z.string(), z.union([z.number(), z.boolean(), z.string().max(5000)]))
+    .record(
+      z.string(),
+      z.union([z.number(), z.boolean(), z.string().max(5000), z.array(z.string().max(300)).max(8)]),
+    )
     .optional(),
   text: z.string().trim().max(5000, 'Tối đa 5000 ký tự').nullish(),
   link: z.string().trim().max(500).nullish(),
@@ -1534,6 +1642,7 @@ export const notificationKindSchema = z.enum([
   'CERTIFICATE_ISSUED',
   'REPORT_PUBLISHED',
   'ANNOUNCEMENT',
+  'REMINDER',
 ]);
 export const notificationListSchema = z.object({
   unread: z.number(),
@@ -1768,8 +1877,8 @@ const channelRow = z.object({
   leads: z.number(),
   enrolled: z.number(),
   conversionRate: maybe,
-  costPerLead: z.null(),
-  cac: z.null(),
+  costPerLead: z.number().nullable(),
+  cac: z.number().nullable(),
 });
 export const channelReportSchema = z.object({
   period: periodSchema,
@@ -1929,12 +2038,12 @@ export const paymentResultSchema = paymentRow.extend({
   receivableId: z.string(),
   duplicate: z.boolean(),
 });
-export const contractQuerySchema = pageQuerySchema.omit({ search: true }).extend({
+export const contractQuerySchema = pageQuerySchema.extend({
   status: z.enum(['DRAFT', 'CONFIRMED', 'CANCELLED']).optional(),
   classId: z.uuid().optional(),
   branchId: z.uuid().optional(),
 });
-export const receivableQuerySchema = pageQuerySchema.omit({ search: true }).extend({
+export const receivableQuerySchema = pageQuerySchema.extend({
   status: receivableStatusSchema.optional(),
   branchId: z.uuid().optional(),
 });
@@ -1959,6 +2068,8 @@ const moneyRow = z.object({
   contracted: z.number(),
   collected: z.number(),
   refunded: z.number(),
+  outstanding: z.number(),
+  overdue: z.number(),
 });
 export const financeReportSchema = z.object({
   period: z.object({ from: z.string(), to: z.string() }),
@@ -1975,4 +2086,88 @@ export const financeReportSchema = z.object({
 
 export const feeCoursesSchema = z.object({
   items: z.array(z.object({ id: z.string(), code: z.string(), name: z.string() })),
+});
+export * from './showcase.js';
+export * from './operations.js';
+export * from './family.js';
+export * from './growth.js';
+export * from './learning.js';
+export * from './publishing.js';
+
+// --- Teacher and parent messages (LMS-29, LMS-35) ----------------------------------------
+
+export const studentMessageInputSchema = z.object({
+  body: z.string().trim().min(1).max(2000),
+  /** Staff only: mark as the periodic comment on the pupil. */
+  review: z.boolean().optional(),
+});
+export type StudentMessageInput = z.infer<typeof studentMessageInputSchema>;
+export const studentMessagesSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      authorName: z.string(),
+      fromFamily: z.boolean(),
+      review: z.boolean(),
+      body: z.string(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+
+// --- Lead distribution rules (CRM-05) -----------------------------------------------------
+
+export const routingRuleInputSchema = z
+  .object({
+    branchId: z.uuid(),
+    source: leadSourceSchema.optional(),
+    program: z.string().trim().min(2).max(100).optional(),
+    assigneeId: z.uuid(),
+  })
+  .refine((v) => v.source || v.program, { message: 'Chọn nguồn hoặc chương trình' });
+export type RoutingRuleInput = z.infer<typeof routingRuleInputSchema>;
+export const routingRulesSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      branchName: z.string(),
+      source: leadSourceSchema.nullable(),
+      program: z.string().nullable(),
+      assigneeName: z.string(),
+    }),
+  ),
+});
+
+// --- Job applications (WEB-11) ------------------------------------------------------------
+
+export const jobApplicationInputSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.email().max(200),
+  phone: z.string().trim().max(30).optional(),
+  position: z.string().trim().min(2).max(150),
+  message: z.string().trim().min(10).max(3000),
+  cvUrl: z
+    .url()
+    .max(500)
+    .regex(/^https:/, 'Liên kết phải bắt đầu bằng https')
+    .optional(),
+  consent: z.literal(true),
+  /** Trap for bots: people never fill it. */
+  website: z.string().max(200).optional(),
+});
+export type JobApplicationInput = z.infer<typeof jobApplicationInputSchema>;
+export const jobApplicationsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      email: z.string(),
+      phone: z.string().nullable(),
+      position: z.string(),
+      message: z.string(),
+      cvUrl: z.string().nullable(),
+      handled: z.boolean(),
+      createdAt: z.string(),
+    }),
+  ),
 });

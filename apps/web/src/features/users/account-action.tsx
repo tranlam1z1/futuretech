@@ -5,7 +5,7 @@ import { Button, ConfirmDialog, Dialog } from '@futuretech/ui';
 import { useMutation } from '@tanstack/react-query';
 import { apiAction, apiSend } from '../../lib/api-client';
 
-export type Action = 'disable' | 'enable' | 'reset-password' | 'reset-mfa';
+export type Action = 'disable' | 'enable' | 'reset-password';
 
 const COPY: Record<Action, { title: string; confirm: string; effect: string }> = {
   disable: {
@@ -18,11 +18,6 @@ const COPY: Record<Action, { title: string; confirm: string; effect: string }> =
     title: 'Đặt lại mật khẩu',
     confirm: 'Đặt lại mật khẩu',
     effect: 'sẽ bị đăng xuất và nhận một mật khẩu tạm mới.',
-  },
-  'reset-mfa': {
-    title: 'Đặt lại xác thực hai bước',
-    confirm: 'Đặt lại xác thực',
-    effect: 'sẽ bị đăng xuất và phải thiết lập lại ứng dụng xác thực.',
   },
 };
 

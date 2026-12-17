@@ -4,7 +4,6 @@ import {
   getUser,
   listUsers,
   type RequestMeta,
-  resetMfa,
   resetPassword,
   setDisabled,
   setRoles,
@@ -126,16 +125,5 @@ export class UsersController {
     @Meta() meta: RequestMeta,
   ) {
     return resetPassword(this.ctx, actor, id, meta);
-  }
-
-  @Post(':id/reset-mfa')
-  @Require('users:manage')
-  @HttpCode(204)
-  resetMfa(
-    @CurrentActor() actor: Actor,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Meta() meta: RequestMeta,
-  ) {
-    return resetMfa(this.ctx, actor, id, meta);
   }
 }

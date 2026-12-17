@@ -1,19 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { createHmac } from 'node:crypto';
-
-/** Independent TOTP implementation: an authenticator app stand-in. */
-export function authenticatorCode(secret: string): string {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  const bits = [...secret].map((c) => alphabet.indexOf(c).toString(2).padStart(5, '0')).join('');
-  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => Number.parseInt(b, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
-  const mac = createHmac('sha1', key).update(counter).digest();
-  const value = mac.readUInt32BE(mac[mac.length - 1]! & 0x0f) & 0x7fffffff;
-  return String(value % 1_000_000).padStart(6, '0');
-}
 
 export async function expectAccessible(page: Page) {
   // Colour transitions in flight make axe read blended colours.
@@ -55,7 +42,7 @@ export const signIn = async (page: Page, identifier: string, password: string) =
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
 };
 
-/** A new administrator who has set a password and a second factor; lands on /staff. */
+/** A new administrator who has set a password; lands on /staff. */
 export async function becomeAdmin(page: Page, run: string) {
   const email = `e2e-admin-${run}@example.test`;
   const temporary = createAdmin(email);
@@ -66,12 +53,6 @@ export async function becomeAdmin(page: Page, run: string) {
   await page.getByLabel('Mật khẩu mới', { exact: true }).fill(password);
   await page.getByLabel('Nhập lại mật khẩu mới').fill(password);
   await page.getByRole('button', { name: 'Đổi mật khẩu' }).click();
-  await page.getByRole('button', { name: 'Bắt đầu thiết lập' }).click();
-  const secret = await page.getByTestId('totp-secret').innerText();
-  await expectAccessible(page);
-  await page.getByLabel('Mã xác thực').fill(authenticatorCode(secret));
-  await page.getByRole('button', { name: 'Bật xác thực hai bước' }).click();
-  await page.getByRole('button', { name: 'Tôi đã lưu mã' }).click();
   await expect(page).toHaveURL('/staff');
 }
 

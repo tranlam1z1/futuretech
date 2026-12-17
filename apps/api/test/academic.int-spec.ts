@@ -95,7 +95,7 @@ beforeAll(async () => {
   const branch = (name: string) =>
     h.prisma.branch.create({ data: { code: `F-${tag()}`.toUpperCase(), name } });
   [north, south] = await Promise.all([branch('Bắc'), branch('Nam')]);
-  const admin = await createUser(h, { grants: [{ role: 'ADMIN' }], mfa: true });
+  const admin = await createUser(h, { grants: [{ role: 'ADMIN' }] });
   asAdmin = await signInAs(h, admin);
   const academic = async (branchId: string) =>
     signIn(h, (await createUser(h, { grants: [{ role: 'ACADEMIC', branchId }] })).email);
@@ -224,7 +224,7 @@ describe('classes and generated sessions', () => {
   });
 
   it('is visible to the director but not changeable by them', async () => {
-    const director = await createUser(h, { grants: [{ role: 'DIRECTOR' }], mfa: true });
+    const director = await createUser(h, { grants: [{ role: 'DIRECTOR' }] });
     const asDirector = await signInAs(h, director);
     await get('/classes', asDirector).expect(200);
     expect((await createClass({ cookie: asDirector })).res.status).toBe(403);

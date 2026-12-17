@@ -40,7 +40,7 @@ beforeAll(async () => {
   const branch = (name: string) =>
     h.prisma.branch.create({ data: { code: `I-${tag()}`.toUpperCase(), name } });
   [north, south] = await Promise.all([branch('Bắc'), branch('Nam')]);
-  asAdmin = await signInAs(h, await createUser(h, { grants: [{ role: 'ADMIN' }], mfa: true }));
+  asAdmin = await signInAs(h, await createUser(h, { grants: [{ role: 'ADMIN' }] }));
   const academic = async (branchId: string) =>
     signIn(h, (await createUser(h, { grants: [{ role: 'ACADEMIC', branchId }] })).email);
   asAcademic = await academic(north.id);

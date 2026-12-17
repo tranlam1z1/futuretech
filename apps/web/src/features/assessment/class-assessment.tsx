@@ -25,6 +25,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { apiGet, apiSend } from '../../lib/api-client';
 import { Announcements } from './staff-messages';
+import { JoinCode } from './join-code';
 import { AssignmentDialog } from './assignment-dialog';
 import { ASSIGNMENT_KIND, ASSIGNMENT_STATUS, dateTime } from './labels';
 
@@ -45,6 +46,7 @@ function Assignments({ classId, courseId }: { classId: string; courseId: string 
   };
   return (
     <Card>
+      <JoinCode classId={classId} />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Bài tập và kiểm tra</h2>
         <Button onClick={() => setCreating(true)}>Tạo bài</Button>
@@ -129,7 +131,14 @@ function Gradebook({ classId }: { classId: string }) {
                   {cell.score ?? '—'}
                 </td>
               ))}
-              <td>{row.averagePercent === null ? '—' : `${row.averagePercent}%`}</td>
+              <td>
+                {row.averagePercent === null ? '—' : `${row.averagePercent}%`}
+                {row.chapters.map((c) => (
+                  <p key={c.title} className="text-muted-foreground">
+                    {c.title}: {c.percent === null ? '—' : `${c.percent}%`}
+                  </p>
+                ))}
+              </td>
             </tr>
           ))}
         </Table>

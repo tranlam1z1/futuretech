@@ -16,6 +16,8 @@ export class OriginGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<ApiRequest>();
+    // The open API is called server to server with a key; it never reads the session cookie.
+    if (req.path.startsWith('/api/v1/open/')) return true;
     if (SAFE_METHODS.has(req.method) || req.headers.origin === this.allowed) return true;
     throw new DomainError('forbidden', 'BAD_ORIGIN', 'Yêu cầu đến từ nguồn không được phép');
   }

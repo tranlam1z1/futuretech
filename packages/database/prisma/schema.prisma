@@ -228,6 +228,7 @@ model Student {
   enrollments Enrollment[]
   attendance  Attendance[]
   reports     LearningReport[]
+  messages    StudentMessage[]
 
   @@index([branchId, name])
   @@map("students")
@@ -428,6 +429,7 @@ model Room {
 }
 
 model SchoolClass {
+  meetingUrl String? @map("meeting_url")
   id            String           @id @default(uuid()) @db.Uuid
   branchId      String           @map("branch_id") @db.Uuid
   courseId      String           @map("course_id") @db.Uuid
@@ -673,6 +675,8 @@ model Lead {
   lostNote       String?     @map("lost_note")
   tags           String[]
   studentId      String?     @unique @map("student_id") @db.Uuid
+  /// Trial time the family picked on the website; staff still confirm it.
+  trialSlotId    String?     @map("trial_slot_id") @db.Uuid
   mergedIntoId   String?     @map("merged_into_id") @db.Uuid
   createdBy      String?     @map("created_by") @db.Uuid
   version        Int         @default(1)
@@ -689,6 +693,7 @@ model Lead {
   @@index([branchId, phone])
   @@index([branchId, email])
   @@index([assigneeId, stage])
+  @@index([trialSlotId])
   @@map("leads")
 }
 
@@ -770,6 +775,10 @@ model SitePage {
   published      Json?
   publishedAt    DateTime?  @map("published_at") @db.Timestamptz(3)
   publishedBy    String?    @map("published_by") @db.Uuid
+  category       String?
+  tags           String[]
+  publishAt      DateTime?  @map("publish_at") @db.Timestamptz(3)
+  showPrices     Boolean    @default(false) @map("show_prices")
   createdBy      String     @map("created_by") @db.Uuid
   version        Int        @default(1)
   createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -792,10 +801,12 @@ model SiteSetting {
 }
 
 enum QuestionKind {
+  ORDERING
   SINGLE
   TRUE_FALSE
   FILL_BLANK
   ESSAY
+  CODE
 }
 
 enum AssignmentKind {
@@ -840,6 +851,8 @@ model Assignment {
   id           String           @id @default(uuid()) @db.Uuid
   classId      String           @map("class_id") @db.Uuid
   kind         AssignmentKind
+  /// Chapter of the course this belongs to, for scores by chapter.
+  chapterId    String?          @map("chapter_id") @db.Uuid
   title        String
   instructions String?
   dueAt        DateTime?        @map("due_at") @db.Timestamptz(3)
@@ -915,6 +928,7 @@ model Certificate {
 }
 
 enum NotificationKind {
+  REMINDER
   GRADES_PUBLISHED
   CERTIFICATE_ISSUED
   REPORT_PUBLISHED
@@ -1157,4 +1171,446 @@ model Payment {
   @@index([receivableId])
   @@index([branchId, receivedAt])
   @@map("payments")
+}
+
+enum BlockKind {
+  PRODUCT
+  BANNER
+  ANNOUNCEMENT
+  GALLERY
+  TESTIMONIAL
+  STUDENT_WORK
+  EVENT
+  JOB
+  PARTNER
+  TEACHER
+  FAQ
+}
+
+/// Images and videos for the public website. Never private files of a student.
+model MediaAsset {
+  id         String      @id @default(uuid()) @db.Uuid
+  key        String      @unique
+  fileName   String      @map("file_name")
+  mimeType   String      @map("mime_type")
+  size       Int
+  alt        String
+  ready      Boolean     @default(false)
+  uploadedBy String      @map("uploaded_by") @db.Uuid
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  blocks     SiteBlock[]
+
+  @@map("media_assets")
+}
+
+/// One piece of public content: banner, gallery item, testimonial, job, event...
+model SiteBlock {
+  id        String      @id @default(uuid()) @db.Uuid
+  kind      BlockKind
+  title     String
+  body      String      @default("")
+  link      String?
+  mediaId   String?     @map("media_id") @db.Uuid
+  sort      Int         @default(0)
+  published Boolean     @default(false)
+  startsAt  DateTime?   @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime?   @map("ends_at") @db.Timestamptz(3)
+  version   Int         @default(1)
+  createdBy String      @map("created_by") @db.Uuid
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  media     MediaAsset? @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@index([kind, published, sort])
+  @@map("site_blocks")
+}
+
+model Subscriber {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String   @unique
+  consentAt DateTime @map("consent_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("subscribers")
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+/// Complaints and feedback from families. User columns are ids: history outlives accounts.
+model Ticket {
+  id         String       @id @default(uuid()) @db.Uuid
+  number     Int          @unique @default(autoincrement())
+  branchId   String       @map("branch_id") @db.Uuid
+  studentId  String?      @map("student_id") @db.Uuid
+  subject    String
+  body       String
+  status     TicketStatus @default(OPEN)
+  urgent     Boolean      @default(false)
+  dueDate    DateTime?    @map("due_date") @db.Date
+  assigneeId String?      @map("assignee_id") @db.Uuid
+  createdBy  String       @map("created_by") @db.Uuid
+  version    Int          @default(1)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  notes      TicketNote[]
+
+  @@index([branchId, status])
+  @@map("tickets")
+}
+
+model TicketNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  ticketId  String   @map("ticket_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@map("ticket_notes")
+}
+
+/// `code` is the utm_campaign that leads arrive with.
+model Campaign {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  channel   String
+  cost      Int      @default(0)
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("campaigns")
+}
+
+model Equipment {
+  id       String          @id @default(uuid()) @db.Uuid
+  branchId String          @map("branch_id") @db.Uuid
+  code     String
+  name     String
+  quantity Int
+  active   Boolean         @default(true)
+  version  Int             @default(1)
+  loans    EquipmentLoan[]
+
+  @@unique([branchId, code])
+  @@map("equipment")
+}
+
+model EquipmentLoan {
+  id          String    @id @default(uuid()) @db.Uuid
+  equipmentId String    @map("equipment_id") @db.Uuid
+  borrower    String
+  quantity    Int
+  outAt       DateTime  @default(now()) @map("out_at") @db.Timestamptz(3)
+  dueDate     DateTime? @map("due_date") @db.Date
+  returnedAt  DateTime? @map("returned_at") @db.Timestamptz(3)
+  note        String?
+  createdBy   String    @map("created_by") @db.Uuid
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+
+  @@index([equipmentId, returnedAt])
+  @@map("equipment_loans")
+}
+
+model StaffProfile {
+  userId     String    @id @map("user_id") @db.Uuid
+  title      String
+  department String?
+  hiredOn    DateTime? @map("hired_on") @db.Date
+  note       String?
+  version    Int       @default(1)
+
+  @@map("staff_profiles")
+}
+
+model Timesheet {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  workDate   DateTime  @map("work_date") @db.Date
+  minutes    Int
+  note       String?
+  approvedBy String?   @map("approved_by") @db.Uuid
+  approvedAt DateTime? @map("approved_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([userId, workDate])
+  @@index([workDate])
+  @@map("timesheets")
+}
+
+model ForumPost {
+  id        String      @id @default(uuid()) @db.Uuid
+  classId   String      @map("class_id") @db.Uuid
+  authorId  String      @map("author_id") @db.Uuid
+  parentId  String?     @map("parent_id") @db.Uuid
+  body      String
+  hidden    Boolean     @default(false)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  parent    ForumPost?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   ForumPost[] @relation("Replies")
+
+  @@index([classId, createdAt])
+  @@map("forum_posts")
+}
+
+/// Which pupil opened which lesson item, and when.
+model MaterialAccess {
+  id        String   @id @default(uuid()) @db.Uuid
+  studentId String   @map("student_id") @db.Uuid
+  sessionId String   @map("session_id") @db.Uuid
+  itemTitle String   @map("item_title")
+  openedAt  DateTime @default(now()) @map("opened_at") @db.Timestamptz(3)
+
+  @@index([sessionId, studentId])
+  @@map("material_access")
+}
+
+model SurveyResponse {
+  id            String   @id @default(uuid()) @db.Uuid
+  studentId     String   @map("student_id") @db.Uuid
+  branchId      String   @map("branch_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  rating        Int
+  /// NPS: how likely the parent is to recommend, 0–10. Null when not answered.
+  recommend     Int?
+  comment       String?
+  wantsReenroll Boolean  @default(false) @map("wants_reenroll")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([branchId, createdAt])
+  @@map("survey_responses")
+}
+
+model LeadAttachment {
+  id         String   @id @default(uuid()) @db.Uuid
+  leadId     String   @map("lead_id") @db.Uuid
+  key        String   @unique
+  fileName   String   @map("file_name")
+  mimeType   String   @map("mime_type")
+  size       Int
+  ready      Boolean  @default(false)
+  uploadedBy String   @map("uploaded_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([leadId])
+  @@map("lead_attachments")
+}
+
+/// Who introduced a lead, and whether the thank-you was given.
+model Referral {
+  id         String    @id @default(uuid()) @db.Uuid
+  leadId     String    @unique @map("lead_id") @db.Uuid
+  studentId  String    @map("student_id") @db.Uuid
+  rewardNote String?   @map("reward_note")
+  rewardedAt DateTime? @map("rewarded_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([studentId])
+  @@map("referrals")
+}
+
+model StudentTransfer {
+  id           String   @id @default(uuid()) @db.Uuid
+  studentId    String   @map("student_id") @db.Uuid
+  fromBranchId String   @map("from_branch_id") @db.Uuid
+  toBranchId   String   @map("to_branch_id") @db.Uuid
+  actorId      String   @map("actor_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([studentId])
+  @@map("student_transfers")
+}
+
+model KpiTarget {
+  id       String @id @default(uuid()) @db.Uuid
+  branchId String @map("branch_id") @db.Uuid
+  /// YYYY-MM, Vietnam calendar.
+  month    String
+  metric   String
+  target   Int
+
+  @@unique([branchId, month, metric])
+  @@map("kpi_targets")
+}
+
+/// "Leads that sat in this step for N days get this task."
+model WorkflowRule {
+  id        String    @id @default(uuid()) @db.Uuid
+  stage     LeadStage
+  afterDays Int       @map("after_days")
+  taskTitle String    @map("task_title")
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("workflow_rules")
+}
+
+/// One row per rule and lead: a rule fires once.
+model WorkflowRun {
+  ruleId    String   @map("rule_id") @db.Uuid
+  leadId    String   @map("lead_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([ruleId, leadId])
+  @@map("workflow_runs")
+}
+
+model RubricTemplate {
+  id       String @id @default(uuid()) @db.Uuid
+  courseId String @map("course_id") @db.Uuid
+  name     String
+  /// [{ name, max }], like Assignment.rubric.
+  criteria Json
+  /// Goes up each time the criteria are saved again; assignments keep their own copy.
+  version  Int    @default(1)
+
+  @@unique([courseId, name])
+  @@map("rubric_templates")
+}
+
+/// A short code a teacher hands out so a pupil can ask to join a class.
+model ClassJoinCode {
+  classId   String   @id @map("class_id") @db.Uuid
+  code      String   @unique
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@map("class_join_codes")
+}
+
+model Competition {
+  id          String             @id @default(uuid()) @db.Uuid
+  title       String
+  description String
+  startsAt    DateTime           @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime           @map("ends_at") @db.Timestamptz(3)
+  published   Boolean            @default(false)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  entries     CompetitionEntry[]
+
+  @@map("competitions")
+}
+
+model CompetitionEntry {
+  id            String      @id @default(uuid()) @db.Uuid
+  competitionId String      @map("competition_id") @db.Uuid
+  studentId     String      @map("student_id") @db.Uuid
+  link          String?
+  note          String?
+  score         Int?
+  submittedAt   DateTime    @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+
+  @@unique([competitionId, studentId])
+  @@map("competition_entries")
+}
+
+/// Only the hash of a key is kept; the key itself is shown once.
+model ApiKey {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  hash      String    @unique
+  createdBy String    @map("created_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  @@map("api_keys")
+}
+
+/// Told about new leads by id only: no personal data leaves through here.
+model Webhook {
+  id        String   @id @default(uuid()) @db.Uuid
+  url       String
+  secret    String
+  active    Boolean  @default(true)
+  cursor    DateTime @default(now()) @db.Timestamptz(3)
+  lastError String?  @map("last_error")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("webhooks")
+}
+
+/// What was published, each time, so an earlier text can be brought back.
+model PageRevision {
+  id        String   @id @default(uuid()) @db.Uuid
+  pageId    String   @map("page_id") @db.Uuid
+  snapshot  Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([pageId, createdAt])
+  @@map("page_revisions")
+}
+
+/// A trial-class time offered on the website.
+model TrialSlot {
+  id        String   @id @default(uuid()) @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(3)
+  /// What is taught and by whom, as shown to the public.
+  title     String
+  capacity  Int
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([branchId, startsAt])
+  @@map("trial_slots")
+}
+
+/// A centre's own wording for a pipeline step. The steps and their rules stay fixed.
+model StageLabel {
+  stage LeadStage @id
+  label String
+
+  @@map("stage_labels")
+}
+
+/// Conversation between the centre and a pupil's parents. `review` marks a periodic comment.
+model StudentMessage {
+  id         String   @id @default(uuid()) @db.Uuid
+  studentId  String   @map("student_id") @db.Uuid
+  authorId   String   @map("author_id") @db.Uuid
+  fromFamily Boolean  @map("from_family")
+  review     Boolean  @default(false)
+  body       String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, createdAt])
+  @@map("student_messages")
+}
+
+/// Narrows round-robin to chosen officers for a source or a programme. No match: everybody.
+model LeadRoutingRule {
+  id         String      @id @default(uuid()) @db.Uuid
+  branchId   String      @map("branch_id") @db.Uuid
+  source     LeadSource?
+  program    String?
+  assigneeId String      @map("assignee_id") @db.Uuid
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([branchId])
+  @@map("lead_routing_rules")
+}
+
+/// An adult applying for a job through the website.
+model JobApplication {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  email     String
+  phone     String?
+  position  String
+  message   String
+  cvUrl     String?   @map("cv_url")
+  handledAt DateTime? @map("handled_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("job_applications")
 }

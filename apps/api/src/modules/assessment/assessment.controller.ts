@@ -21,6 +21,7 @@ import {
   issueCertificate,
   listAssignments,
   listOwnAssignments,
+  listChapterOptions,
   listQuestions,
   listSubmissions,
   ownCertificates,
@@ -61,7 +62,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Require, RequireAny } from '../../common/access.decorators.js';
+import { Authenticated, Require } from '../../common/access.decorators.js';
 import { CurrentActor, Meta } from '../../common/request-context.js';
 import { ApiZodBody, ZodPipe } from '../../common/zod.js';
 import { Dependencies } from '../../infra/dependencies.js';
@@ -80,6 +81,12 @@ export class AssessmentController {
   }
 
   // --- Question bank -----------------------------------------------------------------
+
+  @Get('courses/:id/chapter-options')
+  @Require('curriculum:read')
+  chapterOptions(@CurrentActor() actor: Actor, @Id() id: string) {
+    return listChapterOptions(this.ctx, actor, id);
+  }
 
   @Get('courses/:id/questions')
   @Require('curriculum:read')
@@ -328,13 +335,13 @@ export class AssessmentController {
   }
 
   @Get('me/notifications')
-  @RequireAny('children:read', 'self:read')
+  @Authenticated()
   inbox(@CurrentActor() actor: Actor) {
     return listNotifications(this.ctx, actor);
   }
 
   @Post('me/notifications/read')
-  @RequireAny('children:read', 'self:read')
+  @Authenticated()
   @HttpCode(200)
   @ApiZodBody(markReadSchema)
   read(@CurrentActor() actor: Actor, @Valid(markReadSchema) body: In<typeof markReadSchema>) {

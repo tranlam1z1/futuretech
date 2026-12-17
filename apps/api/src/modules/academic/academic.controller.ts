@@ -1,5 +1,6 @@
 import {
   type Actor,
+  addSession,
   bookMakeup,
   changeEnrollment,
   createClass,
@@ -9,9 +10,11 @@ import {
   getClass,
   getSession,
   listClasses,
+  listAbsences,
   listClassStaff,
   listRooms,
   listSessions,
+  makeupOptions,
   moveSession,
   recordAttendance,
   type RequestMeta,
@@ -22,6 +25,7 @@ import {
   updateSession,
 } from '@futuretech/backend-core';
 import {
+  addSessionSchema,
   attendanceInputSchema,
   classInputSchema,
   classTeachersSchema,
@@ -152,6 +156,30 @@ export class AcademicController {
     @Meta() meta: RequestMeta,
   ) {
     return setClassTeachers(this.ctx, actor, id, body, meta);
+  }
+
+  @Post('classes/:id/sessions')
+  @Require('classes:manage')
+  @ApiZodBody(addSessionSchema)
+  addSession(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Valid(addSessionSchema) body: In<typeof addSessionSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    return addSession(this.ctx, actor, id, body, meta);
+  }
+
+  @Get('classes/:id/absences')
+  @Require('classes:manage')
+  absences(@CurrentActor() actor: Actor, @Id() id: string) {
+    return listAbsences(this.ctx, actor, id);
+  }
+
+  @Get('sessions/:id/makeup-options')
+  @Require('classes:manage')
+  makeupOptions(@CurrentActor() actor: Actor, @Id() id: string) {
+    return makeupOptions(this.ctx, actor, id);
   }
 
   @Get('sessions')

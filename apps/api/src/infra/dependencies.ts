@@ -26,7 +26,6 @@ export class Dependencies implements OnApplicationShutdown {
     this.storage = createStorage(env, this.s3);
     this.identity = {
       prisma: this.prisma,
-      mfaKey: Buffer.from(env.MFA_ENCRYPTION_KEY, 'base64'),
     };
     this.probes = {
       database: () => this.prisma.$queryRaw`SELECT 1`,

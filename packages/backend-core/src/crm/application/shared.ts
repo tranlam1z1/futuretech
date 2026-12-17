@@ -131,14 +131,36 @@ export async function assignableIds(db: Db, branchId: string): Promise<string[]>
   return [...new Set(rows.map((r) => r.userId))];
 }
 
-/** Round-robin among the branch's admissions officers; null when there is nobody. */
-export async function nextAssignee(db: Db, branchId: string): Promise<string | null> {
+/**
+ * Round-robin among the branch's admissions officers; null when there is nobody. A routing rule
+ * matching the source or programme narrows the choice to its officers who are still active.
+ */
+export async function nextAssignee(
+  db: Db,
+  branchId: string,
+  lead: { source: string; program?: string | null },
+): Promise<string | null> {
   await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`lead-assign:${branchId}`}))`;
   const officers = await db.roleGrant.findMany({
     where: { branchId, role: 'ADMISSIONS', user: { disabledAt: null } },
     select: { userId: true },
   });
-  const ids = [...new Set(officers.map((o) => o.userId))];
+  const all = [...new Set(officers.map((o) => o.userId))];
+  const rules = await db.leadRoutingRule.findMany({ where: { branchId } });
+  const program = lead.program?.toLocaleLowerCase('vi');
+  const matched = new Set(
+    rules
+      .filter(
+        (r) =>
+          (!r.source || r.source === lead.source) &&
+          (!r.program || !!program?.includes(r.program.toLocaleLowerCase('vi'))),
+      )
+      .map((r) => r.assigneeId),
+  );
+  // A rule may name the branch manager, who is not in the ordinary rotation.
+  const narrowed =
+    matched.size > 0 ? (await assignableIds(db, branchId)).filter((id) => matched.has(id)) : [];
+  const ids = narrowed.length > 0 ? narrowed : all;
   if (ids.length === 0) return null;
   const last = await db.lead.groupBy({
     by: ['assigneeId'],

@@ -1,16 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import {
-  call,
-  createUser,
-  currentCode,
-  type Harness,
-  PASSWORD,
-  sessionCookie,
-  signIn,
-  signInAs,
-  startApp,
-} from './support.js';
+import { call, createUser, type Harness, PASSWORD, signIn, signInAs, startApp } from './support.js';
 
 let h: Harness;
 let admin: Awaited<ReturnType<typeof createUser>>;
@@ -27,7 +17,7 @@ const login = (identifier: string, password: string) =>
 beforeAll(async () => {
   h = await startApp();
   [north, south] = await Promise.all([newBranch(), newBranch()]);
-  admin = await createUser(h, { grants: [{ role: 'ADMIN' }], mfa: true });
+  admin = await createUser(h, { grants: [{ role: 'ADMIN' }] });
   asAdmin = await signInAs(h, admin);
 });
 afterAll(async () => {
@@ -50,7 +40,7 @@ describe('who may call what', () => {
     const [plain, manager, director] = await Promise.all([
       createUser(h, { grants: [{ role: 'TEACHER', branchId: north.id }] }),
       createUser(h, { grants: [{ role: 'BRANCH_MANAGER', branchId: north.id }] }),
-      createUser(h, { grants: [{ role: 'DIRECTOR' }], mfa: true }),
+      createUser(h, { grants: [{ role: 'DIRECTOR' }] }),
     ]);
     cookies.nobody = await signIn(h, plain.email);
     cookies.manager = await signIn(h, manager.email);
@@ -72,7 +62,6 @@ describe('who may call what', () => {
       `/users/${id}/reset-password`,
       { nobody: 403, manager: 403, director: 403, admin: 404 },
     ],
-    ['post', `/users/${id}/reset-mfa`, { nobody: 403, manager: 403, director: 403, admin: 404 }],
     ['get', '/branches', { nobody: 403, manager: 200, director: 200, admin: 200 }],
     ['post', '/branches', { nobody: 403, manager: 403, director: 403, admin: 400 }],
     ['patch', `/branches/${id}`, { nobody: 403, manager: 403, director: 403, admin: 400 }],
@@ -87,8 +76,7 @@ describe('who may call what', () => {
 
   it('refuses a privileged account that has not finished signing in', async () => {
     const user = await createUser(h, { grants: [{ role: 'ADMIN' }] });
-    const res = await get('/users', await signIn(h, user.email)).expect(403);
-    expect(res.body.code).toBe('STEP_REQUIRED');
+    await get('/users', await signIn(h, user.email)).expect(200);
   });
 
   it('answers a malformed id with 400, not 500', async () => {
@@ -208,28 +196,24 @@ describe('accounts', () => {
     await setRoles([], 1).expect(200);
     await get('/users', cookie).expect(401);
     await setRoles([{ role: 'ADMIN', branchId: null }], 2).expect(200);
-    const res = await get('/users', await signIn(h, user.email)).expect(403);
-    expect(res.body.code).toBe('STEP_REQUIRED');
+    await get('/users', await signIn(h, user.email)).expect(200);
     await setRoles([], 2).expect(409);
   });
 
-  it('can have the password and second factor reset by an admin', async () => {
-    const user = await createUser(h, { grants: [{ role: 'DIRECTOR' }], mfa: true });
+  it('can have the password reset by an admin', async () => {
+    const user = await createUser(h, { grants: [{ role: 'DIRECTOR' }] });
     const cookie = await signInAs(h, user);
 
     const res = await act(user.id, 'reset-password').expect(200);
     await get('/auth/me', cookie).expect(401);
     await login(user.email, PASSWORD).expect(401);
-    await login(user.email, res.body.temporaryPassword).expect(200, { nextStep: 'MFA_VERIFY' });
-
-    await act(user.id, 'reset-mfa').expect(204);
     await login(user.email, res.body.temporaryPassword).expect(200, {
       nextStep: 'PASSWORD_CHANGE',
     });
   });
 
   it('cannot disable, re-role or reset themselves', async () => {
-    for (const action of ['disable', 'reset-password', 'reset-mfa']) {
+    for (const action of ['disable', 'reset-password']) {
       const res = await act(admin.id, action);
       expect([action, res.status, res.body.code]).toEqual([action, 403, 'SELF_CHANGE']);
     }
@@ -240,8 +224,8 @@ describe('accounts', () => {
 
   it('never leave the organisation without an active admin', async () => {
     const [a, b] = await Promise.all([
-      createUser(h, { grants: [{ role: 'ADMIN' }], mfa: true }),
-      createUser(h, { grants: [{ role: 'ADMIN' }], mfa: true }),
+      createUser(h, { grants: [{ role: 'ADMIN' }] }),
+      createUser(h, { grants: [{ role: 'ADMIN' }] }),
     ]);
     const [cookieA, cookieB] = [await signInAs(h, a), await signInAs(h, b)];
     // Test database only: leave exactly these two as active admins.
@@ -261,11 +245,7 @@ describe('accounts', () => {
       expect(active).toBe(1);
     } finally {
       await h.prisma.user.update({ where: { id: admin.id }, data: { disabledAt: null } });
-      const pending = await signIn(h, admin.email);
-      const res = await call(h, 'post', '/auth/mfa/verify', pending).send({
-        code: currentCode(admin.secret!, 1),
-      });
-      asAdmin = sessionCookie(res);
+      asAdmin = await signIn(h, admin.email);
     }
   });
 });

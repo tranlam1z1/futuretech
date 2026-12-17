@@ -4,6 +4,7 @@ import { scheduleSchema } from '@futuretech/contracts';
 import { ErrorState, LoadingState } from '@futuretech/ui';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '../../lib/api-client';
+import { toCalendar } from '../../lib/ics';
 import { rangeOfDays, today } from '../../lib/time';
 import { ScheduleList } from './schedule-list';
 
@@ -28,6 +29,15 @@ export function PortalSchedule({ path }: { path: string }) {
         <ErrorState description={schedule.error.message} onRetry={() => void schedule.refetch()} />
       )}
       {schedule.data && <ScheduleList sessions={schedule.data.items} />}
+      {schedule.data && schedule.data.items.length > 0 && (
+        <a
+          href={`data:text/calendar;charset=utf-8,${encodeURIComponent(toCalendar(schedule.data.items))}`}
+          download="lich-hoc.ics"
+          className="inline-flex min-h-11 items-center text-primary underline"
+        >
+          Thêm vào Google Calendar hoặc lịch điện thoại (.ics)
+        </a>
+      )}
     </section>
   );
 }

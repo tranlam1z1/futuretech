@@ -3,6 +3,7 @@ import { notFound } from '../../academic/application/access.js';
 import type { IdentityContext } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
 import { requireScope } from '../../identity/application/users.js';
+import { branchScope } from '../../identity/domain/access.js';
 import { revenueOf } from '../../billing/application/finance-report.js';
 
 const DAY = 24 * 60 * 60_000;
@@ -199,6 +200,13 @@ export async function channelReport(ctx: IdentityContext, actor: Actor, filter: 
     select: { source: true, utmCampaign: true, stage: true },
     take: MAX_LEADS,
   });
+  // Cost is recorded for the whole organisation, so a branch view cannot be charged with it.
+  const wholeOrganisation = !filter.branchId && branchScope(actor.grants, 'reports:read') === 'all';
+  const campaigns = wholeOrganisation
+    ? await ctx.prisma.campaign.findMany({
+        where: { startDate: { lt: period.end }, endDate: { gte: period.start } },
+      })
+    : [];
   const tally = (key: (l: (typeof leads)[number]) => string | null) => {
     const map = new Map<string, { leads: number; enrolled: number }>();
     for (const l of leads) {
@@ -224,6 +232,14 @@ export async function channelReport(ctx: IdentityContext, actor: Actor, filter: 
   return {
     period: periodView(period),
     bySource: tally((l) => l.source),
-    byCampaign: tally((l) => l.utmCampaign?.trim() || null),
+    byCampaign: tally((l) => l.utmCampaign?.trim() || null).map((row) => {
+      const cost = campaigns.find((c) => c.code === row.name)?.cost;
+      if (cost === undefined) return row;
+      return {
+        ...row,
+        costPerLead: row.leads > 0 ? Math.round(cost / row.leads) : null,
+        cac: row.enrolled > 0 ? Math.round(cost / row.enrolled) : null,
+      };
+    }),
   };
 }

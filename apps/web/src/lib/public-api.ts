@@ -1,7 +1,12 @@
 import { headers } from 'next/headers';
 import { cache } from 'react';
 import {
+  type BlockKind,
+  publicTrialSlotsSchema,
   type SiteSettings,
+  blockListSchema,
+  certificateCheckSchema,
+  courseFactsSchema,
   publicBranchesSchema,
   publicPageListSchema,
   publicPageSchema,
@@ -49,11 +54,27 @@ export const getSite = cache(async () => {
 
 export const getPage = (slug: string) =>
   read(`/pages/${encodeURIComponent(slug)}`, publicPageSchema);
-export const listPages = (kind: 'POST' | 'COURSE', page = 1, pageSize = 12) =>
-  read(`/pages?kind=${kind}&page=${page}&pageSize=${pageSize}`, publicPageListSchema);
+export const listPages = (
+  kind: 'POST' | 'COURSE',
+  page = 1,
+  pageSize = 12,
+  filter: { category?: string; tag?: string } = {},
+) => {
+  const query = new URLSearchParams({ kind, page: String(page), pageSize: String(pageSize) });
+  if (filter.category) query.set('category', filter.category);
+  if (filter.tag) query.set('tag', filter.tag);
+  return read(`/pages?${query}`, publicPageListSchema);
+};
 export const getSchedule = (branchId?: string) =>
   read(`/schedule${branchId ? `?branchId=${branchId}` : ''}`, publicScheduleSchema);
 export const getBranches = () => read('/branches', publicBranchesSchema);
+export const getTrialSlots = () => read('/trial-slots', publicTrialSlotsSchema);
 export const getSitemap = () => read('/sitemap', publicSitemapSchema);
 
 export const siteUrl = () => (process.env.APP_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, '');
+
+export const getBlocks = (kind: BlockKind) => read(`/blocks?kind=${kind}`, blockListSchema);
+export const checkCertificate = (code: string) =>
+  read(`/certificates/${encodeURIComponent(code)}`, certificateCheckSchema);
+export const getCourseFacts = (slug: string) =>
+  read(`/courses/${encodeURIComponent(slug)}/facts`, courseFactsSchema);

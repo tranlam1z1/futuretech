@@ -226,8 +226,11 @@ async function setStatus(
             publishedBy: actor.userId,
             version: { increment: 1 },
           }
-        : { status: 'DRAFT', version: { increment: 1 } },
+        : { status: 'DRAFT', publishAt: null, version: { increment: 1 } },
     });
+    if (publish && count > 0) {
+      await tx.pageRevision.create({ data: { pageId: id, snapshot: snapshotOf(row) } });
+    }
     if (count === 0) throw stale();
     await recordAudit(tx, meta, {
       actorId: actor.userId,

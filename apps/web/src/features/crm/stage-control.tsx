@@ -5,7 +5,8 @@ import { Button, Dialog, Field, FormError, Input, Select } from '@futuretech/ui'
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiSend } from '../../lib/api-client';
-import { LOST_LABELS, MANUAL_NEXT, STAGE_LABELS, type Stage } from './labels';
+import { LOST_LABELS, MANUAL_NEXT, type Stage } from './labels';
+import { useStageLabels } from './stage-labels';
 
 const anything = { safeParse: (data: unknown) => ({ success: true as const, data }) };
 
@@ -17,6 +18,7 @@ export function StageControl({
   lead: Pick<LeadSummary, 'id' | 'stage' | 'version'>;
   onDone: () => void;
 }) {
+  const stageLabels = useStageLabels();
   const [asking, setAsking] = useState(false);
   const move = useMutation({
     mutationFn: (body: { stage: Stage; lostReason?: string; lostNote?: string }) =>
@@ -43,7 +45,7 @@ export function StageControl({
           <option value="">Giữ nguyên</option>
           {options.map((s) => (
             <option key={s} value={s}>
-              {STAGE_LABELS[s]}
+              {stageLabels[s]}
             </option>
           ))}
         </Select>

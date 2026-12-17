@@ -5,6 +5,7 @@ import { Card, EmptyState, ErrorState, LoadingState } from '@futuretech/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { apiGet } from '../../lib/api-client';
+import { saveLessonCopy } from './offline-copy';
 
 /** The lesson of one session: which version, and the way into teaching mode when it is time. */
 export function LessonPanel({ sessionId }: { sessionId: string }) {
@@ -33,6 +34,15 @@ export function LessonPanel({ sessionId }: { sessionId: string }) {
         <p className="text-sm">
           Đã dạy {data.progress.doneSlides.length}/{data.progress.totalSlides} slide
         </p>
+      )}
+      {version && (
+        <button
+          type="button"
+          className="mt-2 mr-3 inline-flex min-h-11 items-center text-sm text-primary underline"
+          onClick={() => saveLessonCopy(data.lessonTitle, version.content, version.items)}
+        >
+          Tải bản dùng khi mất mạng
+        </button>
       )}
       {version && data.canTeach && (
         <Link

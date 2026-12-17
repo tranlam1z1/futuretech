@@ -14,6 +14,11 @@ import { CurriculumController } from './modules/curriculum/curriculum.controller
 import { PortalController } from './modules/portal/portal.controller.js';
 import { StudentsController } from './modules/students/students.controller.js';
 import { CmsController } from './modules/cms/cms.controller.js';
+import { LearningController } from './modules/operations/learning.controller.js';
+import { GrowthController } from './modules/operations/growth.controller.js';
+import { FamilyController } from './modules/family/family.controller.js';
+import { OperationsController } from './modules/operations/operations.controller.js';
+import { ShowcaseController } from './modules/showcase/showcase.controller.js';
 import { CrmController } from './modules/crm/crm.controller.js';
 import { AssessmentController } from './modules/assessment/assessment.controller.js';
 import { BillingController } from './modules/billing/billing.controller.js';
@@ -64,6 +69,11 @@ export class AppModule {
         BillingController,
         CrmController,
         CmsController,
+        LearningController,
+        GrowthController,
+        FamilyController,
+        OperationsController,
+        ShowcaseController,
       ],
       providers: [
         { provide: ENV, useValue: env },

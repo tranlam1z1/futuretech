@@ -11,6 +11,7 @@ import { useSignOut } from './use-sign-out';
 
 const LINKS = [
   { href: '/staff', label: 'Tổng quan' },
+  { href: '/staff/notifications', label: 'Thông báo' },
   { href: '/staff/classes', label: 'Lớp học', permission: 'classes:read' },
   { href: '/staff/calendar', label: 'Lịch', permission: 'classes:read' },
   { href: '/staff/students', label: 'Học viên', permission: 'students:read' },
@@ -24,6 +25,18 @@ const LINKS = [
   { href: '/staff/contracts', label: 'Hợp đồng', permission: 'finance:read' },
   { href: '/staff/receivables', label: 'Công nợ', permission: 'finance:read' },
   { href: '/staff/pricing', label: 'Bảng giá', permission: 'finance:read' },
+  { href: '/staff/tickets', label: 'Phản hồi', permission: 'support:work' },
+  { href: '/staff/campaigns', label: 'Chiến dịch', permission: 'campaigns:manage' },
+  { href: '/staff/equipment', label: 'Học cụ', permission: 'inventory:manage' },
+  { href: '/staff/forum', label: 'Hỏi đáp', permission: 'assessment:work' },
+  { href: '/staff/workforce', label: 'Nhân sự' },
+  {
+    href: '/staff/growth',
+    label: 'Chỉ tiêu, đối soát',
+    permission: ['reports:read', 'finance:manage'],
+  },
+  { href: '/staff/competitions', label: 'Cuộc thi', permission: 'classes:manage' },
+  { href: '/staff/developer', label: 'API & webhook', permission: 'integrations:manage' },
   { href: '/staff/imports', label: 'Nhập/xuất', permission: 'integrations:manage' },
   { href: '/teacher', label: 'Giảng dạy', permission: 'schedule:own' },
   { href: '/staff/settings', label: 'Cài đặt' },
@@ -56,7 +69,9 @@ export function StaffGate({ children }: { children: ReactNode }) {
       nav={
         <>
           {LINKS.filter(
-            (link) => !link.permission || me.data.permissions.includes(link.permission),
+            (link) =>
+              !link.permission ||
+              [link.permission].flat().some((p) => me.data.permissions.includes(p)),
           ).map(({ href, label }) => (
             <Link
               key={href}

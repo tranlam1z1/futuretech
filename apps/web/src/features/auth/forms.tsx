@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  changePasswordSchema,
-  loginSchema,
-  mfaCodeSchema,
-  signInSchema,
-} from '@futuretech/contracts';
+import { changePasswordSchema, loginSchema, signInSchema } from '@futuretech/contracts';
 import { Button, Field, FormError, Input } from '@futuretech/ui';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -52,33 +47,6 @@ export function CredentialsForm() {
       </Field>
       <Button type="submit" disabled={isSubmitting} className="w-full">
         Đăng nhập
-      </Button>
-    </form>
-  );
-}
-
-export function MfaVerifyForm() {
-  const form = useForm({ resolver: zodResolver(mfaCodeSchema), defaultValues: { code: '' } });
-  const submit = useStep<z.infer<typeof mfaCodeSchema>>('/auth/mfa/verify');
-  const { errors, isSubmitting } = form.formState;
-  return (
-    <form
-      noValidate
-      className="space-y-4"
-      onSubmit={form.handleSubmit((values) =>
-        submit(values, (text) => form.setError('root', { message: text })),
-      )}
-    >
-      <FormError message={errors.root?.message} />
-      <Field
-        label="Mã xác thực"
-        hint="6 chữ số trong ứng dụng xác thực, hoặc một mã khôi phục"
-        error={errors.code?.message}
-      >
-        <Input autoComplete="one-time-code" {...form.register('code')} />
-      </Field>
-      <Button type="submit" disabled={isSubmitting} className="w-full">
-        Xác nhận
       </Button>
     </form>
   );

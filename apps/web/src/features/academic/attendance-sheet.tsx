@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiGet, apiSend } from '../../lib/api-client';
 import { timeOf } from '../../lib/time';
+import { SessionLifecycle } from './session-lifecycle';
 import { ATTENDANCE } from './status';
 
 const CHOICES = ['PRESENT', 'LATE', 'ABSENT_EXCUSED', 'ABSENT_UNEXCUSED'] as const;
@@ -73,7 +74,7 @@ export function AttendanceSheet({ id }: { id: string }) {
           Buổi {data.number} · {timeOf(data.startsAt)}–{timeOf(data.endsAt)} · {data.roomName}
         </p>
       </div>
-      {data.status === 'CANCELLED' && <p role="status">Buổi học đã hủy</p>}
+      <SessionLifecycle session={data} />
       {data.status !== 'CANCELLED' && !data.canRecord && (
         <p role="status">Bạn không điểm danh được buổi này.</p>
       )}

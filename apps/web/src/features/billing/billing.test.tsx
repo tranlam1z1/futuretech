@@ -120,6 +120,8 @@ test('breaks the finance report down by branch and course for the chosen period'
     contracted: 3_000_000,
     collected: 2_000_000,
     refunded: 0,
+    outstanding: 1_000_000,
+    overdue: 0,
   });
   const filled = { ...report, byBranch: [money('Cơ sở 1')], byCourse: [money('Scratch')] };
   let asked = 0;
@@ -162,4 +164,21 @@ test('turns the page of the debt list and goes back to page 1 when the filter ch
   await waitFor(() => expect(calls()).toContain('GET /receivables?page=2'));
   fireEvent.change(screen.getByLabelText('Lọc theo trạng thái'), { target: { value: 'OVERDUE' } });
   await waitFor(() => expect(calls()).toContain('GET /receivables?page=1&status=OVERDUE'));
+});
+
+test('searches debt and contracts from page 1, and says when nothing matches', async () => {
+  const calls = stubApi({
+    'GET /receivables': () => [200, list([row()], 45)],
+    'GET /reports/finance': () => [200, report],
+    'GET /contracts': () => [200, { items: [], page: 1, pageSize: 20, total: 0 }],
+  });
+  const debt = renderWithQuery(<ReceivablesPanel canManage={false} canRefund={false} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Trang sau' }));
+  fireEvent.change(screen.getByLabelText('Tìm công nợ'), { target: { value: 'Bé An' } });
+  await waitFor(() => expect(calls()).toContain('GET /receivables?page=1&search=B%C3%A9%20An'));
+  debt.unmount();
+  renderWithQuery(<ContractsPanel canManage={false} />);
+  fireEvent.change(await screen.findByLabelText('Tìm hợp đồng'), { target: { value: '7' } });
+  await waitFor(() => expect(calls()).toContain('GET /contracts?page=1&search=7'));
+  expect(await screen.findByText('Không tìm thấy hợp đồng phù hợp')).toBeTruthy();
 });

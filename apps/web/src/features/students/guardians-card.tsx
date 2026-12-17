@@ -19,7 +19,8 @@ import {
 } from '@futuretech/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ApiRequestError, apiSend } from '../../lib/api-client';
+import { ApiRequestError, apiAction, apiSend } from '../../lib/api-client';
+import { FormDialog } from '../curriculum/form-dialog';
 
 const RELATION = { FATHER: 'Bố', MOTHER: 'Mẹ', OTHER: 'Người giám hộ' } as const;
 
@@ -67,6 +68,7 @@ export function GuardiansCard({
   const client = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [pending, setPending] = useState<{ action: Action; guardian: Guardian }>();
+  const [editing, setEditing] = useState<Guardian>();
   const [password, setPassword] = useState<string>();
   const refresh = () => client.invalidateQueries({ queryKey: ['student', student.id] });
 
@@ -130,6 +132,15 @@ export function GuardiansCard({
                 {g.verified &&
                   !g.hasAccount &&
                   button('Cấp tài khoản', `Cấp tài khoản cho ${nameOf(g)}`, 'account', g)}
+                {g.name && g.phone && (
+                  <Button
+                    variant="outline"
+                    aria-label={`Sửa ${nameOf(g)}`}
+                    onClick={() => setEditing(g)}
+                  >
+                    Sửa
+                  </Button>
+                )}
                 {button('Gỡ', `Gỡ ${nameOf(g)}`, 'revoke', g)}
               </div>
             )}
@@ -181,6 +192,34 @@ export function GuardiansCard({
             <Button onClick={() => setPassword(undefined)}>Đã ghi lại</Button>
           </div>
         </Dialog>
+      )}
+      {editing && (
+        <FormDialog
+          title={`Sửa phụ huynh ${editing.name}`}
+          fields={[
+            { name: 'name', label: 'Tên phụ huynh', value: editing.name },
+            {
+              name: 'phone',
+              label: 'Số điện thoại',
+              value: editing.phone,
+              hint: 'Đổi số hoặc email: phải xác minh lại và tài khoản phụ huynh cũ bị khóa',
+            },
+            { name: 'email', label: 'Email', value: editing.email ?? '', required: false },
+          ]}
+          save={(values) =>
+            apiAction(
+              `/guardians/${editing.guardianId}`,
+              {
+                name: values.name,
+                phone: values.phone,
+                email: values.email,
+                version: editing.version,
+              },
+              'PATCH',
+            ).then(refresh)
+          }
+          onClose={() => setEditing(undefined)}
+        />
       )}
       {adding && (
         <AddGuardianDialog

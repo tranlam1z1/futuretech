@@ -2,7 +2,9 @@
 
 import { Button, Field, FormError, Input, Select } from '@futuretech/ui';
 import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import { apiSend } from '../../lib/api-client';
+import { today } from '../../lib/time';
 
 const anything = { safeParse: (data: unknown) => ({ success: true as const, data }) };
 const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
@@ -20,7 +22,23 @@ function campaign() {
 }
 
 /** The sign-up form of the website. It becomes a lead for the branch the family picked. */
-export function LeadForm({ branches }: { branches: { code: string; name: string }[] }) {
+export function LeadForm({
+  branches,
+  programs = [],
+  defaultProgram,
+  slots = [],
+  quick = false,
+}: {
+  branches: { code: string; name: string }[];
+  programs?: string[];
+  defaultProgram?: string;
+  /** Open trial times of all branches; only the picked branch's are offered. */
+  slots?: { id: string; branchCode: string; startsAt: string; title: string }[];
+  /** The short home-page variant: no email or question. */
+  quick?: boolean;
+}) {
+  const [branchCode, setBranchCode] = useState(branches[0]?.code ?? '');
+  const open = slots.filter((s) => s.branchCode === branchCode);
   const send = useMutation({
     mutationFn: (body: Record<string, unknown>) => apiSend('POST', '/public/leads', body, anything),
   });
@@ -43,7 +61,10 @@ export function LeadForm({ branches }: { branches: { code: string; name: string 
           phone: text(form, 'phone'),
           email: text(form, 'email'),
           childName: text(form, 'childName'),
+          childBirthDate: text(form, 'childBirthDate'),
+          program: text(form, 'program'),
           note: text(form, 'note'),
+          trialSlotId: text(form, 'trialSlotId') || undefined,
           consent: true,
           website: text(form, 'website'),
           utm: campaign(),
@@ -52,7 +73,12 @@ export function LeadForm({ branches }: { branches: { code: string; name: string 
     >
       <FormError message={send.error?.message} />
       <Field label="Cơ sở">
-        <Select name="branchCode" required defaultValue={branches[0]?.code ?? ''}>
+        <Select
+          name="branchCode"
+          required
+          value={branchCode}
+          onChange={(event) => setBranchCode(event.target.value)}
+        >
           {branches.map((b) => (
             <option key={b.code} value={b.code}>
               {b.name}
@@ -60,21 +86,51 @@ export function LeadForm({ branches }: { branches: { code: string; name: string 
           ))}
         </Select>
       </Field>
+      {open.length > 0 && (
+        <Field label="Giờ học thử">
+          <Select key={branchCode} name="trialSlotId" defaultValue="">
+            <option value="">Liên hệ tôi để chọn giờ</option>
+            {open.map((s) => (
+              <option key={s.id} value={s.id}>
+                {new Date(s.startsAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} ·{' '}
+                {s.title}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
       <Field label="Họ tên phụ huynh">
         <Input name="parentName" required maxLength={100} autoComplete="name" />
       </Field>
       <Field label="Số điện thoại">
         <Input name="phone" type="tel" required maxLength={20} autoComplete="tel" />
       </Field>
-      <Field label="Email">
-        <Input name="email" type="email" maxLength={254} autoComplete="email" />
-      </Field>
+      {!quick && (
+        <Field label="Email">
+          <Input name="email" type="email" maxLength={254} autoComplete="email" />
+        </Field>
+      )}
       <Field label="Tên con">
         <Input name="childName" maxLength={100} />
       </Field>
-      <Field label="Bạn muốn hỏi điều gì?">
-        <Input name="note" maxLength={1000} />
+      <Field label="Ngày sinh của con" hint="Để tư vấn lớp đúng độ tuổi">
+        <Input name="childBirthDate" type="date" max={today()} />
       </Field>
+      <Field label="Chương trình quan tâm">
+        <Select name="program" defaultValue="">
+          <option value="">Chưa rõ, cần tư vấn</option>
+          {programs.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      {!quick && (
+        <Field label="Bạn muốn hỏi điều gì?">
+          <Input name="note" maxLength={1000} />
+        </Field>
+      )}
       {/* A trap for scripts: people never see it or fill it. */}
       <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <input name="website" tabIndex={-1} autoComplete="off" />

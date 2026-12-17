@@ -15,9 +15,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { apiGet, apiSend } from '../../lib/api-client';
+import { useMe } from '../auth/use-me';
 import { dayKey, timeOf } from '../../lib/time';
+import { AdmissionCard } from './admission-card';
+import { EditLeadDialog } from './edit-lead-dialog';
 import { BookTrialDialog, EnrollDialog, TaskDialog } from './lead-dialogs';
-import { EVENT_LABELS, LOST_LABELS, SOURCE_LABELS, STAGE_LABELS, TRIAL_LABELS } from './labels';
+import { EVENT_LABELS, LOST_LABELS, SOURCE_LABELS, TRIAL_LABELS } from './labels';
+import { useStageLabels } from './stage-labels';
 import { StageControl } from './stage-control';
 
 const anything = { safeParse: (data: unknown) => ({ success: true as const, data }) };
@@ -25,8 +29,10 @@ const stamp = (iso: string) => `${dayKey(iso).split('-').reverse().join('/')} ${
 const CAN_BOOK = ['NEW', 'CONTACTED', 'TRIAL_BOOKED', 'TRIALED'];
 
 export function LeadView({ id }: { id: string }) {
+  const me = useMe();
+  const stageLabels = useStageLabels();
   const client = useQueryClient();
-  const [dialog, setDialog] = useState<'trial' | 'task' | 'enroll' | null>(null);
+  const [dialog, setDialog] = useState<'trial' | 'task' | 'enroll' | 'edit' | null>(null);
   const lead = useQuery({
     queryKey: ['lead', id],
     queryFn: () => apiGet(`/leads/${id}`, leadDetailSchema),
@@ -58,7 +64,7 @@ export function LeadView({ id }: { id: string }) {
           {l.parentName} · {l.code}
         </h2>
         <p className="text-sm">
-          {STAGE_LABELS[l.stage]}
+          {stageLabels[l.stage]}
           {l.lostReason && ` · ${LOST_LABELS[l.lostReason]}`}
           {l.lostNote && ` (${l.lostNote})`}
         </p>
@@ -96,7 +102,7 @@ export function LeadView({ id }: { id: string }) {
                 <Link href={`/staff/leads/${d.id}`} className="text-primary underline">
                   {d.code} · {d.parentName}
                 </Link>
-                <span>{STAGE_LABELS[d.stage]}</span>
+                <span>{stageLabels[d.stage]}</span>
                 {l.canAssign && (
                   <Button
                     variant="outline"
@@ -156,6 +162,11 @@ export function LeadView({ id }: { id: string }) {
               <Button onClick={() => setDialog('enroll')}>Nhập học</Button>
             )}
             {l.canWork && (
+              <Button variant="outline" onClick={() => setDialog('edit')}>
+                Sửa thông tin
+              </Button>
+            )}
+            {l.canWork && (
               <Button variant="outline" onClick={() => setDialog('task')}>
                 Thêm việc
               </Button>
@@ -173,6 +184,10 @@ export function LeadView({ id }: { id: string }) {
             />
           )}
         </Card>
+      )}
+
+      {l.stage === 'ENROLLED' && l.studentId && me.data?.permissions.includes('students:read') && (
+        <AdmissionCard leadId={l.id} studentId={l.studentId} />
       )}
 
       {(l.trials.length > 0 || l.tasks.length > 0) && (
@@ -236,6 +251,9 @@ export function LeadView({ id }: { id: string }) {
           onClose={() => setDialog(null)}
           onSaved={refresh}
         />
+      )}
+      {dialog === 'edit' && (
+        <EditLeadDialog lead={l} onClose={() => setDialog(null)} onSaved={refresh} />
       )}
       {dialog === 'task' && (
         <TaskDialog

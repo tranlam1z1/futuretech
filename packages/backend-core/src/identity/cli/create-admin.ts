@@ -22,7 +22,7 @@ if (!url) throw new Error('DATABASE_URL is required');
 const prisma = createPrismaClient(url);
 try {
   const { temporaryPassword } = await createUser(
-    { prisma, mfaKey: Buffer.alloc(0) },
+    { prisma },
     null,
     { ...values, name: values.name, roles: [{ role: 'ADMIN', branchId: null }] },
     { requestId: 'cli' },

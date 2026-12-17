@@ -2,6 +2,7 @@ import { recordAudit } from '../../identity/application/audit.js';
 import type { IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
 import { requireScope } from '../../identity/application/users.js';
+import { notifyUser } from '../../notifications/application/notify.js';
 import {
   addEvent,
   assignableIds,
@@ -62,6 +63,13 @@ export async function createTask(
       },
       include: { lead: true },
     });
+    if (row.assigneeId !== actor.userId) {
+      await notifyUser(tx, row.assigneeId, {
+        title: 'Bạn được giao việc mới',
+        body: input.title,
+        dedupeKey: `task-new:${row.id}`,
+      });
+    }
     if (lead) {
       await addEvent(tx, lead.id, 'TASK', actor.userId, input.title, {
         action: 'CREATED',

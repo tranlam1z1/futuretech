@@ -43,7 +43,6 @@ export interface UserRecord {
   phone: string | null;
   disabled: boolean;
   mustChangePassword: boolean;
-  mfaEnabled: boolean;
   version: number;
   roles: Grant[];
 }
@@ -56,7 +55,6 @@ const view = (user: UserRow): UserRecord => ({
   phone: user.phone,
   disabled: user.disabledAt !== null,
   mustChangePassword: user.mustChangePassword,
-  mfaEnabled: user.mfaEnabledAt !== null,
   version: user.version,
   roles: user.grants,
 });
@@ -333,28 +331,4 @@ export async function resetPassword(
     });
   });
   return { temporaryPassword: password };
-}
-
-export async function resetMfa(
-  ctx: IdentityContext,
-  actor: Actor,
-  id: string,
-  meta: RequestMeta,
-): Promise<void> {
-  refuseSelf(actor, id);
-  await ctx.prisma.$transaction(async (tx) => {
-    await findUser(tx, id);
-    await tx.user.update({
-      where: { id },
-      data: { mfaSecret: null, mfaEnabledAt: null, mfaLastStep: null, version: { increment: 1 } },
-    });
-    await tx.recoveryCode.deleteMany({ where: { userId: id } });
-    await revokeSessions(tx, id);
-    await recordAudit(tx, meta, {
-      actorId: actor.userId,
-      action: 'user.mfa_reset',
-      objectType: 'user',
-      objectId: id,
-    });
-  });
 }

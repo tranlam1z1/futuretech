@@ -5,16 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { ApiRequestError } from '../../lib/api-client';
 import { landingFor } from '../../lib/landing';
-import { CredentialsForm, MfaVerifyForm, PasswordChangeForm } from './forms';
-import { MfaEnroll } from './mfa-enroll';
+import { CredentialsForm, PasswordChangeForm } from './forms';
 import { useMe } from './use-me';
 import { useSignOut } from './use-sign-out';
-
-const STEPS = {
-  MFA_VERIFY: MfaVerifyForm,
-  PASSWORD_CHANGE: PasswordChangeForm,
-  MFA_ENROLL: MfaEnroll,
-};
 
 /** The server decides which step comes next; this only renders it. */
 export function LoginFlow() {
@@ -41,10 +34,9 @@ export function LoginFlow() {
     );
   }
 
-  const Step = me.data.nextStep && STEPS[me.data.nextStep];
   return (
     <Card>
-      {Step && <Step />}
+      {me.data.nextStep === 'PASSWORD_CHANGE' && <PasswordChangeForm />}
       <Button variant="outline" className="mt-3 w-full" onClick={() => void signOut()}>
         Đăng xuất
       </Button>

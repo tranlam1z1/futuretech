@@ -3,6 +3,7 @@
 import { childProgressSchema, gradeListSchema, ownCertificatesSchema } from '@futuretech/contracts';
 import { Card, EmptyState, ErrorState, LoadingState } from '@futuretech/ui';
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { apiGet } from '../../lib/api-client';
 import { dateTime } from './labels';
 
@@ -90,6 +91,12 @@ export function FamilyResults({ base }: { base: string }) {
                   {c.className} · mã {c.code} · cấp {dateTime(c.issuedAt)} · chuyên cần{' '}
                   {c.attendanceRate}% · điểm TB {c.averageScore}%
                 </p>
+                <Link
+                  href={`/certificates?code=${encodeURIComponent(c.code)}`}
+                  className="inline-flex min-h-11 items-center text-primary underline"
+                >
+                  Xem và in chứng chỉ
+                </Link>
               </li>
             ))}
           </ul>

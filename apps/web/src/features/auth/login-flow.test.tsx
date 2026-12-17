@@ -46,13 +46,10 @@ test('shows the server refusal and keeps what was typed', async () => {
   );
 });
 
-test.each([
-  ['MFA_VERIFY', 'Mã xác thực'],
-  ['PASSWORD_CHANGE', 'Mật khẩu mới'],
-])('asks for what step %s needs', async (step, label) => {
-  stubApi({ 'GET /auth/me': me(step) });
+test('asks for a new password while the temporary one is in use', async () => {
+  stubApi({ 'GET /auth/me': me('PASSWORD_CHANGE') });
   renderWithQuery(<LoginFlow />);
-  expect(await screen.findByLabelText(label)).toBeDefined();
+  expect(await screen.findByLabelText('Mật khẩu mới')).toBeDefined();
   expect(replace).not.toHaveBeenCalled();
 });
 

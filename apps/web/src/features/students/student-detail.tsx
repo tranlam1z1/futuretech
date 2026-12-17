@@ -6,11 +6,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiGet } from '../../lib/api-client';
 import { formatDay } from '../../lib/format';
+import { useMe } from '../auth/use-me';
+import { MessagesCard } from '../family/messages-card';
 import { GuardiansCard } from './guardians-card';
 import { SignInCodeCard } from './sign-in-code-card';
 import { StudentDialog, useBranches } from './student-form';
 
 export function StudentDetailView({ id, canManage }: { id: string; canManage: boolean }) {
+  const me = useMe();
   const client = useQueryClient();
   const [editing, setEditing] = useState(false);
   const branches = useBranches();
@@ -57,6 +60,9 @@ export function StudentDetailView({ id, canManage }: { id: string; canManage: bo
       </Card>
       <GuardiansCard student={data} canManage={canManage} />
       {canManage && <SignInCodeCard student={data} />}
+      {me.data?.permissions.includes('classes:manage') && (
+        <MessagesCard path={`/students/${id}/messages`} staff />
+      )}
       {editing && (
         <StudentDialog
           student={data}

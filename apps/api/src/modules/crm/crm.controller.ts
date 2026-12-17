@@ -8,7 +8,9 @@ import {
   enrollLead,
   getLead,
   importLeads,
+  leadAdmission,
   listAssignees,
+  exportLeads,
   listLeads,
   listTasks,
   listTrialSessions,
@@ -20,6 +22,7 @@ import {
   type RequestMeta,
   setTags,
   setTaskDone,
+  studentMatches,
   submitPublicLead,
   updateLead,
 } from '@futuretech/backend-core';
@@ -36,6 +39,7 @@ import {
   moveLeadSchema,
   publicLeadSchema,
   recordTrialSchema,
+  studentMatchQuerySchema,
   taskDoneSchema,
   taskQuerySchema,
   tagsSchema,
@@ -46,6 +50,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   Inject,
   Param,
@@ -94,6 +99,14 @@ export class CrmController {
     await this.limiter.hit(`lead-form:${meta.ip ?? 'unknown'}`, PUBLIC_FORMS_PER_HOUR, 3600);
     await submitPublicLead(this.ctx, body, meta);
     return { ok: true };
+  }
+
+  @Get('lead-export')
+  @Require('leads:assign')
+  @Header('content-type', 'text/csv; charset=utf-8')
+  @Header('content-disposition', 'attachment; filename="leads.csv"')
+  export(@CurrentActor() actor: Actor, @Meta() meta: RequestMeta) {
+    return exportLeads(this.ctx, actor, meta);
   }
 
   @Get('leads')
@@ -217,6 +230,22 @@ export class CrmController {
     @Meta() meta: RequestMeta,
   ) {
     return mergeLead(this.ctx, actor, id, body.intoId, meta);
+  }
+
+  @Get('leads/:id/student-matches')
+  @Require('students:manage')
+  matches(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Q(studentMatchQuerySchema) query: In<typeof studentMatchQuerySchema>,
+  ) {
+    return studentMatches(this.ctx, actor, id, query);
+  }
+
+  @Get('leads/:id/admission')
+  @Require('leads:read')
+  admission(@CurrentActor() actor: Actor, @Id() id: string) {
+    return leadAdmission(this.ctx, actor, id);
   }
 
   @Post('leads/:id/enroll')
