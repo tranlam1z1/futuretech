@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { becomeAdmin, createBranch, expectAccessible, signIn } from './support';
 
-const ORIGIN = 'http://localhost:3000';
+const ORIGIN = `http://localhost:${process.env.E2E_WEB_PORT ?? '3000'}`;
 const DAY = 24 * 60 * 60_000;
 
 test('a teacher sets a quiz, a student takes it, grades reach the family only when published', async ({

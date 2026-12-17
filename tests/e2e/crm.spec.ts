@@ -35,7 +35,7 @@ test('admissions staff take a lead from the website form to a recorded call', as
     consent: true,
     utm: { source: 'facebook', campaign: `he-${run}` },
   };
-  const headers = { origin: 'http://localhost:3000' };
+  const headers = { origin: `http://localhost:${process.env.E2E_WEB_PORT ?? '3000'}` };
   expect((await page.request.post('/api/v1/public/leads', { data: form, headers })).status()).toBe(
     202,
   );

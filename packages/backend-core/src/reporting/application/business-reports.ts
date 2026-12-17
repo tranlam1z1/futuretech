@@ -262,7 +262,12 @@ export async function channelReport(ctx: IdentityContext, actor: Actor, filter: 
   const wholeOrganisation = !filter.branchId && branchScope(actor.grants, 'reports:read') === 'all';
   const campaigns = wholeOrganisation
     ? await ctx.prisma.campaign.findMany({
-        where: { startDate: { lt: period.end }, endDate: { gte: period.start } },
+        // Campaign dates are calendar days (`@db.Date`): compare days, not Vietnamese instants,
+        // which Prisma would cut to the UTC day and so lose a campaign starting on `to`.
+        where: {
+          startDate: { lte: new Date(`${period.to}T00:00:00Z`) },
+          endDate: { gte: new Date(`${period.from}T00:00:00Z`) },
+        },
       })
     : [];
   const tally = (key: (l: (typeof leads)[number]) => string | null) => {

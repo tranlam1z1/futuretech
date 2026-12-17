@@ -1,5 +1,10 @@
 # Changelog
 
+## Kiểm chứng P1 (2026-12-17)
+
+- Báo cáo kênh tính đúng chi phí mỗi lead và CAC cho chiến dịch bắt đầu vào ngày cuối kỳ báo cáo.
+- Thêm 31 integration test và 1 E2E cho các chức năng P1; E2E chạy được trên cổng web khác qua `E2E_WEB_PORT`.
+
 ## Quyết định thay PO, D-065 (2026-12-17)
 
 - Giáo viên bắt đầu buổi muộn tới hết ngày hôm sau; học vụ hoàn thành được buổi quá giờ đã điểm danh.
