@@ -4,6 +4,7 @@ import {
   changeLink,
   createStudent,
   getStudent,
+  issueClassSignInCode,
   issueParentAccount,
   issueSignInCode,
   listStudents,
@@ -152,7 +153,22 @@ export class StudentsController {
   @Require('students:manage')
   @HttpCode(200)
   async issueCode(@CurrentActor() actor: Actor, @Id() id: string, @Meta() meta: RequestMeta) {
-    const { code, expiresAt } = await issueSignInCode(this.ctx, actor, id, meta);
+    return this.withQr(await issueSignInCode(this.ctx, actor, id, meta));
+  }
+
+  @Post('classes/:classId/students/:studentId/sign-in-code')
+  @Require('assessment:work')
+  @HttpCode(200)
+  async issueClassCode(
+    @CurrentActor() actor: Actor,
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Meta() meta: RequestMeta,
+  ) {
+    return this.withQr(await issueClassSignInCode(this.ctx, actor, classId, studentId, meta));
+  }
+
+  private async withQr({ code, expiresAt }: { code: string; expiresAt: Date }) {
     // In the fragment, so the code never reaches a server log. No personal data in the QR.
     const link = `${new URL(this.env.APP_ORIGIN).origin}/student/enter#${code}`;
     return { code, expiresAt, qrDataUrl: await QRCode.toDataURL(link) };

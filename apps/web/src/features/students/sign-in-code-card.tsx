@@ -10,9 +10,17 @@ const time = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh',
 });
 
-export function SignInCodeCard({ student }: { student: StudentDetail }) {
+export function SignInCodeCard({
+  student,
+  classId,
+}: {
+  student: Pick<StudentDetail, 'id' | 'name' | 'active'>;
+  /** Set for a teacher: the code is issued through their class, and they cannot revoke. */
+  classId?: string;
+}) {
+  const path = classId ? `/classes/${classId}/students/${student.id}` : `/students/${student.id}`;
   const issue = useMutation({
-    mutationFn: () => apiSend('POST', `/students/${student.id}/sign-in-code`, {}, signInCodeSchema),
+    mutationFn: () => apiSend('POST', `${path}/sign-in-code`, {}, signInCodeSchema),
   });
   const revoke = useMutation({
     mutationFn: () => apiAction(`/students/${student.id}/sign-in-code/revoke`),
@@ -20,7 +28,9 @@ export function SignInCodeCard({ student }: { student: StudentDetail }) {
   });
   return (
     <Card>
-      <h2 className="text-lg font-semibold">Đăng nhập cho học viên</h2>
+      <h2 className="text-lg font-semibold">
+        {classId ? `Mã đăng nhập của ${student.name}` : 'Đăng nhập cho học viên'}
+      </h2>
       <p className="mb-3 text-sm text-muted-foreground">
         Mã dùng một lần, hết hạn sau 10 phút. Mã mới thay mã cũ.
       </p>
@@ -40,9 +50,11 @@ export function SignInCodeCard({ student }: { student: StudentDetail }) {
         <Button disabled={issue.isPending || !student.active} onClick={() => issue.mutate()}>
           Tạo mã đăng nhập
         </Button>
-        <Button variant="outline" disabled={revoke.isPending} onClick={() => revoke.mutate()}>
-          Thu hồi mã và đăng xuất học viên
-        </Button>
+        {!classId && (
+          <Button variant="outline" disabled={revoke.isPending} onClick={() => revoke.mutate()}>
+            Thu hồi mã và đăng xuất học viên
+          </Button>
+        )}
       </div>
       {revoke.isSuccess && (
         <p role="status" className="mt-2 text-sm text-success">

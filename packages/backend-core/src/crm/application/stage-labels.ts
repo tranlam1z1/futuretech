@@ -14,18 +14,18 @@ export async function listStageLabels(ctx: IdentityContext, actor: Actor) {
 export async function saveStageLabel(
   ctx: IdentityContext,
   actor: Actor,
-  { stage, label }: StageLabelInput,
+  { stage, label, hidden }: StageLabelInput,
   meta: RequestMeta,
 ) {
   if (requireScope(actor, 'leads:assign') !== 'all') {
     throw new DomainError('forbidden', 'FORBIDDEN', 'Chỉ quản trị toàn hệ thống đổi tên bước');
   }
   await ctx.prisma.$transaction(async (tx) => {
-    if (label) {
+    if (label || hidden) {
       await tx.stageLabel.upsert({
         where: { stage },
-        create: { stage, label },
-        update: { label },
+        create: { stage, label, hidden },
+        update: { label, hidden },
       });
     } else {
       await tx.stageLabel.deleteMany({ where: { stage } });

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   certificateProblems,
+  finalScore,
   isLate,
   manualProblem,
   markQuestion,
@@ -107,4 +108,9 @@ describe('certificate', () => {
       certificateProblems({ attendanceRate: 100, averageScore: 0, graded: 0 }, rule),
     ).toHaveLength(1);
   });
+});
+
+test('course mark weighs attendance 30 and assignments 70', () => {
+  expect(finalScore({ attendanceRate: 100, averageScore: 50, graded: 2 })).toBe(65);
+  expect(finalScore({ attendanceRate: 80, averageScore: 0, graded: 0 })).toBe(80);
 });

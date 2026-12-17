@@ -79,6 +79,7 @@ function view(actor: Actor, v: Row) {
     title: v.title,
     // Cleaned again on the way out, in case an older rule let something through.
     content: sanitizeLessonHtml(v.content),
+    parts: v.parts,
     revision: v.revision,
     reviewNote: own || manages(actor) ? v.reviewNote : null,
     items: v.items.map((item) => ({
@@ -139,6 +140,7 @@ export async function createDraft(
         number: (last._max.number ?? 0) + 1,
         title: published?.title ?? lesson.title,
         content: published?.content ?? '',
+        parts: published?.parts ?? [],
         authorId: actor.userId,
         items: {
           create: (published?.items ?? []).map(({ position, kind, title, url, resourceId }) => ({
@@ -197,7 +199,13 @@ export async function saveDraft(
   ctx: IdentityContext,
   actor: Actor,
   id: string,
-  input: { title: string; content: string; items: ItemInput[]; revision: number },
+  input: {
+    title: string;
+    content: string;
+    parts?: string[];
+    items: ItemInput[];
+    revision: number;
+  },
   meta: RequestMeta,
 ) {
   return ctx.prisma.$transaction(async (tx) => {
@@ -211,6 +219,7 @@ export async function saveDraft(
       data: {
         title: input.title,
         content: sanitizeLessonHtml(input.content),
+        parts: input.parts,
         revision: { increment: 1 },
       },
     });

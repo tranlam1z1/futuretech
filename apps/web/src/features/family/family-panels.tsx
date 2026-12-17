@@ -106,6 +106,18 @@ export function Materials() {
                   <p className="font-medium">
                     {s.className} · Buổi {s.number} ({when(s.startsAt)}): {s.title}
                   </p>
+                  {!!s.parts?.length && (
+                    <details>
+                      <summary className="min-h-11 cursor-pointer py-2">
+                        Danh sách linh kiện ({s.parts.length})
+                      </summary>
+                      <ul className="list-disc pl-5 text-sm">
+                        {s.parts.map((part, index) => (
+                          <li key={index}>{part}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     {s.entries.map((e) => (
                       <Button

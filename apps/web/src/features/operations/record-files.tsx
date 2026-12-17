@@ -16,10 +16,13 @@ export function RecordFiles({
   owner,
   ownerId,
   canWrite,
+  media = false,
 }: {
   owner: AttachmentOwner;
   ownerId: string;
   canWrite: boolean;
+  /** Pupil work and class photos: video and Scratch files as well. */
+  media?: boolean;
 }) {
   const client = useQueryClient();
   const key = ['record-files', owner, ownerId];
@@ -27,15 +30,19 @@ export function RecordFiles({
   const files = useQuery({ queryKey: key, queryFn: () => apiGet(path, recordFileListSchema) });
   const upload = useMutation({
     mutationFn: async (file: File) => {
+      // Browsers do not know the Scratch type.
+      const type = file.name.toLowerCase().endsWith('.sb3')
+        ? 'application/x.scratch.sb3'
+        : file.type;
       const ticket = await apiSend(
         'POST',
         path,
-        { fileName: file.name, mimeType: file.type, size: file.size },
+        { fileName: file.name, mimeType: type, size: file.size },
         attachmentUploadSchema,
       );
       const sent = await fetch(ticket.uploadUrl, {
         method: 'PUT',
-        headers: { 'content-type': file.type },
+        headers: { 'content-type': type },
         body: file,
       }).catch(() => undefined);
       if (!sent?.ok) throw new Error('Không tải được tệp lên kho lưu trữ');
@@ -62,10 +69,12 @@ export function RecordFiles({
         }
       </Loaded>
       {canWrite && (
-        <Field label="Thêm tệp (PDF, ảnh)">
+        <Field
+          label={media ? 'Thêm ảnh, video, PDF hoặc .sb3 (tối đa 50 MB)' : 'Thêm tệp (PDF, ảnh)'}
+        >
           <Input
             type="file"
-            accept="application/pdf,image/png,image/jpeg,image/webp"
+            accept={`application/pdf,image/png,image/jpeg,image/webp${media ? ',video/mp4,.sb3' : ''}`}
             disabled={upload.isPending}
             onChange={(e) => {
               const file = e.target.files?.[0];

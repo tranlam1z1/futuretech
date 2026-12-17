@@ -360,8 +360,37 @@ describe('the opening schedule', () => {
     expect(names).not.toContain(off.name);
     const row = res.items.find((i: { className: string }) => i.className === soon.name);
     expect(Object.keys(row).sort()).toEqual(
-      ['branchAddress', 'branchName', 'className', 'courseName', 'hasSeats', 'startDate'].sort(),
+      [
+        'branchAddress',
+        'branchCode',
+        'branchName',
+        'className',
+        'courseName',
+        'hasSeats',
+        'id',
+        'startDate',
+      ].sort(),
     );
     expect(row).toMatchObject({ branchName: 'Cơ sở web', hasSeats: true });
+  });
+
+  it('writes the class a family picked on their sign-up', async () => {
+    const soon = await aClass(25);
+    const { code } = await h.prisma.branch.findUniqueOrThrow({ where: { id: branch.id } });
+    const phone = `09${String(Date.now()).slice(-8)}`;
+    await call(h, 'post', '/public/leads')
+      .send({
+        branchCode: code,
+        parentName: 'Phụ huynh đăng ký lớp',
+        phone,
+        classId: soon.id,
+        consent: true,
+      })
+      .expect(202);
+    const lead = await h.prisma.lead.findFirstOrThrow({
+      where: { branchId: branch.id, parentName: 'Phụ huynh đăng ký lớp' },
+    });
+    expect(lead.note).toContain(soon.name);
+    expect(lead.program).toBeTruthy();
   });
 });

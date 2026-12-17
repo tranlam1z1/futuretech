@@ -93,6 +93,16 @@ export function VersionPanel({
           <h2 className="text-lg font-semibold">{data.title}</h2>
           {/* Sanitised by the API on write and again on read. */}
           <div className="lesson-content" dangerouslySetInnerHTML={{ __html: data.content }} />
+          {!!data.parts?.length && (
+            <section aria-label="Danh sách linh kiện">
+              <h3 className="font-medium">Danh sách linh kiện</h3>
+              <ul className="list-disc pl-5 text-sm">
+                {data.parts.map((part, index) => (
+                  <li key={index}>{part}</li>
+                ))}
+              </ul>
+            </section>
+          )}
           <ItemList items={data.items} />
         </>
       )}

@@ -4,6 +4,7 @@ import {
   branchPageSchema,
   exportResultSchema,
   importJobListSchema,
+  sheetTextSchema,
   studentImportResultSchema,
 } from '@futuretech/contracts';
 import {
@@ -34,6 +35,21 @@ const readFile = (file: File) =>
     reader.readAsText(file);
   });
 
+const toBase64 = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+    reader.onerror = () => reject(new Error('Không đọc được tệp'));
+    reader.readAsDataURL(file);
+  });
+
+/** An Excel file is turned into CSV by the server, so both go through the same checks. */
+async function textOf(file: File) {
+  if (!file.name.toLowerCase().endsWith('.xlsx')) return readFile(file);
+  const body = { data: await toBase64(file) };
+  return (await apiSend('POST', '/imports/xlsx', body, sheetTextSchema)).text;
+}
+
 function download(filename: string, csv: string) {
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
@@ -49,6 +65,7 @@ export function ImportsPanel() {
   const [source, setSource] = useState('pse');
   const [branchId, setBranchId] = useState('');
   const [file, setFile] = useState<File>();
+  const [link, setLink] = useState('');
   const branches = useQuery({
     queryKey: ['branches', 'all'],
     queryFn: () => apiGet('/branches?pageSize=100', branchPageSchema),
@@ -62,7 +79,14 @@ export function ImportsPanel() {
       apiSend(
         'POST',
         '/imports/students',
-        { source, branchId, text: await readFile(file!), commit },
+        {
+          source,
+          branchId,
+          text: link
+            ? (await apiSend('POST', '/imports/sheet', { url: link }, sheetTextSchema)).text
+            : await textOf(file!),
+          commit,
+        },
         studentImportResultSchema,
       ),
     onSuccess: () => void client.invalidateQueries({ queryKey: ['imports'] }),
@@ -73,7 +97,7 @@ export function ImportsPanel() {
     onSuccess: (data) => download(data.filename, data.csv),
   });
   const result = run.data;
-  const ready = Boolean(file && branchId && source);
+  const ready = Boolean((file || link) && branchId && source);
   const problems = result?.items.filter((i) => i.status === 'ERROR') ?? [];
   return (
     <div className="space-y-4">
@@ -100,12 +124,23 @@ export function ImportsPanel() {
                 ))}
             </Select>
           </Field>
-          <Field label="Tệp CSV">
+          <Field
+            label="Tệp CSV"
+            hint="Nhận cả .xlsx; trong Excel để cột số điện thoại dạng văn bản"
+          >
             <Input
               type="file"
-              accept=".csv,text/csv"
+              accept=".csv,text/csv,.xlsx"
               onChange={(e) => setFile(e.target.files?.[0])}
             />
+          </Field>
+        </div>
+        <div className="mt-3">
+          <Field
+            label="Hoặc liên kết CSV của Google Sheets"
+            hint="Tệp → Chia sẻ → Xuất bản lên web → CSV. Ai có liên kết này đều đọc được; ngừng xuất bản sau khi nhập."
+          >
+            <Input type="url" value={link} onChange={(e) => setLink(e.target.value)} />
           </Field>
         </div>
         <FormError message={run.error?.message ?? exporter.error?.message} />

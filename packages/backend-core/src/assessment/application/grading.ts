@@ -169,7 +169,12 @@ export function bestPublished<T extends { score: number | null; publishedAt: Dat
 
 export async function gradebook(ctx: IdentityContext, actor: Actor, classId: string) {
   const klass = await findWorkClass(ctx.prisma, actor, classId);
-  const [chapters, assignments, enrollments] = await Promise.all([
+  const [sessions, chapters, assignments, enrollments] = await Promise.all([
+    ctx.prisma.classSession.findMany({
+      where: { classId },
+      orderBy: { number: 'asc' },
+      select: { id: true, number: true },
+    }),
     ctx.prisma.chapter.findMany({
       where: { courseId: klass.courseId },
       orderBy: { position: 'asc' },
@@ -185,6 +190,7 @@ export async function gradebook(ctx: IdentityContext, actor: Actor, classId: str
         status: true,
         maxScore: true,
         chapterId: true,
+        sessionId: true,
       },
     }),
     ctx.prisma.enrollment.findMany({
@@ -228,6 +234,12 @@ export async function gradebook(ctx: IdentityContext, actor: Actor, classId: str
       studentName: e.student.name,
       cells,
       averagePercent: share(idsOf(assignments)),
+      sessions: sessions
+        .filter((session) => assignments.some((a) => a.sessionId === session.id))
+        .map((session) => ({
+          number: session.number,
+          percent: share(idsOf(assignments.filter((a) => a.sessionId === session.id))),
+        })),
       chapters: chapters
         .filter((chapter) => assignments.some((a) => a.chapterId === chapter.id))
         .map((chapter) => ({

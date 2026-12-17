@@ -4,6 +4,7 @@ import {
   type Assignment,
   assignmentSchema,
   chapterOptionsSchema,
+  classDetailSchema,
   questionListSchema,
 } from '@futuretech/contracts';
 import { Button, Dialog, Field, FormError, Input, Select } from '@futuretech/ui';
@@ -54,6 +55,10 @@ export function AssignmentDialog({
     queryKey: ['chapter-options', courseId],
     queryFn: () => apiGet(`/courses/${courseId}/chapter-options`, chapterOptionsSchema),
   });
+  const klass = useQuery({
+    queryKey: ['class', classId],
+    queryFn: () => apiGet(`/classes/${classId}`, classDetailSchema),
+  });
   const save = useMutation({
     mutationFn: (form: FormData) => {
       const text = (name: string) => String(form.get(name) ?? '').trim();
@@ -63,6 +68,7 @@ export function AssignmentDialog({
         kind,
         // Until the list arrives the saved chapter must survive a save.
         chapterId: chapters.data ? text('chapterId') || null : (assignment?.chapterId ?? null),
+        sessionId: klass.data ? text('sessionId') || null : (assignment?.sessionId ?? null),
         title: text('title'),
         instructions: text('instructions') || null,
         dueAt: instantFromLocal(text('dueAt')),
@@ -118,6 +124,20 @@ export function AssignmentDialog({
             {chapters.data?.items.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.title}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Buổi học (để tính điểm theo buổi)">
+          <Select
+            key={klass.data ? 'ready' : 'loading'}
+            name="sessionId"
+            defaultValue={assignment?.sessionId ?? ''}
+          >
+            <option value="">Không thuộc buổi nào</option>
+            {klass.data?.sessions.map((s) => (
+              <option key={s.id} value={s.id}>
+                Buổi {s.number}
               </option>
             ))}
           </Select>

@@ -365,6 +365,8 @@ model LessonVersion {
   status      LessonStatus    @default(DRAFT)
   title       String
   content     String
+  /// Parts list of a build guide, one line each.
+  parts       String[]        @default([])
   authorId    String          @map("author_id") @db.Uuid
   reviewedBy  String?         @map("reviewed_by") @db.Uuid
   reviewNote  String?         @map("review_note")
@@ -429,7 +431,7 @@ model Room {
 }
 
 model SchoolClass {
-  meetingUrl String? @map("meeting_url")
+  meetingUrl    String?          @map("meeting_url")
   id            String           @id @default(uuid()) @db.Uuid
   branchId      String           @map("branch_id") @db.Uuid
   courseId      String           @map("course_id") @db.Uuid
@@ -874,6 +876,8 @@ model Assignment {
   publishedAt  DateTime?        @map("published_at") @db.Timestamptz(3)
   version      Int              @default(1)
   createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Class session the work belongs to, for scores by session.
+  sessionId    String?          @map("session_id") @db.Uuid
   class        SchoolClass      @relation(fields: [classId], references: [id], onDelete: Restrict)
   submissions  Submission[]
 
@@ -947,6 +951,7 @@ model Notification {
   title     String
   body      String
   dedupeKey String           @map("dedupe_key")
+  pushedAt  DateTime?        @map("pushed_at") @db.Timestamptz(3)
   readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1217,6 +1222,8 @@ model SiteBlock {
   link      String?
   /// Page this block belongs to (course FAQ, popup). Null: everywhere.
   path      String?
+  /// Popups only: LOAD, SCROLL or EXIT.
+  trigger   String      @default("LOAD") @map("popup_trigger")
   mediaId   String?     @map("media_id") @db.Uuid
   sort      Int         @default(0)
   published Boolean     @default(false)
@@ -1298,13 +1305,13 @@ model Campaign {
 }
 
 model Equipment {
-  id       String          @id @default(uuid()) @db.Uuid
-  branchId String          @map("branch_id") @db.Uuid
+  id       String           @id @default(uuid()) @db.Uuid
+  branchId String           @map("branch_id") @db.Uuid
   code     String
   name     String
   quantity Int
-  active   Boolean         @default(true)
-  version  Int             @default(1)
+  active   Boolean          @default(true)
+  version  Int              @default(1)
   loans    EquipmentLoan[]
   checks   EquipmentCheck[]
 
@@ -1494,14 +1501,16 @@ model ClassJoinCode {
 }
 
 model Competition {
-  id          String             @id @default(uuid()) @db.Uuid
-  title       String
-  description String
-  startsAt    DateTime           @map("starts_at") @db.Timestamptz(3)
-  endsAt      DateTime           @map("ends_at") @db.Timestamptz(3)
-  published   Boolean            @default(false)
-  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  entries     CompetitionEntry[]
+  id            String             @id @default(uuid()) @db.Uuid
+  title         String
+  description   String
+  startsAt      DateTime           @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime           @map("ends_at") @db.Timestamptz(3)
+  published     Boolean            @default(false)
+  round         Int                @default(1)
+  resultsPublic Boolean            @default(false) @map("results_public")
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  entries       CompetitionEntry[]
 
   @@map("competitions")
 }
@@ -1513,6 +1522,9 @@ model CompetitionEntry {
   link          String?
   note          String?
   score         Int?
+  round         Int         @default(1)
+  /// Scores of the rounds already passed, oldest first.
+  pastScores    Int[]       @default([]) @map("past_scores")
   submittedAt   DateTime    @default(now()) @map("submitted_at") @db.Timestamptz(3)
   competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
 
@@ -1563,6 +1575,7 @@ model TrialSlot {
   startsAt  DateTime @map("starts_at") @db.Timestamptz(3)
   /// What is taught and by whom, as shown to the public.
   title     String
+  teacherId String?  @map("teacher_id") @db.Uuid
   capacity  Int
   active    Boolean  @default(true)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1573,8 +1586,10 @@ model TrialSlot {
 
 /// A centre's own wording for a pipeline step. The steps and their rules stay fixed.
 model StageLabel {
-  stage LeadStage @id
-  label String
+  stage  LeadStage @id
+  label  String
+  /// The board leaves this column out while it is empty.
+  hidden Boolean   @default(false)
 
   @@map("stage_labels")
 }
@@ -1628,6 +1643,8 @@ enum AttachmentOwner {
   CONTRACT
   PAYMENT
   STAFF
+  SUBMISSION
+  REPORT
 }
 
 /// Private files of a record. Access follows the permission on the owner.
@@ -1685,4 +1702,17 @@ model StaffDocument {
 
   @@index([userId])
   @@map("staff_documents")
+}
+
+/// One browser that asked for push notices.
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }

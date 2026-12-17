@@ -111,6 +111,7 @@ function BlockDialog({
             body: text('body'),
             link: text('link') || null,
             path: text('path') || null,
+            trigger: text('trigger') || 'LOAD',
             mediaId: text('mediaId') || null,
             sort: Number(text('sort') || 0),
             published: form.get('published') === 'on',
@@ -139,6 +140,15 @@ function BlockDialog({
         <Field label="Chỉ hiện ở trang (vd /programs/python-1; để trống: mọi trang; bản tiếng Anh: /en…)">
           <Input name="path" maxLength={200} defaultValue={block?.path ?? ''} />
         </Field>
+        {(block?.kind ?? kind) === 'POPUP' && (
+          <Field label="Popup hiện khi">
+            <Select name="trigger" defaultValue={block?.trigger ?? 'LOAD'}>
+              <option value="LOAD">Vừa mở trang</option>
+              <option value="SCROLL">Cuộn quá nửa trang</option>
+              <option value="EXIT">Sắp rời trang (chuột; trên điện thoại không hiện)</option>
+            </Select>
+          </Field>
+        )}
         <Field label="Ảnh, video">
           {/* Keyed so the saved choice is applied once the list has arrived. */}
           <Select

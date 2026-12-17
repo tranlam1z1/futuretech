@@ -9,7 +9,16 @@ const base = {
   REDIS_URL: url(/^rediss?$/),
 };
 
-export const workerEnvSchema = z.object({ ...base, DATABASE_URL: url(/^postgres(ql)?$/) });
+/** Empty or missing: push is off. Generate a pair with `npx web-push generate-vapid-keys`. */
+const vapidPublic = z.string().optional();
+
+export const workerEnvSchema = z.object({
+  ...base,
+  DATABASE_URL: url(/^postgres(ql)?$/),
+  VAPID_PUBLIC_KEY: vapidPublic,
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().optional(),
+});
 
 export const apiEnvSchema = z.object({
   ...base,
@@ -27,6 +36,10 @@ export const apiEnvSchema = z.object({
   S3_BUCKET: z.string().min(3),
   S3_ACCESS_KEY: z.string().min(1),
   S3_SECRET_KEY: z.string().min(1),
+  VAPID_PUBLIC_KEY: vapidPublic,
+  /** reCAPTCHA v3 on the public sign-up form; both empty leaves it off. */
+  RECAPTCHA_SITE_KEY: z.string().optional(),
+  RECAPTCHA_SECRET: z.string().optional(),
 });
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;

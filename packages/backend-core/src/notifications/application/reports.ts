@@ -84,6 +84,7 @@ export async function sessionReports(ctx: IdentityContext, actor: Actor, session
   });
   return {
     items: rows.map((r) => ({
+      id: r.id,
       studentId: r.studentId,
       studentName: r.student.name,
       summary: r.summary,

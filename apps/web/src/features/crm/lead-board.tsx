@@ -18,7 +18,7 @@ import { apiGet, apiSend } from '../../lib/api-client';
 import { CreateLeadDialog } from './create-lead-dialog';
 import { ImportDialog } from './import-dialog';
 import { MANUAL_NEXT, SOURCE_LABELS, STAGES, type Stage } from './labels';
-import { useStageLabels } from './stage-labels';
+import { useHiddenStages, useStageLabels } from './stage-labels';
 import { StageControl } from './stage-control';
 
 const LIMIT = 100;
@@ -27,6 +27,7 @@ const anything = { safeParse: (data: unknown) => ({ success: true as const, data
 /** The pipeline as columns. Each card can move on by its own control: no dragging needed. */
 export function LeadBoard({ canWork }: { canWork: boolean }) {
   const stageLabels = useStageLabels();
+  const hiddenStages = useHiddenStages();
   const client = useQueryClient();
   const [branchId, setBranchId] = useState('');
   const [search, setSearch] = useState('');
@@ -108,6 +109,8 @@ export function LeadBoard({ canWork }: { canWork: boolean }) {
           <div className="flex gap-3 overflow-x-auto pb-2">
             {STAGES.map((stage) => {
               const items = leads.data.items.filter((l) => l.stage === stage);
+              // A hidden step still shows while it holds leads, so none disappears from view.
+              if (hiddenStages.has(stage) && items.length === 0) return null;
               return (
                 <section
                   key={stage}

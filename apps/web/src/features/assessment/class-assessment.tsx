@@ -133,6 +133,11 @@ function Gradebook({ classId }: { classId: string }) {
               ))}
               <td>
                 {row.averagePercent === null ? '—' : `${row.averagePercent}%`}
+                {row.sessions?.map((s) => (
+                  <p key={`s${s.number}`} className="text-muted-foreground">
+                    Buổi {s.number}: {s.percent === null ? '—' : `${s.percent}%`}
+                  </p>
+                ))}
                 {row.chapters.map((c) => (
                   <p key={c.title} className="text-muted-foreground">
                     {c.title}: {c.percent === null ? '—' : `${c.percent}%`}
@@ -185,6 +190,7 @@ function Certificates({ classId }: { classId: string }) {
                 <span className="font-medium">{i.studentName}</span>
                 <span>Chuyên cần {i.attendanceRate}%</span>
                 <span>Điểm TB {i.averageScore}%</span>
+                <span>Tổng kết {i.finalScore}%</span>
                 {i.certificate ? (
                   <span className={i.certificate.revoked ? 'text-destructive' : 'font-medium'}>
                     {i.certificate.revoked

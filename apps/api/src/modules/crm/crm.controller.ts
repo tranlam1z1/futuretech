@@ -23,6 +23,8 @@ import {
   setTags,
   setTaskDone,
   studentMatches,
+  csvToXlsx,
+  requireHuman,
   submitPublicLead,
   updateLead,
 } from '@futuretech/backend-core';
@@ -59,6 +61,7 @@ import {
   Post,
   Put,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -75,6 +78,8 @@ type In<T extends z.ZodType> = z.infer<T>;
 
 /** Forms a person fills on the website: a generous limit for a family, a wall for a script. */
 const PUBLIC_FORMS_PER_HOUR = 30;
+
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 @ApiTags('crm')
 @Controller()
@@ -97,8 +102,19 @@ export class CrmController {
     @Meta() meta: RequestMeta,
   ) {
     await this.limiter.hit(`lead-form:${meta.ip ?? 'unknown'}`, PUBLIC_FORMS_PER_HOUR, 3600);
-    await submitPublicLead(this.ctx, body, meta);
+    const { captchaToken, ...lead } = body;
+    await requireHuman(this.dependencies.env.RECAPTCHA_SECRET, captchaToken);
+    await submitPublicLead(this.ctx, lead, meta);
     return { ok: true };
+  }
+
+  @Get('lead-export.xlsx')
+  @Require('leads:assign')
+  async exportExcel(@CurrentActor() actor: Actor, @Meta() meta: RequestMeta) {
+    return new StreamableFile(await csvToXlsx(await exportLeads(this.ctx, actor, meta)), {
+      type: XLSX,
+      disposition: 'attachment; filename="leads.xlsx"',
+    });
   }
 
   @Get('lead-export')

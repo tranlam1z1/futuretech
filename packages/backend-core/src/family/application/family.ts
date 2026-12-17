@@ -55,6 +55,7 @@ export async function ownMaterials(ctx: IdentityContext, actor: Actor) {
               number: s.number,
               startsAt: s.startsAt.toISOString(),
               title: s.lesson.version.title,
+              parts: s.lesson.version.parts,
               // Slides and teacher notes stay with the teacher: pupils get what they can open.
               entries: s.lesson.version.items
                 .filter((i) => i.url || i.resourceId)

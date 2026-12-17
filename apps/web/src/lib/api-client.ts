@@ -1,4 +1,5 @@
 import { apiErrorSchema } from '@futuretech/contracts';
+import { errorMessage, isEnglish } from './error-messages';
 
 export class ApiRequestError extends Error {
   constructor(
@@ -15,7 +16,7 @@ interface Schema<T> {
   safeParse(input: unknown): { success: true; data: T } | { success: false };
 }
 
-const UNREACHABLE = 'Không kết nối được máy chủ';
+const unreachable = () => (isEnglish() ? 'Cannot reach the server' : 'Không kết nối được máy chủ');
 
 /** Same-origin request; the browser adds the session cookie and Origin itself. */
 async function send(method: string, path: string, body?: unknown): Promise<Response> {
@@ -30,13 +31,18 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiRequestError(UNREACHABLE, 0);
+    throw new ApiRequestError(unreachable(), 0);
   }
   if (response.ok) return response;
   const error = apiErrorSchema.safeParse(await response.json().catch(() => undefined));
   throw error.success
-    ? new ApiRequestError(error.data.message, response.status, error.data.code, error.data.details)
-    : new ApiRequestError(UNREACHABLE, response.status);
+    ? new ApiRequestError(
+        errorMessage(error.data.code, error.data.message),
+        response.status,
+        error.data.code,
+        error.data.details,
+      )
+    : new ApiRequestError(unreachable(), response.status);
 }
 
 /** The response is validated against the shared contract before the UI sees it. */

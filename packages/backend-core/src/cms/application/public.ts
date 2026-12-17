@@ -172,8 +172,10 @@ export async function publicSchedule(ctx: IdentityContext, branchId?: string) {
   });
   return {
     items: rows.map((r) => ({
+      id: r.id,
       className: r.name,
       courseName: r.course.name,
+      branchCode: r.branch.code,
       branchName: r.branch.name,
       branchAddress: r.branch.address,
       startDate: r.startDate.toISOString().slice(0, 10),

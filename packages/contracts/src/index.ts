@@ -342,6 +342,8 @@ export const saveVersionSchema = z.object({
   title,
   content: z.string().max(200_000, 'Nội dung quá dài'),
   items: z.array(lessonItemSchema).max(50),
+  /** Parts list of a build guide. Left out: unchanged. */
+  parts: z.array(z.string().trim().min(1).max(200)).max(200).optional(),
   revision: version,
 });
 export const publishVersionSchema = z.object({ revision: version });
@@ -449,6 +451,7 @@ export const versionSchema = z.object({
   status: lessonStatusSchema,
   title: z.string(),
   content: z.string(),
+  parts: z.array(z.string()).optional(),
   revision: z.number(),
   reviewNote: z.string().nullable(),
   items: z.array(
@@ -915,11 +918,14 @@ const leadFields = {
 
 /** The public website form. `website` is a trap for bots: people never fill it. */
 export const publicLeadSchema = z.object({
+  captchaToken: z.string().max(4000).optional(),
   ...leadFields,
   branchCode: z.string().trim().min(1).max(40),
   consent: z.literal(true, { error: 'Cần đồng ý để chúng tôi liên hệ' }),
   utm: utmSchema,
   trialSlotId: z.uuid().optional(),
+  /** The opening class the family wants to join. Staff confirm seats and fees. */
+  classId: z.uuid().optional(),
   childSchool: optional(150),
   childGrade: optional(20),
   website: z.string().max(200).optional(),
@@ -1326,8 +1332,10 @@ export const publicScheduleQuerySchema = z.object({ branchId: z.uuid().optional(
 export const publicScheduleSchema = z.object({
   items: z.array(
     z.object({
+      id: z.string(),
       className: z.string(),
       courseName: z.string(),
+      branchCode: z.string(),
       branchName: z.string(),
       branchAddress: z.string().nullable(),
       startDate: z.string(),
@@ -1392,6 +1400,10 @@ const assignmentFields = {
     .uuid()
     .nullish()
     .transform((v) => v ?? null),
+  sessionId: z
+    .uuid()
+    .nullish()
+    .transform((v) => v ?? null),
   title,
   instructions: z
     .string()
@@ -1420,6 +1432,7 @@ export const assignmentSchema = z.object({
   classId: z.string(),
   kind: z.enum(['QUIZ', 'PROJECT']),
   chapterId: z.string().nullable(),
+  sessionId: z.string().nullable().optional(),
   title: z.string(),
   instructions: z.string().nullable(),
   dueAt: z.string().nullable(),
@@ -1510,6 +1523,9 @@ export const gradebookSchema = z.object({
       averagePercent: z.number().nullable(),
       /** Published scores grouped by the chapter of their assignment. */
       chapters: z.array(z.object({ title: z.string(), percent: z.number().nullable() })),
+      sessions: z
+        .array(z.object({ number: z.number(), percent: z.number().nullable() }))
+        .optional(),
     }),
   ),
 });
@@ -1621,6 +1637,7 @@ export const classCertificatesSchema = z.object({
       attendanceRate: z.number(),
       averageScore: z.number(),
       graded: z.number(),
+      finalScore: z.number(),
       problems: z.array(z.string()),
       certificate: certificateRef.nullable(),
     }),
@@ -1707,6 +1724,7 @@ export const reportResultSchema = z.object({ students: z.number(), notified: z.n
 export const sessionReportsSchema = z.object({
   items: z.array(
     z.object({
+      id: z.string(),
       studentId: z.string(),
       studentName: z.string(),
       summary: z.string(),
@@ -1744,6 +1762,12 @@ export const childProgressSchema = z.object({
 
 // --- F11: import, export and progress report -----------------------------------------
 
+export const sheetLinkSchema = z.object({ url: z.string().trim().min(1).max(1000) });
+export const sheetTextSchema = z.object({ text: z.string() });
+/** An .xlsx file in base64; the request body limit is 1 MB. */
+export const workbookSchema = z.object({
+  data: z.string().min(1).max(950_000, 'Tệp Excel quá lớn (tối đa khoảng 700 KB)'),
+});
 export const importStudentsSchema = z.object({
   source: z
     .string()
@@ -2178,4 +2202,13 @@ export const jobApplicationsSchema = z.object({
       createdAt: z.string(),
     }),
   ),
+});
+
+export const publicKeysSchema = z.object({
+  captcha: z.string().nullable(),
+  push: z.string().nullable(),
+});
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.string().max(1000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
 });

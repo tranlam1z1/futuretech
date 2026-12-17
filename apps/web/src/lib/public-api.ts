@@ -7,8 +7,10 @@ import {
   type SiteSettings,
   blockListSchema,
   certificateCheckSchema,
+  certificateTemplateSchema,
   courseFactsSchema,
   publicBranchesSchema,
+  publicCompetitionsSchema,
   publicPageListSchema,
   publicPageSchema,
   publicScheduleSchema,
@@ -71,6 +73,7 @@ export const getSchedule = (branchId?: string) =>
   read(`/schedule${branchId ? `?branchId=${branchId}` : ''}`, publicScheduleSchema);
 export const getBranches = () => read('/branches', publicBranchesSchema);
 export const getTrialSlots = () => read('/trial-slots', publicTrialSlotsSchema);
+export const getCompetitions = () => read('/competitions', publicCompetitionsSchema);
 export const getSitemap = () => read('/sitemap', publicSitemapSchema);
 
 export const siteUrl = () => (process.env.APP_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -91,5 +94,7 @@ export async function getBlocks(kind: BlockKind) {
 }
 export const checkCertificate = (code: string) =>
   read(`/certificates/${encodeURIComponent(code)}`, certificateCheckSchema);
+export const getCertificateTemplate = () =>
+  read('/certificate-template', certificateTemplateSchema);
 export const getCourseFacts = (slug: string) =>
   read(`/courses/${encodeURIComponent(slug)}/facts`, courseFactsSchema);

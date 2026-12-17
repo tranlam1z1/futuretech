@@ -17,7 +17,7 @@ export class Dependencies implements OnApplicationShutdown {
   readonly identity: IdentityContext;
   readonly storage: Storage;
 
-  constructor(@Inject(ENV) env: ApiEnv) {
+  constructor(@Inject(ENV) readonly env: ApiEnv) {
     const logger = new Logger(Dependencies.name);
     this.prisma = createPrismaClient(env.DATABASE_URL);
     this.redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1 });

@@ -6,6 +6,7 @@
   --color-muted: #f1f5f9;
   --color-muted-foreground: #475569;
   --color-border: #e2e8f0;
+  --color-input: #64748b;
   --color-primary: #1d4ed8;
   --color-primary-foreground: #ffffff;
   --color-success: #166534;
@@ -27,6 +28,7 @@
     --color-muted: #1f2937;
     --color-muted-foreground: #a8b3c4;
     --color-border: #334155;
+    --color-input: #7c8aa0;
     --color-primary: #93c5fd;
     --color-primary-foreground: #0b1120;
     --color-success: #86efac;
@@ -42,6 +44,7 @@
   --color-muted: #1f2937;
   --color-muted-foreground: #a8b3c4;
   --color-border: #334155;
+  --color-input: #7c8aa0;
   --color-primary: #93c5fd;
   --color-primary-foreground: #0b1120;
   --color-success: #86efac;

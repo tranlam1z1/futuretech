@@ -236,6 +236,12 @@ export function ReconcileSection() {
         >
           Tải phiếu thu (CSV)
         </a>
+        <a
+          href={`/api/v1/payment-export.xlsx?month=${month}`}
+          className="inline-flex min-h-11 items-center text-primary underline"
+        >
+          Tải bản Excel
+        </a>
       </div>
       <form
         className="space-y-2"

@@ -105,6 +105,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
                 ['/c/student-work', t('Sản phẩm học viên', 'Student work')],
                 ['/c/testimonials', t('Cảm nhận', 'Testimonials')],
                 ['/c/events', t('Sự kiện', 'Events')],
+                ['/competitions', t('Cuộc thi', 'Competitions')],
                 ['/c/careers', t('Tuyển dụng', 'Careers')],
                 ['/c/shop', t('Bộ kit và sách', 'Kits and books')],
                 ['/certificates', t('Tra cứu chứng chỉ', 'Check a certificate')],

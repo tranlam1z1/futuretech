@@ -20,6 +20,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiGet, apiSend } from '../../lib/api-client';
+import { RecordFiles } from '../operations/record-files';
 import { dateTime } from './labels';
 
 const area = 'w-full rounded-md border border-border bg-surface p-3 text-sm';
@@ -126,7 +127,8 @@ export function ReportForm({ sessionId, classId }: { sessionId: string; classId:
     <Card>
       <h2 className="mb-1 text-lg font-semibold">Báo cáo sau buổi học</h2>
       <p className="mb-3 text-sm text-muted-foreground">
-        Phụ huynh thấy nội dung buổi học và nhận xét về con mình. Ảnh và video chưa hỗ trợ.
+        Phụ huynh thấy nội dung buổi học, nhận xét và ảnh, video của con mình. Gửi báo cáo trước rồi
+        mới thêm được ảnh. Chỉ tải ảnh khi phụ huynh đã đồng ý.
       </p>
       {kids.length === 0 ? (
         <EmptyState title="Lớp chưa có học viên" />
@@ -177,6 +179,12 @@ export function ReportForm({ sessionId, classId }: { sessionId: string; classId:
           </Button>
         </form>
       )}
+      {sent.data.items.map((r) => (
+        <div key={r.id} className="mt-4">
+          <h3 className="text-sm font-medium">Ảnh, video của {r.studentName}</h3>
+          <RecordFiles owner="REPORT" ownerId={r.id} canWrite media />
+        </div>
+      ))}
     </Card>
   );
 }

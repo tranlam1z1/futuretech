@@ -196,7 +196,7 @@ describe('consultant report', () => {
       calls: 2,
       enrolled: 2,
       conversionRate: 50,
-      revenue: null,
+      revenue: 0,
     });
     expect(
       res.body.items.find((i: { userId: string }) => i.userId === consultantB.id),
@@ -206,6 +206,11 @@ describe('consultant report', () => {
       conversionRate: 0,
     });
     expect(byName('Chưa phân công')).toMatchObject({ leads: 1 });
+
+    // Without the right to see money there is no figure at all.
+    const noMoney = await get(`/reports/consultants?branchId=${north.id}&${range}`, asMarketing);
+    expect(noMoney.body.items.every((i: { revenue: unknown }) => i.revenue === null)).toBe(true);
+    expect(noMoney.body.items).not.toHaveLength(0);
   });
 });
 

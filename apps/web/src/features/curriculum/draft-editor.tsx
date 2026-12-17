@@ -24,6 +24,7 @@ export function DraftEditor({
   const [title, setTitle] = useState(version.title);
   const [content, setContent] = useState(version.content);
   const [items, setItems] = useState<Item[]>(version.items);
+  const [parts, setParts] = useState((version.parts ?? []).join('\n'));
   const [revision, setRevision] = useState(version.revision);
   const [dirty, setDirty] = useState(false);
   const client = useQueryClient();
@@ -58,6 +59,10 @@ export function DraftEditor({
       body: {
         title,
         content,
+        parts: parts
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean),
         revision,
         items: items.map(({ kind, title: name, url, resourceId }) => ({
           kind,
@@ -95,6 +100,18 @@ export function DraftEditor({
         <Input value={title} maxLength={150} onChange={(e) => change(setTitle)(e.target.value)} />
       </Field>
       <RichText initial={version.content} onChange={change(setContent)} />
+
+      <Field
+        label="Danh sách linh kiện"
+        hint="Cho bài lắp ráp: mỗi dòng một loại, ví dụ 4 × bánh xe"
+      >
+        <textarea
+          rows={4}
+          value={parts}
+          onChange={(e) => change(setParts)(e.target.value)}
+          className="w-full rounded-md border border-input bg-surface p-3 text-sm"
+        />
+      </Field>
 
       <fieldset className="space-y-3">
         <legend className="font-medium">Tệp và liên kết</legend>

@@ -10,10 +10,14 @@ const stage = z.enum([
   'LOST',
 ]);
 /** An empty label brings the built-in wording back. */
-export const stageLabelInputSchema = z.object({ stage, label: z.string().trim().max(40) });
+export const stageLabelInputSchema = z.object({
+  stage,
+  label: z.string().trim().max(40),
+  hidden: z.boolean().default(false),
+});
 export type StageLabelInput = z.infer<typeof stageLabelInputSchema>;
 export const stageLabelListSchema = z.object({
-  items: z.array(z.object({ stage, label: z.string() })),
+  items: z.array(z.object({ stage, label: z.string(), hidden: z.boolean() })),
 });
 
 export const trialSlotInputSchema = z.object({
@@ -21,21 +25,30 @@ export const trialSlotInputSchema = z.object({
   startsAt: z.iso.datetime(),
   title: z.string().trim().min(1).max(150),
   capacity: z.number().int().min(1).max(100),
+  teacherId: z.uuid().optional(),
 });
 export type TrialSlotInput = z.infer<typeof trialSlotInputSchema>;
 export const trialSlotActiveSchema = z.object({ active: z.boolean() });
 export const publicTrialSlotsSchema = z.object({
   items: z.array(
-    z.object({ id: z.uuid(), branchCode: z.string(), startsAt: z.string(), title: z.string() }),
+    z.object({
+      id: z.uuid(),
+      branchCode: z.string(),
+      startsAt: z.string(),
+      title: z.string(),
+      teacherName: z.string().nullable(),
+    }),
   ),
 });
 export const trialSlotListSchema = z.object({
+  teachers: z.array(z.object({ id: z.uuid(), name: z.string(), branchId: z.uuid() })),
   items: z.array(
     z.object({
       id: z.uuid(),
       branchName: z.string(),
       startsAt: z.string(),
       title: z.string(),
+      teacherName: z.string().nullable(),
       capacity: z.number(),
       active: z.boolean(),
       leads: z.array(z.object({ id: z.uuid(), parentName: z.string() })),

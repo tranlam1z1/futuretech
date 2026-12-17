@@ -5,6 +5,7 @@ import { LeadForm } from '../../../features/site/lead-form';
 import {
   getBranches,
   getPage,
+  getSchedule,
   getSite,
   getTrialSlots,
   listPages,
@@ -20,17 +21,18 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ program?: string }>;
+  searchParams: Promise<{ program?: string; class?: string }>;
 }) {
   const t = await getT();
-  const { program } = await searchParams;
-  const [site, branches, intro, courses, slots] = await Promise.all([
+  const { program, class: classId } = await searchParams;
+  const [site, branches, intro, courses, slots, schedule] = await Promise.all([
     getSite(),
     getBranches(),
     getPage('contact'),
     listPages('COURSE', 1, 50),
     // Sign-up must still work when the trial times cannot be read.
     getTrialSlots().catch(() => null),
+    getSchedule().catch(() => null),
   ]);
   const zalo = site.social.zalo;
   const facebook = site.social.facebook;
@@ -140,6 +142,8 @@ export default async function Page({
             programs={courses?.items.map((c) => c.title) ?? []}
             defaultProgram={program}
             slots={slots?.items}
+            classes={schedule?.items}
+            defaultClass={classId}
           />
         ) : (
           <p className="text-muted-foreground">

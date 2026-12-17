@@ -1,8 +1,8 @@
 'use client';
 
-import { sessionLessonSchema } from '@futuretech/contracts';
+import { downloadSchema, sessionLessonSchema } from '@futuretech/contracts';
 import { Card, EmptyState, ErrorState, LoadingState } from '@futuretech/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { apiGet } from '../../lib/api-client';
 import { saveLessonCopy } from './offline-copy';
@@ -12,6 +12,18 @@ export function LessonPanel({ sessionId }: { sessionId: string }) {
   const lesson = useQuery({
     queryKey: ['session-lesson', sessionId],
     queryFn: () => apiGet(`/sessions/${sessionId}/lesson`, sessionLessonSchema),
+  });
+  const save = useMutation({
+    mutationFn: async () => {
+      const { lessonTitle, version } = lesson.data as Extract<
+        NonNullable<typeof lesson.data>,
+        { assigned: true }
+      >;
+      await saveLessonCopy(lessonTitle, version!.content, version!.items, async (id) => {
+        const link = await apiGet(`/sessions/${sessionId}/lesson/files/${id}`, downloadSchema);
+        return link.url;
+      });
+    },
   });
   if (lesson.isPending) return <LoadingState />;
   if (lesson.isError) {
@@ -39,10 +51,16 @@ export function LessonPanel({ sessionId }: { sessionId: string }) {
         <button
           type="button"
           className="mt-2 mr-3 inline-flex min-h-11 items-center text-sm text-primary underline"
-          onClick={() => saveLessonCopy(data.lessonTitle, version.content, version.items)}
+          disabled={save.isPending}
+          onClick={() => save.mutate()}
         >
-          Tải bản dùng khi mất mạng
+          {save.isPending ? 'Đang tải…' : 'Tải bản dùng khi mất mạng'}
         </button>
+      )}
+      {save.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {save.error.message}
+        </p>
       )}
       {version && data.canTeach && (
         <Link

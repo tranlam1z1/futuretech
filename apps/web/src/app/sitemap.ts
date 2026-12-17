@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/c/gallery',
     '/c/student-work',
     '/c/events',
+    '/competitions',
   ].map((path) => ({
     url: `${base}${path}`,
   }));

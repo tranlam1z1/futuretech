@@ -3,6 +3,7 @@
 import { Button, Card, ErrorState, LoadingState } from '@futuretech/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { useT } from '../site/locale';
 import { ApiRequestError } from '../../lib/api-client';
 import { landingFor } from '../../lib/landing';
 import { CredentialsForm, PasswordChangeForm } from './forms';
@@ -12,6 +13,7 @@ import { useSignOut } from './use-sign-out';
 /** The server decides which step comes next; this only renders it. */
 export function LoginFlow() {
   const router = useRouter();
+  const t = useT();
   const me = useMe();
   const signOut = useSignOut();
   const landing = me.data?.nextStep === null ? landingFor(me.data.permissions) : null;
@@ -38,7 +40,7 @@ export function LoginFlow() {
     <Card>
       {me.data.nextStep === 'PASSWORD_CHANGE' && <PasswordChangeForm />}
       <Button variant="outline" className="mt-3 w-full" onClick={() => void signOut()}>
-        Đăng xuất
+        {t('Đăng xuất', 'Sign out')}
       </Button>
     </Card>
   );

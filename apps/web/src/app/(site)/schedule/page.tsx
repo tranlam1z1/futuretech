@@ -80,7 +80,7 @@ export default async function Page({ searchParams }: Props) {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {shown.map((c) => (
-            <Card key={`${c.className}-${c.startDate}-${c.branchName}`}>
+            <Card key={c.id}>
               <h2 className="font-semibold">{c.className}</h2>
               <p className="text-sm">{c.courseName}</p>
               <p className="text-sm text-muted-foreground">
@@ -94,7 +94,7 @@ export default async function Page({ searchParams }: Props) {
                   : t('Hết chỗ, nhận danh sách chờ', 'Full, waiting list open')}
               </p>
               <Link
-                href={`/contact?program=${encodeURIComponent(c.courseName)}`}
+                href={`/contact?program=${encodeURIComponent(c.courseName)}&class=${c.id}`}
                 className="inline-flex min-h-11 items-center text-primary underline"
               >
                 {t('Đăng ký học thử, giữ chỗ', 'Book a trial class, hold a seat')}

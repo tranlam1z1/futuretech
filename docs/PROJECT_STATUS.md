@@ -1,5 +1,29 @@
 # Project Status
 
+## Đợt 18 (2026-12-17, UNVERIFIED)
+
+- LMS-08, LMS-15, LMS-29, LMS-33, WEB-15, WEB-19, CRM-46: đã viết mã.
+- Đã chạy: `db:generate`, `typecheck` 10/10, `lint` 10/10, `test` (backend-core 223, web 116, ui 3), `build` 6/6, `format:check` đạt; integration trên DB tạm: database 29, worker 2, api 303/305 rồi chạy lại `assessment` và `cms` đạt sau khi sửa test; `prisma migrate diff` rỗng. Migration mới đã áp vào DB dev. Không chạy E2E, chưa thử trên trình duyệt.
+
+## Chấm lại 143 mã (2026-12-17, sau đợt 17)
+
+- DONE 26/143 (không đổi); UNVERIFIED 55; PARTIAL 44; TODO 11; BLOCKED 7. DONE + UNVERIFIED 81/143 = 56,6% (P1 51/76 = 67,1%).
+- Chi tiết: [PROJECT_PROGRESS_REPORT.md](PROJECT_PROGRESS_REPORT.md).
+
+## Đợt 17 (2026-12-17, REVIEW)
+
+- LMS-25, LMS-29, LMS-33, LMS-37, CRM-22, CRM-42: đã viết mã. CRM-09, LMS-46, WEB-32: PARTIAL/UNVERIFIED (chỉ ẩn bước; push và reCAPTCHA chưa chạy với khóa thật).
+- Kiểm tra: unit và web test đạt (backend-core 221, web 114); lint 10/10; build 6/6; integration 300/303 lần chạy chung, 2 file lỗi chạy riêng lại đều đạt (giới hạn tần suất dùng chung Redis, không ổn định); migration khớp schema trên DB tạm.
+- `typecheck` 8/10: lỗi ở `packages/ui/src/contrast.test.ts` và `apps/api/test/people.int-spec.ts` (file của phiên làm việc khác đang sửa).
+- UNVERIFIED: chưa E2E, chưa thử trên trình duyệt, chưa security review API tệp mới.
+
+## Đợt 16 (2026-12-17, REVIEW)
+
+- CRM-02, WEB-10, WEB-14, WEB-27, LMS-04, LMS-30, LMS-40, LMS-49, CRM-46: đã viết mã (quyết định ở D-059, D-060).
+- WEB-26: PARTIAL, mới dịch trang đăng nhập và thông báo lỗi; nội dung các cổng chưa dịch.
+- Kiểm tra: lint 10/10; unit và web test đạt (backend-core 221, web 114, ui 3); integration 301/303, 2 test `hardening` chưa đạt (chạy riêng: 3 test).
+- UNVERIFIED: chưa chạy E2E, chưa thử giao diện trên trình duyệt (gồm tải tệp offline LMS-04 và link Google Sheets thật).
+
 ## Đợt 15 (2026-12-17, UNVERIFIED)
 
 - WEB-24: trang liên hệ có nút xem video TikTok (lấy tên tài khoản từ link trong cài đặt site, chỉ tải khi bấm).

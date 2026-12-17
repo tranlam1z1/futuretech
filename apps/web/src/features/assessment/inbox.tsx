@@ -5,6 +5,7 @@ import { Button, Card, EmptyState, ErrorState, FormError, LoadingState } from '@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiSend } from '../../lib/api-client';
 import { dateTime } from './labels';
+import { PushButton } from './push-button';
 
 /** In-app notices. Email, Zalo and SMS are not connected yet, and the screen says so. */
 export function Inbox() {
@@ -27,9 +28,9 @@ export function Inbox() {
     <Card>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {unread} chưa đọc. Hiện chỉ có thông báo trong ứng dụng; email, Zalo và SMS chưa được kết
-          nối.
+          {unread} chưa đọc. Thông báo qua email, Zalo và SMS chưa được kết nối.
         </p>
+        <PushButton />
         <Button
           variant="outline"
           disabled={unread === 0 || read.isPending}

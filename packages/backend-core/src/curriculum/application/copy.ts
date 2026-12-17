@@ -65,6 +65,7 @@ export async function copyCourse(
                           number: 1,
                           title: version.title,
                           content: version.content,
+                          parts: version.parts,
                           authorId: actor.userId,
                           items: {
                             create: version.items.map((i) => ({

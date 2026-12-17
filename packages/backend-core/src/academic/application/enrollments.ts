@@ -1,4 +1,5 @@
 import type { Prisma } from '@futuretech/database';
+import { issueIfEligible } from '../../assessment/application/certificates.js';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { Db, IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
@@ -152,7 +153,7 @@ export async function changeEnrollment(
   meta: RequestMeta,
   reason?: string,
 ) {
-  return ctx.prisma.$transaction(async (tx) => {
+  const result = await ctx.prisma.$transaction(async (tx) => {
     const first = await findEnrollment(tx, actor, id);
     await lockClasses(tx, first.classId);
     const row = await findEnrollment(tx, actor, id);
@@ -177,6 +178,8 @@ export async function changeEnrollment(
     await audit(tx, meta, actor, `enrollment.${action}`, updated, row.class.branchId);
     return view(updated);
   });
+  if (change === 'complete') await issueIfEligible(ctx, actor, id, meta);
+  return result;
 }
 
 /** Closes this enrolment and opens one in another class of the same course. */

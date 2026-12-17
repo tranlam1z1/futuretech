@@ -20,6 +20,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { OrderInput } from './order-input';
 import { apiGet, apiSend } from '../../lib/api-client';
+import { RecordFiles } from '../operations/record-files';
 import { ASSIGNMENT_KIND, dateTime } from './labels';
 
 export function StudentAssignments() {
@@ -261,6 +262,9 @@ export function StudentAssignment({ id }: { id: string }) {
                       : 'Đang chờ cô thầy chấm và công bố điểm'}
                   </p>
                   {t.comment && <p className="text-muted-foreground">Nhận xét: {t.comment}</p>}
+                  {a.kind === 'PROJECT' && (
+                    <RecordFiles owner="SUBMISSION" ownerId={t.id} canWrite={!t.graded} media />
+                  )}
                 </li>
               ))}
           </ul>

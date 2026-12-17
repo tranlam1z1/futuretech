@@ -143,6 +143,22 @@ export async function submitPublicLead(
     if (!branch) return;
     await lockContact(tx, branch.id, contact);
     if (input.trialSlotId) await holdTrialSlot(tx, input.trialSlotId, branch.id);
+    // A class that has closed or moved since the page was loaded is dropped, not an error:
+    // the sign-up itself must not be lost.
+    const wanted = input.classId
+      ? await tx.schoolClass.findFirst({
+          where: { id: input.classId, branchId: branch.id, active: true },
+          include: { course: { select: { name: true } } },
+        })
+      : null;
+    const wantedLine = wanted
+      ? `Đăng ký lớp: ${wanted.name} (${wanted.code}), khai giảng ${wanted.startDate
+          .toISOString()
+          .slice(0, 10)
+          .split('-')
+          .reverse()
+          .join('/')}`
+      : null;
     const [known] = await findDuplicates(tx, branch.id, contact);
     if (known) {
       // One line a day, and never the stranger's free text: the timeline cannot be cleaned up.
@@ -155,12 +171,18 @@ export async function submitPublicLead(
           program: input.program ?? null,
           // A stranger may not move a known family's booking: staff read this and decide.
           trialSlotId: input.trialSlotId ?? null,
+          class: wantedLine,
         });
       }
     } else {
       const lead = await insert(
         tx,
-        { ...input, branchId: branch.id },
+        {
+          ...input,
+          branchId: branch.id,
+          program: input.program || wanted?.course.name,
+          note: [wantedLine, input.note].filter(Boolean).join('\n') || undefined,
+        },
         contact,
         'WEBSITE',
         null,

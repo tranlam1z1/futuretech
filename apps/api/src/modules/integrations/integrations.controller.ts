@@ -6,11 +6,18 @@ import {
   exportStudents,
   importStudents,
   listImportJobs,
+  readSheet,
+  readWorkbook,
   progressByClass,
   progressOfClass,
   type RequestMeta,
 } from '@futuretech/backend-core';
-import { importStudentsSchema, reportQuerySchema } from '@futuretech/contracts';
+import {
+  importStudentsSchema,
+  reportQuerySchema,
+  sheetLinkSchema,
+  workbookSchema,
+} from '@futuretech/contracts';
 import {
   Body,
   Controller,
@@ -51,6 +58,28 @@ export class IntegrationsController {
     @Meta() meta: RequestMeta,
   ) {
     return importStudents(this.ctx, actor, body, meta);
+  }
+
+  @Post('imports/sheet')
+  @HttpCode(200)
+  @Require('integrations:manage')
+  @ApiZodBody(sheetLinkSchema)
+  sheet(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodPipe(sheetLinkSchema)) body: z.infer<typeof sheetLinkSchema>,
+  ) {
+    return readSheet(this.ctx, actor, body.url);
+  }
+
+  @Post('imports/xlsx')
+  @HttpCode(200)
+  @Require('integrations:manage')
+  @ApiZodBody(workbookSchema)
+  workbook(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodPipe(workbookSchema)) body: z.infer<typeof workbookSchema>,
+  ) {
+    return readWorkbook(actor, body.data);
   }
 
   @Get('imports')

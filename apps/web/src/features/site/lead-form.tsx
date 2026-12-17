@@ -6,6 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiSend } from '../../lib/api-client';
 import { today } from '../../lib/time';
+import { captchaToken } from './captcha';
 
 const anything = { safeParse: (data: unknown) => ({ success: true as const, data }) };
 const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
@@ -28,6 +29,8 @@ export function LeadForm({
   programs = [],
   defaultProgram,
   slots = [],
+  classes = [],
+  defaultClass,
   quick = false,
   variant,
 }: {
@@ -35,26 +38,66 @@ export function LeadForm({
   programs?: string[];
   defaultProgram?: string;
   /** Open trial times of all branches; only the picked branch's are offered. */
-  slots?: { id: string; branchCode: string; startsAt: string; title: string }[];
+  slots?: {
+    id: string;
+    branchCode: string;
+    startsAt: string;
+    title: string;
+    teacherName: string | null;
+  }[];
+  /** Classes about to open in all branches; only the picked branch's are offered. */
+  classes?: {
+    id: string;
+    className: string;
+    courseName: string;
+    branchCode: string;
+    startDate: string;
+    hasSeats: boolean;
+  }[];
+  defaultClass?: string;
   /** The short home-page variant: no email or question. */
   quick?: boolean;
   /** Which version of an A/B tested landing page the visitor saw. */
   variant?: string;
 }) {
-  const [branchCode, setBranchCode] = useState(branches[0]?.code ?? '');
+  const [branchCode, setBranchCode] = useState(
+    classes.find((c) => c.id === defaultClass)?.branchCode ?? branches[0]?.code ?? '',
+  );
+  const [classId, setClassId] = useState(defaultClass ?? '');
+  const opening = classes.filter((c) => c.branchCode === branchCode);
+  // A class of another branch stays picked after the branch changes: ignore it then.
+  const chosen = opening.find((c) => c.id === classId);
   const t = useT();
-  const open = slots.filter((s) => s.branchCode === branchCode);
+  const [teacher, setTeacher] = useState('');
+  const atBranch = slots.filter((s) => s.branchCode === branchCode);
+  const teachers = [...new Set(atBranch.flatMap((s) => s.teacherName ?? []))];
+  // A teacher of another branch stays picked after the branch changes: ignore it then.
+  const picked = teachers.includes(teacher) ? teacher : '';
+  const open = atBranch.filter((s) => !picked || s.teacherName === picked);
   const send = useMutation({
-    mutationFn: (body: Record<string, unknown>) => apiSend('POST', '/public/leads', body, anything),
+    mutationFn: async (body: Record<string, unknown>) =>
+      apiSend('POST', '/public/leads', { ...body, captchaToken: await captchaToken() }, anything),
   });
   if (send.isSuccess) {
     return (
-      <p role="status" className="rounded-md border border-border bg-surface p-4">
-        {t(
-          'Cảm ơn bạn. Trung tâm sẽ liên hệ trong thời gian sớm nhất.',
-          'Thank you. We will contact you soon.',
+      <div role="status" className="space-y-1 rounded-md border border-border bg-surface p-4">
+        <p>
+          {t(
+            'Cảm ơn bạn. Trung tâm sẽ liên hệ trong thời gian sớm nhất.',
+            'Thank you. We will contact you soon.',
+          )}
+        </p>
+        {chosen && (
+          <p className="text-sm">
+            {t('Đã nhận đăng ký lớp', 'We received your request for class')} {chosen.className} ·{' '}
+            {branches.find((b) => b.code === branchCode)?.name}.{' '}
+            {t(
+              'Chỗ chỉ được giữ sau khi trung tâm xác nhận.',
+              'The seat is held only after the centre confirms.',
+            )}
+          </p>
         )}
-      </p>
+      </div>
     );
   }
   return (
@@ -75,6 +118,7 @@ export function LeadForm({
           program: text(form, 'program'),
           note: text(form, 'note'),
           trialSlotId: text(form, 'trialSlotId') || undefined,
+          classId: chosen?.id,
           consent: true,
           website: text(form, 'website'),
           utm: campaign(variant),
@@ -96,14 +140,40 @@ export function LeadForm({
           ))}
         </Select>
       </Field>
+      {opening.length > 0 && !quick && (
+        <Field label={t('Lớp muốn đăng ký', 'Class to join')}>
+          <Select value={chosen?.id ?? ''} onChange={(event) => setClassId(event.target.value)}>
+            <option value="">{t('Chưa chọn, cần tư vấn', 'Not sure, please advise')}</option>
+            {opening.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.className} · {c.courseName} · {c.startDate.split('-').reverse().join('/')}
+                {!c.hasSeats && t(' · danh sách chờ', ' · waiting list')}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
+      {teachers.length > 0 && (
+        <Field label={t('Giáo viên', 'Teacher')}>
+          <Select value={picked} onChange={(event) => setTeacher(event.target.value)}>
+            <option value="">{t('Bất kỳ giáo viên nào', 'Any teacher')}</option>
+            {teachers.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
       {open.length > 0 && (
         <Field label={t('Giờ học thử', 'Trial class time')}>
-          <Select key={branchCode} name="trialSlotId" defaultValue="">
+          <Select key={`${branchCode}-${picked}`} name="trialSlotId" defaultValue="">
             <option value="">{t('Liên hệ tôi để chọn giờ', 'Contact me to choose a time')}</option>
             {open.map((s) => (
               <option key={s.id} value={s.id}>
                 {new Date(s.startsAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} ·{' '}
                 {s.title}
+                {s.teacherName && ` · ${s.teacherName}`}
               </option>
             ))}
           </Select>

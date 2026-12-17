@@ -4,10 +4,12 @@ import { notifyStudents } from '../../notifications/application/notify.js';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { Db, IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
+import { DomainError } from '../../identity/domain/errors.js';
 import {
   type CertificateRule,
   certificateProblems,
   DEFAULT_CERTIFICATE_RULE,
+  finalScore,
   percent,
 } from '../domain/marking.js';
 import { conflict, day, invalid, notFound } from './access.js';
@@ -81,6 +83,7 @@ export async function classCertificates(
       enrollmentId: e.id,
       studentName: e.student.name,
       ...stats,
+      finalScore: finalScore(stats),
       problems: certificateProblems(stats, rule),
       certificate: e.certificate ? certView(e.certificate) : null,
     });
@@ -140,6 +143,21 @@ export async function issueCertificate(
     });
     return certView(row);
   });
+}
+
+/** Finishing a course issues the certificate by itself when the default rule is met. */
+export async function issueIfEligible(
+  ctx: IdentityContext,
+  actor: Actor,
+  enrollmentId: string,
+  meta: RequestMeta,
+): Promise<void> {
+  try {
+    await issueCertificate(ctx, actor, enrollmentId, DEFAULT_CERTIFICATE_RULE, meta);
+  } catch (error) {
+    // Not eligible or already issued: staff see why on the certificate list.
+    if (!(error instanceof DomainError)) throw error;
+  }
 }
 
 export async function revokeCertificate(

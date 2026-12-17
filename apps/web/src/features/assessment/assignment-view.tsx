@@ -22,6 +22,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { apiSend, apiGet } from '../../lib/api-client';
+import { RecordFiles } from '../operations/record-files';
 import { AssignmentDialog } from './assignment-dialog';
 import {
   anything,
@@ -105,6 +106,9 @@ function GradeDialog({
             ))}
           {row.late && <p className="font-medium text-destructive">Nộp muộn</p>}
           {row.autoScore !== null && <p>Điểm tự chấm: {row.autoScore}</p>}
+          {a.kind === 'PROJECT' && (
+            <RecordFiles owner="SUBMISSION" ownerId={row.id} canWrite={false} media />
+          )}
         </div>
         {items.map((i) => (
           <Field key={i.key} label={`${i.label} (tối đa ${i.max})`}>

@@ -434,6 +434,39 @@ describe('who can reach what', () => {
     await get('/me/student/assignments', parentA).expect(403);
   });
 
+  it('lets only the class teacher give a sign-in code, and only to a pupil of that class', async () => {
+    const path = `/classes/${classId}/students/${kidA.id}/sign-in-code`;
+    const issued = (await post(path, teacher.cookie).expect(200)).body;
+    expect(issued.code).toBeTruthy();
+    expect(issued.qrDataUrl).toMatch(/^data:image\/png/);
+    await post(path, otherTeacher.cookie).expect(404);
+    await post(path, asSouthAcademic).expect(404);
+    await post(path, parentA).expect(403);
+    const outsider = await newKid(await newClass((await newTeacher()).id));
+    await post(`/classes/${classId}/students/${outsider.id}/sign-in-code`, teacher.cookie).expect(
+      404,
+    );
+    // The teacher still has no right over the student record itself.
+    await post(`/students/${kidA.id}/sign-in-code`, teacher.cookie).expect(403);
+  });
+
+  it('scores work by session, and refuses a session of another class', async () => {
+    const sessionOf = async (id: string) =>
+      (await h.prisma.classSession.findFirstOrThrow({ where: { classId: id, number: 1 } })).id;
+    const elsewhere = await sessionOf(await newClass((await newTeacher()).id));
+    const body = { kind: 'PROJECT', title: 'Theo buổi' };
+    await post(`/classes/${classId}/assignments`, teacher.cookie, {
+      ...body,
+      sessionId: elsewhere,
+    }).expect(400);
+    const sessionId = await sessionOf(classId);
+    const made = await post(`/classes/${classId}/assignments`, teacher.cookie, {
+      ...body,
+      sessionId,
+    }).expect(201);
+    expect(made.body.sessionId).toBe(sessionId);
+  });
+
   it('does not let a dropped enrollment hand in work', async () => {
     const ids = await bankIds(['single']);
     const id = await quiz(Object.values(ids));

@@ -18,13 +18,21 @@ export function useStageLabels(): Record<Stage, string> {
   const custom = useCustom();
   return {
     ...STAGE_LABELS,
-    ...Object.fromEntries(custom.data?.items.map((i) => [i.stage, i.label]) ?? []),
+    ...Object.fromEntries(
+      custom.data?.items.filter((i) => i.label).map((i) => [i.stage, i.label]) ?? [],
+    ),
   };
+}
+
+export function useHiddenStages(): Set<Stage> {
+  const custom = useCustom();
+  return new Set(custom.data?.items.filter((i) => i.hidden).map((i) => i.stage));
 }
 
 export function StageLabelSection() {
   const client = useQueryClient();
   const labels = useStageLabels();
+  const hidden = useHiddenStages();
   const save = useMutation({
     mutationFn: (body: object) => apiSend('PUT', '/lead-stage-labels', body, stageLabelListSchema),
     onSuccess: (data) => client.setQueryData(['stage-labels'], data),
@@ -35,16 +43,21 @@ export function StageLabelSection() {
       <FormError message={save.error?.message} />
       {STAGES.map((stage) => (
         <form
-          key={`${stage}-${labels[stage]}`}
+          key={`${stage}-${labels[stage]}-${hidden.has(stage)}`}
           className={`${cardClass} flex flex-wrap items-end gap-3`}
           onSubmit={(event) => {
             event.preventDefault();
-            save.mutate({ stage, label: formText(new FormData(event.currentTarget), 'label') });
+            const form = new FormData(event.currentTarget);
+            save.mutate({ stage, label: formText(form, 'label'), hidden: form.has('hidden') });
           }}
         >
           <Field label={STAGE_LABELS[stage]} hint="Để trống để dùng tên mặc định">
             <Input name="label" maxLength={40} defaultValue={labels[stage]} />
           </Field>
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" name="hidden" defaultChecked={hidden.has(stage)} />
+            Ẩn cột khi trống
+          </label>
           <Button type="submit" variant="outline" disabled={save.isPending}>
             Lưu
           </Button>

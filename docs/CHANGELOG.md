@@ -1,5 +1,40 @@
 # Changelog
 
+## Đợt 18 (2026-12-17)
+
+- LMS-08: giáo viên cấp mã đăng nhập, QR cho học viên lớp mình.
+- LMS-15: danh sách linh kiện của bài lắp ráp.
+- LMS-29: bài gắn buổi học, sổ điểm theo buổi.
+- LMS-33: mẫu chứng chỉ (tiêu đề, lời, người ký).
+- WEB-15: chọn lớp khi đăng ký trên website.
+- WEB-19: popup hiện khi cuộn hoặc rời trang.
+- CRM-46: nhập học viên từ tệp .xlsx.
+
+## Chấm lại tiến độ (2026-12-17)
+
+- DONE 26/143 (không đổi); UNVERIFIED 55; PARTIAL 44; TODO 11; BLOCKED 7. DONE + UNVERIFIED 81/143 = 56,6% (P1 51/76 = 67,1%).
+- Không đổi mã.
+
+## Đợt 17 (2026-12-17)
+
+- Quyền CUSTOMER_CARE (xem học viên, xử lý khiếu nại); hạn khiếu nại mặc định 48 giờ (CRM-22).
+- LMS-29: điểm tổng kết 30% chuyên cần, 70% bài. LMS-33: tự cấp chứng chỉ khi hoàn thành ghi danh và đạt ngưỡng; mã QR tra cứu.
+- LMS-25, LMS-37: tệp học viên nộp và ảnh, video theo báo cáo từng em.
+- CRM-09: ẩn cột pipeline khi trống. CRM-42: tải lead, phiếu thu dạng Excel.
+- LMS-46: thông báo đẩy. WEB-32: reCAPTCHA v3 cho form đăng ký (bật bằng `.env`).
+
+## Đợt 16 (2026-12-17)
+
+- CRM-02: công nợ còn mở và hợp đồng đi theo học viên khi đổi cơ sở.
+- WEB-10, LMS-30: trang `/competitions`, đăng ký dự thi, nhiều vòng, công bố kết quả ẩn bớt tên.
+- WEB-14: gán giáo viên cho khung giờ học thử; phụ huynh chọn giáo viên.
+- LMS-04: tải tệp đính kèm và video kèm trang bài giảng dùng khi mất mạng.
+- LMS-40: phụ huynh bấm "Đăng ký học tiếp".
+- LMS-49, CRM-46: thêm sự kiện webhook; nhập học viên từ link CSV Google Sheets.
+- WEB-26: trang đăng nhập và thông báo lỗi có tiếng Anh.
+- WEB-27: sửa viền ô nhập đạt tương phản WCAG AA; test tương phản màu.
+- Migration mới `20261221000000_results_trial_teacher`.
+
 ## Đợt 15 (2026-12-17, UNVERIFIED)
 
 - WEB-24: trang liên hệ có nút xem video TikTok, chỉ tải khi bấm.

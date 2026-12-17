@@ -11,6 +11,7 @@ import { SESSION_STATUS } from '../academic/status';
 import { ClassAssessment } from '../assessment/class-assessment';
 import { useMe } from '../auth/use-me';
 import { MessagesCard } from '../family/messages-card';
+import { SignInCodeCard } from '../students/sign-in-code-card';
 import { ClassProgress } from '../integrations/progress-report';
 
 const link = 'inline-flex min-h-11 items-center text-primary underline';
@@ -19,6 +20,7 @@ const link = 'inline-flex min-h-11 items-center text-primary underline';
 export function TeacherClass({ id }: { id: string }) {
   const me = useMe();
   const [talkingTo, setTalkingTo] = useState('');
+  const [signingIn, setSigningIn] = useState<{ id: string; name: string }>();
   const klass = useQuery({
     queryKey: ['class', id],
     queryFn: () => apiGet(`/classes/${id}`, classDetailSchema),
@@ -85,11 +87,25 @@ export function TeacherClass({ id }: { id: string }) {
                     Trao đổi
                   </Button>
                 )}
+                {mayAssess && (
+                  <Button
+                    variant="outline"
+                    className="ml-2"
+                    aria-label={`Cấp mã đăng nhập cho ${e.studentName}`}
+                    onClick={() => setSigningIn({ id: e.studentId, name: e.studentName })}
+                  >
+                    Mã đăng nhập
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
         )}
       </Card>
+
+      {signingIn && (
+        <SignInCodeCard key={signingIn.id} classId={id} student={{ ...signingIn, active: true }} />
+      )}
 
       {talkingTo && <MessagesCard key={talkingTo} path={`/students/${talkingTo}/messages`} staff />}
 

@@ -1,5 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import type { CompetitionInput, EntryInput, RubricTemplateInput } from '@futuretech/contracts';
+import type {
+  AdvanceRoundInput,
+  CompetitionInput,
+  EntryInput,
+  RubricTemplateInput,
+} from '@futuretech/contracts';
 import { visibleClasses } from '../../academic/application/access.js';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { IdentityContext, RequestMeta } from '../../identity/application/context.js';
@@ -8,6 +13,7 @@ import { requireScope } from '../../identity/application/users.js';
 import { branchScope } from '../../identity/domain/access.js';
 import { DomainError } from '../../identity/domain/errors.js';
 import { getChild, getOwnProfile } from '../../people/application/portal.js';
+import { maskName, ranking } from '../domain/results.js';
 
 const notFound = () => new DomainError('not_found', 'NOT_FOUND', 'Không tìm thấy dữ liệu');
 const invalid = (message: string) => new DomainError('validation', 'VALIDATION', message);
@@ -39,7 +45,12 @@ async function suggestionsFor(ctx: IdentityContext, studentId: string) {
     take: 6,
   });
   return {
-    items: courses.map((c) => ({ name: c.name, programName: c.program.name, level: c.level })),
+    items: courses.map((c) => ({
+      id: c.id,
+      name: c.name,
+      programName: c.program.name,
+      level: c.level,
+    })),
   };
 }
 
@@ -49,6 +60,33 @@ export async function ownSuggestions(ctx: IdentityContext, actor: Actor) {
 
 export async function childSuggestions(ctx: IdentityContext, actor: Actor, id: string) {
   return suggestionsFor(ctx, (await getChild(ctx, actor, id)).id);
+}
+
+/** One tap: asks the branch to enrol the child. Staff check seats and fees first. */
+export async function requestReenrollment(
+  ctx: IdentityContext,
+  actor: Actor,
+  childId: string,
+  courseId: string,
+) {
+  await getChild(ctx, actor, childId);
+  const course = (await suggestionsFor(ctx, childId)).items.find((c) => c.id === courseId);
+  if (!course) throw invalid('Khóa học không còn phù hợp để đăng ký');
+  const student = await ctx.prisma.student.findUniqueOrThrow({ where: { id: childId } });
+  const subject = `Đăng ký học tiếp: ${course.name}`;
+  const pending = await ctx.prisma.ticket.findFirst({
+    where: { studentId: childId, subject, status: { in: ['OPEN', 'IN_PROGRESS'] } },
+  });
+  if (pending) return;
+  await ctx.prisma.ticket.create({
+    data: {
+      branchId: student.branchId,
+      studentId: childId,
+      subject,
+      body: `Phụ huynh muốn đăng ký cho ${student.name} học ${course.programName} · ${course.name}.`,
+      createdBy: actor.userId,
+    },
+  });
 }
 
 async function managedClass(ctx: IdentityContext, actor: Actor, classId: string) {
@@ -167,7 +205,11 @@ export async function listCompetitions(ctx: IdentityContext, actor: Actor) {
         startsAt: r.startsAt.toISOString(),
         endsAt: r.endsAt.toISOString(),
         published: r.published,
-        mine: mine ? { link: mine.link, note: mine.note, score: mine.score } : null,
+        resultsPublic: r.resultsPublic,
+        round: r.round,
+        mine: mine
+          ? { link: mine.link, note: mine.note, score: mine.score, round: mine.round }
+          : null,
         // Other children's work is for judges only.
         entries: judge
           ? r.entries
@@ -177,8 +219,9 @@ export async function listCompetitions(ctx: IdentityContext, actor: Actor) {
                 link: e.link,
                 note: e.note,
                 score: e.score,
+                round: e.round,
               }))
-              .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
+              .sort((a, b) => b.round - a.round || (b.score ?? -1) - (a.score ?? -1))
           : [],
       };
     }),
@@ -195,6 +238,9 @@ export async function saveCompetition(
   if (!isJudge(actor)) throw notFound();
   const data = { ...input, startsAt: new Date(input.startsAt), endsAt: new Date(input.endsAt) };
   if (data.endsAt <= data.startsAt) throw invalid('Kết thúc phải sau bắt đầu');
+  if (data.resultsPublic && data.endsAt > new Date()) {
+    throw invalid('Chỉ công bố kết quả sau khi cuộc thi kết thúc');
+  }
   await ctx.prisma.$transaction(async (tx) => {
     if (id && !(await tx.competition.findUnique({ where: { id } }))) throw notFound();
     const row = id
@@ -223,9 +269,15 @@ export async function submitEntry(
   });
   if (!open) throw invalid('Cuộc thi chưa mở hoặc đã đóng');
   if (!input.link && !input.note) throw invalid('Nhập liên kết hoặc mô tả sản phẩm');
+  if (open.round > 1) {
+    const mine = await ctx.prisma.competitionEntry.findUnique({
+      where: { competitionId_studentId: { competitionId, studentId: me.id } },
+    });
+    if (mine?.round !== open.round) throw invalid('Bạn không có tên trong vòng thi này');
+  }
   await ctx.prisma.competitionEntry.upsert({
     where: { competitionId_studentId: { competitionId, studentId: me.id } },
-    create: { competitionId, studentId: me.id, ...input },
+    create: { competitionId, studentId: me.id, round: open.round, ...input },
     // A changed entry has to be scored again.
     update: { ...input, submittedAt: now, score: null },
   });
@@ -239,10 +291,99 @@ export async function scoreEntry(
   score: number,
 ) {
   if (!isJudge(actor)) throw notFound();
-  const { count } = await ctx.prisma.competitionEntry.updateMany({
+  const entry = await ctx.prisma.competitionEntry.findUnique({
     where: { id: entryId },
-    data: { score },
+    include: { competition: { select: { round: true } } },
   });
-  if (count === 0) throw notFound();
+  if (!entry) throw notFound();
+  if (entry.round !== entry.competition.round) throw invalid('Bài này đã dừng ở vòng trước');
+  await ctx.prisma.competitionEntry.update({ where: { id: entryId }, data: { score } });
   return listCompetitions(ctx, actor);
+}
+
+/** Closes the current round: the chosen entries go on, the others keep their last score. */
+export async function advanceRound(
+  ctx: IdentityContext,
+  actor: Actor,
+  competitionId: string,
+  input: AdvanceRoundInput,
+  meta: RequestMeta,
+) {
+  if (!isJudge(actor)) throw notFound();
+  const endsAt = new Date(input.endsAt);
+  if (endsAt <= new Date()) throw invalid('Hạn vòng mới phải ở tương lai');
+  await ctx.prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM competitions WHERE id = ${competitionId}::uuid FOR UPDATE`;
+    const competition = await tx.competition.findUnique({ where: { id: competitionId } });
+    if (!competition) throw notFound();
+    if (competition.endsAt > new Date()) throw invalid('Vòng hiện tại chưa kết thúc');
+    const chosen = await tx.competitionEntry.findMany({
+      where: {
+        id: { in: input.entryIds },
+        competitionId,
+        round: competition.round,
+        score: { not: null },
+      },
+    });
+    if (chosen.length !== new Set(input.entryIds).size) {
+      throw invalid('Chỉ chọn bài đã chấm của vòng hiện tại');
+    }
+    for (const entry of chosen) {
+      await tx.competitionEntry.update({
+        where: { id: entry.id },
+        data: {
+          round: competition.round + 1,
+          pastScores: [...entry.pastScores, entry.score!],
+          score: null,
+        },
+      });
+    }
+    await tx.competition.update({
+      where: { id: competitionId },
+      data: { round: competition.round + 1, endsAt, resultsPublic: false },
+    });
+    await recordAudit(tx, meta, {
+      actorId: actor.userId,
+      action: 'learning.competition_advanced',
+      objectType: 'competition',
+      objectId: competitionId,
+    });
+  });
+  return listCompetitions(ctx, actor);
+}
+
+/** For the website. Drafts stay hidden; results only once a judge publishes them. */
+export async function publicCompetitions(ctx: IdentityContext) {
+  const rows = await ctx.prisma.competition.findMany({
+    where: { published: true },
+    include: { entries: true },
+    orderBy: { startsAt: 'desc' },
+    take: 20,
+  });
+  const shown = rows.filter((r) => r.resultsPublic).flatMap((r) => r.entries);
+  const students = await ctx.prisma.student.findMany({
+    where: { id: { in: shown.map((e) => e.studentId) } },
+    select: { id: true, name: true },
+  });
+  const nameOf = (id: string) => maskName(students.find((s) => s.id === id)?.name ?? '');
+  return {
+    items: rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      description: r.description,
+      startsAt: r.startsAt.toISOString(),
+      endsAt: r.endsAt.toISOString(),
+      round: r.round,
+      results: r.resultsPublic
+        ? ranking(r.entries)
+            .slice(0, 100)
+            .map((row) => ({
+              rank: row.rank,
+              name: nameOf(row.entry.studentId),
+              round: row.entry.round,
+              score: row.score,
+            }))
+        : [],
+    })),
+  };
 }

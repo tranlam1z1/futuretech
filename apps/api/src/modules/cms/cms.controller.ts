@@ -1,6 +1,8 @@
 import {
   type Actor,
   createPage,
+  getCertificateTemplate,
+  updateCertificateTemplate,
   getPage,
   getPublicPage,
   getSite,
@@ -17,6 +19,7 @@ import {
   updateSite,
 } from '@futuretech/backend-core';
 import {
+  certificateTemplateSchema,
   createPageSchema,
   pageListQuerySchema,
   publicPageListQuerySchema,
@@ -96,6 +99,23 @@ export class CmsController {
   @Public()
   schedule(@Q(publicScheduleQuerySchema) query: In<typeof publicScheduleQuerySchema>) {
     return publicSchedule(this.ctx, query.branchId);
+  }
+
+  @Get('public/certificate-template')
+  @Public()
+  certificateTemplate() {
+    return getCertificateTemplate(this.ctx);
+  }
+
+  @Put('certificate-template')
+  @Require('curriculum:manage')
+  @ApiZodBody(certificateTemplateSchema)
+  updateCertificateTemplate(
+    @CurrentActor() actor: Actor,
+    @Valid(certificateTemplateSchema) body: In<typeof certificateTemplateSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    return updateCertificateTemplate(this.ctx, actor, body, meta);
   }
 
   @Get('cms/pages')

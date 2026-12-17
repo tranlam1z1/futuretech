@@ -1,5 +1,8 @@
 import {
   type Actor,
+  advanceRound,
+  publicCompetitions,
+  requestReenrollment,
   childSuggestions,
   createApiKey,
   createJoinCode,
@@ -17,16 +20,20 @@ import {
   saveRubric,
   scoreEntry,
   submitEntry,
+  savePushSubscription,
   submitPublicLead,
   toggleWebhook,
   listPublicPages,
 } from '@futuretech/backend-core';
 import {
+  advanceRoundSchema,
   apiKeyInputSchema,
+  reenrollSchema,
   competitionSchema,
   entrySchema,
   joinClassSchema,
   publicLeadSchema,
+  pushSubscriptionSchema,
   rubricTemplateSchema,
   scoreSchema,
   webhookInputSchema,
@@ -80,6 +87,37 @@ export class LearningController {
   @Require('children:read')
   childSuggestions(@CurrentActor() actor: Actor, @Id() id: string) {
     return childSuggestions(this.ctx, actor, id);
+  }
+
+  @Post('me/children/:id/reenroll')
+  @Require('children:read')
+  @HttpCode(204)
+  @ApiZodBody(reenrollSchema)
+  async reenroll(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Valid(reenrollSchema) body: In<typeof reenrollSchema>,
+  ) {
+    await requestReenrollment(this.ctx, actor, id, body.courseId);
+  }
+
+  @Post('competitions/:id/advance')
+  @Require('classes:manage')
+  @HttpCode(200)
+  @ApiZodBody(advanceRoundSchema)
+  advance(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Valid(advanceRoundSchema) body: In<typeof advanceRoundSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    return advanceRound(this.ctx, actor, id, body, meta);
+  }
+
+  @Get('public/competitions')
+  @Public()
+  publicCompetitions() {
+    return publicCompetitions(this.ctx);
   }
 
   @Post('me/student/join-class')
@@ -225,6 +263,25 @@ export class LearningController {
   async openSchedule(@Headers('x-api-key') key: string | undefined) {
     await requireApiKey(this.ctx, key);
     return publicSchedule(this.ctx);
+  }
+
+  /** Public keys only: the browser needs them before it can use either feature. */
+  @Get('public/keys')
+  @Public()
+  keys() {
+    const { RECAPTCHA_SITE_KEY, VAPID_PUBLIC_KEY } = this.dependencies.env;
+    return { captcha: RECAPTCHA_SITE_KEY || null, push: VAPID_PUBLIC_KEY || null };
+  }
+
+  @Post('me/push')
+  @Authenticated()
+  @HttpCode(204)
+  @ApiZodBody(pushSubscriptionSchema)
+  subscribe(
+    @CurrentActor() actor: Actor,
+    @Valid(pushSubscriptionSchema) body: In<typeof pushSubscriptionSchema>,
+  ) {
+    return savePushSubscription(this.ctx, actor, body);
   }
 
   @Post('open/leads')

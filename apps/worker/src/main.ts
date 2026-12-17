@@ -1,4 +1,5 @@
 import {
+  createPushJob,
   createReminderJob,
   loadDotEnv,
   logRedactPaths,
@@ -35,6 +36,22 @@ const remind = () =>
 void remind();
 setInterval(() => void remind(), REMINDER_INTERVAL_MS).unref();
 
+const PUSH_INTERVAL_MS = 60_000;
+const push =
+  env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT
+    ? createPushJob(env.DATABASE_URL, {
+        publicKey: env.VAPID_PUBLIC_KEY,
+        privateKey: env.VAPID_PRIVATE_KEY,
+        subject: env.VAPID_SUBJECT,
+      })
+    : null;
+if (push) {
+  setInterval(
+    () => void push.run().catch((err: unknown) => log.error({ err }, 'push failed')),
+    PUSH_INTERVAL_MS,
+  ).unref();
+}
+
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 async function shutdown(signal: string): Promise<void> {
@@ -45,6 +62,7 @@ async function shutdown(signal: string): Promise<void> {
     await worker.close(); // waits for the active job
     await connection.quit();
     await reminders.close();
+    await push?.close();
     process.exit(0);
   } catch (err) {
     log.error({ err }, 'shutdown failed');

@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { AttachmentOwner, CreateAttachmentInput } from '@futuretech/contracts';
 import type { Storage } from '../../curriculum/application/storage.js';
-import { matchesSignature, uploadProblem } from '../../curriculum/domain/files.js';
+import {
+  childUploadProblem,
+  matchesSignature,
+  uploadProblem,
+} from '../../curriculum/domain/files.js';
+import { canManageBranch } from '../../academic/application/access.js';
+import { mayWork } from '../../assessment/application/access.js';
 import { recordAudit } from '../../identity/application/audit.js';
 import type { IdentityContext, RequestMeta } from '../../identity/application/context.js';
 import type { Actor } from '../../identity/application/sessions.js';
@@ -20,6 +26,8 @@ async function checkOwner(
   ownerId: string,
   write: boolean,
 ) {
+  if (owner === 'SUBMISSION') return checkSubmission(ctx, actor, ownerId, write);
+  if (owner === 'REPORT') return checkReport(ctx, actor, ownerId, write);
   if (owner === 'STUDENT') {
     await findStudent(ctx.prisma, actor, ownerId, 'students:manage');
     return;
@@ -38,6 +46,60 @@ async function checkOwner(
       : await ctx.prisma.payment.findUnique(where);
   if (!row) throw notFound();
   requireBranch(actor, write ? 'finance:manage' : 'finance:read', row.branchId);
+}
+
+const CHILD_OWNERS: readonly AttachmentOwner[] = ['SUBMISSION', 'REPORT'];
+const MAX_CHILD_FILES = 10;
+
+/** The pupil adds files until the work is marked; whoever may mark it reads them. */
+async function checkSubmission(ctx: IdentityContext, actor: Actor, id: string, write: boolean) {
+  const row = await ctx.prisma.submission.findUnique({
+    where: { id },
+    include: {
+      assignment: { include: { class: { select: { branchId: true, teacherId: true } } } },
+      enrollment: { select: { status: true, student: { select: { userId: true } } } },
+    },
+  });
+  if (!row) throw notFound();
+  if (row.enrollment.student.userId === actor.userId) {
+    const open = row.status === 'SUBMITTED' && row.enrollment.status === 'ACTIVE';
+    if (write && !(open && row.assignment.kind === 'PROJECT')) {
+      throw invalid('Bài này không nhận thêm tệp');
+    }
+    return;
+  }
+  if (write || !mayWork(actor, row.assignment.class)) throw notFound();
+}
+
+/** Photos of one pupil's report: its teachers add them; that pupil and verified parents see them. */
+async function checkReport(ctx: IdentityContext, actor: Actor, id: string, write: boolean) {
+  const row = await ctx.prisma.learningReport.findUnique({
+    where: { id },
+    include: {
+      session: { include: { class: { select: { branchId: true, teacherId: true } } } },
+      student: {
+        select: {
+          userId: true,
+          active: true,
+          guardians: {
+            where: { verifiedAt: { not: null }, revokedAt: null },
+            select: { guardian: { select: { userId: true } } },
+          },
+        },
+      },
+    },
+  });
+  if (!row) throw notFound();
+  const { class: klass, teacherId } = row.session;
+  const teaches =
+    (teacherId === actor.userId || klass.teacherId === actor.userId) &&
+    actor.grants.some((g) => g.role === 'TEACHER' && g.branchId === klass.branchId);
+  if (teaches || canManageBranch(actor, klass.branchId)) return;
+  const family =
+    row.student.active &&
+    (row.student.userId === actor.userId ||
+      row.student.guardians.some((g) => g.guardian.userId === actor.userId));
+  if (write || !family) throw notFound();
 }
 
 export async function listRecordFiles(
@@ -71,8 +133,16 @@ export async function createRecordFile(
   input: CreateAttachmentInput,
 ) {
   await checkOwner(ctx, actor, owner, ownerId, true);
-  const problem = uploadProblem(input.mimeType, input.size);
+  const child = CHILD_OWNERS.includes(owner);
+  const problem = (child ? childUploadProblem : uploadProblem)(input.mimeType, input.size);
   if (problem) throw invalid(problem);
+  // Unfinished uploads count too, or the cap could be passed by never completing them.
+  if (
+    child &&
+    (await ctx.prisma.fileAttachment.count({ where: { owner, ownerId } })) >= MAX_CHILD_FILES
+  ) {
+    throw invalid(`Mỗi mục tối đa ${MAX_CHILD_FILES} tệp`);
+  }
   const key = `records/${randomUUID()}`;
   const row = await ctx.prisma.fileAttachment.create({
     data: { ...input, owner, ownerId, key, uploadedBy: actor.userId },

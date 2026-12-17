@@ -19,6 +19,14 @@ export default function Page() {
                 Tải danh sách lead (CSV)
               </a>
             )}
+            {has('leads:assign') && (
+              <a
+                href="/api/v1/lead-export.xlsx"
+                className="mb-3 ml-4 inline-flex min-h-11 items-center text-primary underline"
+              >
+                Tải bản Excel
+              </a>
+            )}
             <LeadBoard canWork={has('leads:work')} />
             {has('leads:assign') && <RoutingRulesSection />}
           </>

@@ -16,6 +16,7 @@ import {
   kpiReport,
   leadSegments,
   listTransfers,
+  csvToXlsx,
   listStageLabels,
   saveStageLabel,
   listWorkflowRules,
@@ -49,6 +50,7 @@ import {
   Post,
   Put,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -255,6 +257,20 @@ export class GrowthController {
     @Valid(reconcileSchema) body: In<typeof reconcileSchema>,
   ) {
     return reconcile(this.ctx, actor, body);
+  }
+
+  @Get('payment-export.xlsx')
+  @Require('finance:manage')
+  async paymentsExcel(
+    @CurrentActor() actor: Actor,
+    @Q(kpiQuerySchema) query: In<typeof kpiQuerySchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    const csv = await exportPayments(this.ctx, actor, query.month, meta);
+    return new StreamableFile(await csvToXlsx(csv), {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      disposition: 'attachment; filename="payments.xlsx"',
+    });
   }
 
   @Get('payment-export')

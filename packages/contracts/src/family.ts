@@ -8,6 +8,8 @@ export const materialsSchema = z.object({
       number: z.number(),
       startsAt: z.string(),
       title: z.string(),
+      /** Parts list of a build guide. */
+      parts: z.array(z.string()).optional(),
       entries: z.array(
         z.object({
           id: z.uuid(),

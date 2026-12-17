@@ -13,8 +13,12 @@ describe('permissions', () => {
     }
   });
 
-  test('a role without F01 duties gets nothing', () => {
-    expect(permissionsOf([at('CUSTOMER_CARE', 'b1')])).toEqual([]);
+  test('customer care reads students and handles complaints of its branch', () => {
+    expect(permissionsOf([at('CUSTOMER_CARE', 'b1')])).toEqual([
+      'branches:read',
+      'students:read',
+      'support:work',
+    ]);
   });
 
   test('a branch manager is limited to their branches', () => {
@@ -37,9 +41,10 @@ describe('student records (F02)', () => {
   });
 
   test('the director only reads; teachers and accountants get nothing yet', () => {
+    expect(permissionsOf([at('CUSTOMER_CARE', 'b1')])).not.toContain('students:manage');
     expect(permissionsOf([at('DIRECTOR')])).toContain('students:read');
     expect(permissionsOf([at('DIRECTOR')])).not.toContain('students:manage');
-    for (const role of ['TEACHER', 'ACCOUNTANT', 'CUSTOMER_CARE', 'MARKETING'] as const) {
+    for (const role of ['TEACHER', 'ACCOUNTANT', 'MARKETING'] as const) {
       expect(permissionsOf([at(role, 'b1')])).not.toContain('students:read');
     }
   });

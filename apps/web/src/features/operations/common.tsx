@@ -49,5 +49,5 @@ export function Loaded<T>({
 
 export const formText = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
 
-export const textareaClass = 'w-full rounded-md border border-border bg-surface p-2';
+export const textareaClass = 'w-full rounded-md border border-input bg-surface p-2';
 export const cardClass = 'rounded-lg border border-border bg-surface p-3 text-sm';

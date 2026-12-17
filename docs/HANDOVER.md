@@ -1,5 +1,41 @@
 # Handover
 
+## Đợt 18 (2026-12-17)
+
+- Mã: LMS-08, LMS-15, LMS-29, LMS-33, WEB-15, WEB-19, CRM-46. Migration `20261223000000_scores_parts_popup`.
+- File mới: `cms/application/certificate-template.ts`, `certificate-template-card.tsx`, `page-popup.test.tsx`, `xlsx.spec.ts`.
+- Đã chạy: `db:generate`, `typecheck` 10/10, `lint` 10/10, `test` (backend-core 223, web 116, ui 3), `build` 6/6, `format:check` đạt; integration trên DB tạm: database 29, worker 2, api 303/305 rồi chạy lại `assessment` và `cms` đạt sau khi sửa test; `prisma migrate diff` rỗng. Migration mới đã áp vào DB dev. Không chạy E2E, chưa thử trên trình duyệt.
+- Cần security review: `POST classes/:classId/students/:studentId/sign-in-code` (giáo viên lấy được mã đăng nhập của học viên lớp mình), `POST imports/xlsx`.
+- Task tiếp theo: E2E, thử giao diện, security review, commit đợt 16–18.
+
+## Chấm lại 143 mã (2026-12-17)
+
+- File đổi: `PROJECT_PROGRESS_REPORT.md`, `PROJECT_STATUS.md`, `HANDOVER.md`, `CHANGELOG.md`. Không đổi mã.
+- DONE 26/143 (không đổi); UNVERIFIED 55; PARTIAL 44; TODO 11; BLOCKED 7. DONE + UNVERIFIED 81/143 = 56,6% (P1 51/76 = 67,1%).
+- Lệnh: script sinh báo cáo (kiểm đủ 143 mã, mỗi mã một trạng thái), `prettier --write` trên báo cáo. Không chạy test, lint, typecheck, build.
+- Blocker: phần PO/bên ngoài trong `BLOCKERS_AND_DECISIONS.md`; đợt 16–17 chưa commit.
+- Task tiếp theo: commit đợt 16–17, security review API tệp và API mở.
+
+## Đợt 17 (2026-12-17)
+
+- File chính: `operations/application/attachments.ts`, `notifications/application/push.ts`, `integrations/application/{captcha,xlsx}.ts`, `assessment/application/certificates.ts`, `record-files.tsx`, migration `20261222000000_pending_items`.
+- Thư viện mới (người dùng duyệt): `exceljs`, `web-push`, `qrcode`. `npm audit` báo 8 lỗ hổng (6 vừa, 2 cao), chưa xem.
+- Đã chạy: `db:generate`, `test`, `lint`, `build`, `test:integration` (DB tạm, đã xóa). Migration chưa áp vào DB dev.
+- Cấu hình mới trong `.env.example`: `VAPID_*`, `RECAPTCHA_*`.
+- Chưa làm: thêm bước pipeline mới (enum), combo, ký số, bảo lưu riêng (đang dùng trạng thái HOLD), lương, KPI, giỏ hàng, chatbot, SCORM, OAuth/OTP, nhập PSE ONE, sao lưu ngoài máy, mã hóa dữ liệu trẻ.
+- Sau đó (cùng ngày): đã áp migration vào DB dev. E2E desktop 17/18; `identity.spec` lỗi vì ô chọn cơ sở chỉ tải 100 mục (DB dev có hơn 165). Spec tạm thử tính năng mới trên trình duyệt đạt (đã xóa sau khi chạy); push, reCAPTCHA chưa bật khóa.
+- Task tiếp theo: security review API tệp, sửa giới hạn 100 cơ sở, cấp khóa thật.
+
+## Phiên 2026-12-17 (đợt 16): các mục làm dở (chưa commit)
+
+**Cảnh báo:** trong lúc làm, một phiên khác sửa cùng working tree (push, captcha, xlsx, migration `20261222000000_pending_items`, `package-lock.json`…). Tách hai phần trước khi commit.
+
+**File mới của đợt này:** `billing/application/transfer.ts`, `learning/domain/results{,.spec}.ts`, `integrations/application/{sheet.ts,sheet.spec.ts,developer.spec.ts}`, `app/(site)/competitions/`, `web/src/lib/error-messages.ts`, `ui/src/contrast.test.ts`, `api/test/competitions.int-spec.ts`, migration `20261221000000_results_trial_teacher`.
+
+**Lệnh và kết quả:** build đạt; `db:migrate:deploy` đạt trên DB mới `futuretech_b16` (test dùng `futuretech_b16_test`); `lint` 10/10; `test` đạt; `test:integration` mặc định 39 lỗi, phần lớn do quá 5 giây; chạy lại `--testTimeout=60000` đạt 301/303. `hardening.int-spec` (khóa đăng nhập, giới hạn tần suất) đạt ở lần chạy đầu, lỗi ở các lần sau; nghi do phiên kia dùng chung Redis, chưa chứng minh. `typecheck` từng lỗi ở `contrast.test.ts`, đã sửa và chạy lại `ui` đạt.
+
+**Task tiếp theo:** chạy lại `hardening.int-spec` khi không có phiên nào khác chạy test; E2E; kiểm tra giao diện.
+
 ## Đợt 15 (2026-12-17, UNVERIFIED)
 
 - WEB-24: trang liên hệ có nút xem video TikTok (lấy tên tài khoản từ link trong cài đặt site, chỉ tải khi bấm).

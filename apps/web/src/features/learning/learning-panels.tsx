@@ -21,14 +21,31 @@ export function Suggestions({ base }: { base: string }) {
   });
   if (!data.data?.items.length) return null;
   return (
-    <section className={`${cardClass} mt-6`} aria-label="Gợi ý lộ trình">
+    <section className={`${cardClass} mt-6 space-y-2`} aria-label="Gợi ý lộ trình">
       <h2 className="text-lg font-semibold">Khóa học gợi ý</h2>
       {data.data.items.map((c) => (
-        <p key={c.name}>
-          {c.programName} · {c.name} (cấp {c.level})
-        </p>
+        <div key={c.id} className="flex flex-wrap items-center gap-3">
+          <p>
+            {c.programName} · {c.name} (cấp {c.level})
+          </p>
+          {/* Only a parent enrols; a pupil just sees the path. */}
+          {base.startsWith('/me/children/') && <Reenroll base={base} courseId={c.id} />}
+        </div>
       ))}
     </section>
+  );
+}
+
+function Reenroll({ base, courseId }: { base: string; courseId: string }) {
+  const send = useMutation({ mutationFn: () => apiAction(`${base}/reenroll`, { courseId }) });
+  if (send.isSuccess) return <p role="status">Đã gửi. Trung tâm sẽ liên hệ xác nhận.</p>;
+  return (
+    <>
+      <Button variant="outline" disabled={send.isPending} onClick={() => send.mutate()}>
+        Đăng ký học tiếp
+      </Button>
+      <FormError message={send.error?.message} />
+    </>
   );
 }
 
@@ -91,6 +108,7 @@ export function CompetitionsPanel({ judge = false }: { judge?: boolean }) {
                   startsAt: toIso(formText(data, 'startsAt')),
                   endsAt: toIso(formText(data, 'endsAt')),
                   published: data.get('published') === 'on',
+                  resultsPublic: false,
                 },
               },
               { onSuccess: () => form.reset() },
@@ -128,7 +146,7 @@ export function CompetitionsPanel({ judge = false }: { judge?: boolean }) {
                   <p className="font-medium">{c.title}</p>
                   <p className="whitespace-pre-line">{c.description}</p>
                   <p>
-                    {when(c.startsAt)} đến {when(c.endsAt)}
+                    {when(c.startsAt)} đến {when(c.endsAt)} · vòng {c.round}
                   </p>
                   {judge && (
                     <Button
@@ -143,11 +161,34 @@ export function CompetitionsPanel({ judge = false }: { judge?: boolean }) {
                             startsAt: c.startsAt,
                             endsAt: c.endsAt,
                             published: !c.published,
+                            resultsPublic: c.resultsPublic,
                           },
                         })
                       }
                     >
                       {c.published ? 'Ẩn' : 'Mở'}
+                    </Button>
+                  )}
+                  {judge && new Date(c.endsAt) <= new Date() && (
+                    <Button
+                      variant="outline"
+                      className="ml-2"
+                      onClick={() =>
+                        write.mutate({
+                          method: 'PUT',
+                          path: `/competitions/${c.id}`,
+                          body: {
+                            title: c.title,
+                            description: c.description,
+                            startsAt: c.startsAt,
+                            endsAt: c.endsAt,
+                            published: c.published,
+                            resultsPublic: !c.resultsPublic,
+                          },
+                        })
+                      }
+                    >
+                      {c.resultsPublic ? 'Thu hồi kết quả' : 'Công bố kết quả'}
                     </Button>
                   )}
                   {c.entries.map((e) => (
@@ -165,7 +206,7 @@ export function CompetitionsPanel({ judge = false }: { judge?: boolean }) {
                       }}
                     >
                       <span>
-                        {e.studentName}: {e.note}
+                        {e.studentName} (vòng {e.round}): {e.note}
                       </span>
                       {e.link?.startsWith('https://') && (
                         <a
@@ -186,15 +227,51 @@ export function CompetitionsPanel({ judge = false }: { judge?: boolean }) {
                         defaultValue={e.score ?? ''}
                         aria-label={`Điểm của ${e.studentName}`}
                       />
-                      <Button type="submit" variant="outline">
+                      <Button type="submit" variant="outline" disabled={e.round !== c.round}>
                         Chấm
                       </Button>
                     </form>
                   ))}
+                  {judge && new Date(c.endsAt) <= new Date() && c.entries.length > 0 && (
+                    <form
+                      className="space-y-2"
+                      aria-label={`Vòng tiếp theo của ${c.title}`}
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const data = new FormData(event.currentTarget);
+                        write.mutate({
+                          method: 'POST',
+                          path: `/competitions/${c.id}/advance`,
+                          body: {
+                            entryIds: data.getAll('entry').map(String),
+                            endsAt: toIso(formText(data, 'endsAt')),
+                          },
+                        });
+                      }}
+                    >
+                      {c.entries
+                        .filter((e) => e.round === c.round && e.score !== null)
+                        .map((e) => (
+                          <label key={e.id} className="flex min-h-11 items-center gap-2">
+                            <input type="checkbox" name="entry" value={e.id} /> {e.studentName} ·{' '}
+                            {e.score} điểm
+                          </label>
+                        ))}
+                      <Field label="Hạn nộp vòng mới">
+                        <Input name="endsAt" type="datetime-local" required />
+                      </Field>
+                      <Button type="submit" variant="outline" disabled={write.isPending}>
+                        Đưa vào vòng {c.round + 1}
+                      </Button>
+                    </form>
+                  )}
                   {!judge && (
                     <>
                       {c.mine && (
-                        <p>Bài đã nộp{c.mine.score !== null && ` · ${c.mine.score} điểm`}</p>
+                        <p>
+                          Bài đã nộp{c.mine.score !== null && ` · ${c.mine.score} điểm`}
+                          {c.mine.round < c.round && ` · dừng ở vòng ${c.mine.round}`}
+                        </p>
                       )}
                       <form
                         className="flex flex-wrap items-end gap-2"
@@ -280,6 +357,10 @@ export function DeveloperPanel() {
         </Field>
         <Button type="submit">Thêm webhook</Button>
       </form>
+      <p className="text-sm text-muted-foreground">
+        Webhook gửi mã định danh khi có: lead.created, student.created, enrollment.created,
+        payment.recorded.
+      </p>
       <Loaded query={settings}>
         {({ keys, webhooks }) => (
           <div className="space-y-2">

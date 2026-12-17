@@ -167,7 +167,7 @@ export function Slideshow({ sessionId, lesson }: { sessionId: string; lesson: As
           </label>
           <textarea
             id="teach-note"
-            className="min-h-20 w-full rounded-md border border-border bg-surface p-2 text-sm"
+            className="min-h-20 w-full rounded-md border border-input bg-surface p-2 text-sm"
             maxLength={2000}
             value={note}
             onChange={(e) => setNote(e.target.value)}

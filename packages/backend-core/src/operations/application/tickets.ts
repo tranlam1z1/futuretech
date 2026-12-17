@@ -63,6 +63,9 @@ export async function listTickets(ctx: IdentityContext, actor: Actor, status?: T
   return { items: await views(ctx, rows) };
 }
 
+/** 48 hours to answer until staff set another date (D-SLA default). `dueDate` is a day. */
+const defaultDue = () => new Date(new Date(Date.now() + 48 * 3600_000).toISOString().slice(0, 10));
+
 export async function createTicket(
   ctx: IdentityContext,
   actor: Actor,
@@ -78,7 +81,9 @@ export async function createTicket(
     if (!student) throw invalid('Học viên không thuộc cơ sở này');
   }
   return ctx.prisma.$transaction(async (tx) => {
-    const row = await tx.ticket.create({ data: { ...input, createdBy: actor.userId } });
+    const row = await tx.ticket.create({
+      data: { ...input, dueDate: defaultDue(), createdBy: actor.userId },
+    });
     await recordAudit(tx, meta, {
       actorId: actor.userId,
       action: 'support.ticket_created',

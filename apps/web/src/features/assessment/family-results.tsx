@@ -5,7 +5,9 @@ import { Card, EmptyState, ErrorState, LoadingState } from '@futuretech/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { apiGet } from '../../lib/api-client';
+import { RecordFiles } from '../operations/record-files';
 import { dateTime } from './labels';
+import { CertificateQr } from './certificate-qr';
 
 /** Published grades and certificates: for a student's own portal and for a parent's child. */
 export function FamilyResults({ base }: { base: string }) {
@@ -56,6 +58,7 @@ export function FamilyResults({ base }: { base: string }) {
                 </p>
                 <p className="whitespace-pre-wrap">{r.summary}</p>
                 {r.comment && <p className="text-muted-foreground">Nhận xét: {r.comment}</p>}
+                <RecordFiles owner="REPORT" ownerId={r.id} canWrite={false} media />
               </li>
             ))}
           </ul>
@@ -97,6 +100,7 @@ export function FamilyResults({ base }: { base: string }) {
                 >
                   Xem và in chứng chỉ
                 </Link>
+                {!c.revoked && <CertificateQr code={c.code} />}
               </li>
             ))}
           </ul>

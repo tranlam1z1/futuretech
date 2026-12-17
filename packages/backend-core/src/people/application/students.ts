@@ -1,3 +1,4 @@
+import { moveOpenDebt } from '../../billing/application/transfer.js';
 import type { Prisma } from '@futuretech/database';
 import { DomainError } from '../../identity/domain/errors.js';
 import { recordAudit } from '../../identity/application/audit.js';
@@ -253,6 +254,7 @@ export async function updateStudent(
           actorId: actor.userId,
         },
       });
+      await moveOpenDebt(tx, id, input.branchId);
     }
     // A code or session handed out by the old branch must not follow the student.
     if (!input.active || input.branchId !== before.branchId) await cutStudentAccess(tx, id);

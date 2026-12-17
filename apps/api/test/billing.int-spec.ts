@@ -686,3 +686,36 @@ describe('review findings', () => {
     await post(`/contracts/${created.id}/confirm`, asAccountant, confirmBody(created)).expect(409);
   });
 });
+
+describe('changing branch', () => {
+  it('moves what is still owed and leaves money received where it was', async () => {
+    const c = await confirmed(2);
+    const [first, second] = c.receivables as [(typeof c.receivables)[0], (typeof c.receivables)[0]];
+    await post(`/receivables/${first.id}/payments`, asAccountant, {
+      amount: first.amount,
+      method: 'CASH',
+      idempotencyKey: key(),
+    }).expect(200);
+    const { studentId } = await h.prisma.contract.findUniqueOrThrow({ where: { id: c.id } });
+    const student = (await get(`/students/${studentId}`, asAdmin).expect(200)).body;
+    await call(h, 'patch', `/students/${studentId}`, asAdmin)
+      .send({
+        name: student.name,
+        birthDate: student.birthDate,
+        branchId: south.id,
+        active: true,
+        version: student.version,
+      })
+      .expect(200);
+
+    const branchOf = async (id: string) =>
+      (await h.prisma.receivable.findUniqueOrThrow({ where: { id } })).branchId;
+    await expect(branchOf(first.id)).resolves.toBe(north.id);
+    await expect(branchOf(second.id)).resolves.toBe(south.id);
+    await expect(
+      h.prisma.contract.findUniqueOrThrow({ where: { id: c.id } }),
+    ).resolves.toMatchObject({ branchId: south.id });
+    const money = await h.prisma.payment.findFirstOrThrow({ where: { receivableId: first.id } });
+    expect(money.branchId).toBe(north.id);
+  });
+});

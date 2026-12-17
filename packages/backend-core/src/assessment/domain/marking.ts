@@ -138,6 +138,16 @@ export const DEFAULT_CERTIFICATE_RULE: CertificateRule = { minAttendance: 80, mi
 export const percent = (part: number, whole: number): number =>
   whole <= 0 ? 0 : Math.floor((part * 100) / whole);
 
+/** Course mark: 30 % attendance, 70 % assignments (D-weights). Without any mark, attendance alone. */
+export const finalScore = (stats: {
+  attendanceRate: number;
+  averageScore: number;
+  graded: number;
+}): number =>
+  stats.graded === 0
+    ? stats.attendanceRate
+    : Math.floor((stats.attendanceRate * 30 + stats.averageScore * 70) / 100);
+
 export function certificateProblems(
   stats: { attendanceRate: number; averageScore: number; graded: number },
   rule: CertificateRule,

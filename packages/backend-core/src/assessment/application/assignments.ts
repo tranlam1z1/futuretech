@@ -21,6 +21,7 @@ import {
 export interface AssignmentInput {
   kind: 'QUIZ' | 'PROJECT';
   chapterId: string | null;
+  sessionId: string | null;
   title: string;
   instructions: string | null;
   dueAt: string | null;
@@ -41,6 +42,7 @@ const view = (a: Row, counts?: { submitted: number; graded: number }) => ({
   classId: a.classId,
   kind: a.kind,
   chapterId: a.chapterId,
+  sessionId: a.sessionId,
   title: a.title,
   instructions: a.instructions,
   dueAt: day(a.dueAt),
@@ -58,7 +60,7 @@ const view = (a: Row, counts?: { submitted: number; graded: number }) => ({
 });
 
 /** What each kind may and may not carry, and that chosen questions belong to the class's course. */
-async function check(db: Db, courseId: string, input: AssignmentInput) {
+async function check(db: Db, courseId: string, classId: string, input: AssignmentInput) {
   const quiz = input.kind === 'QUIZ';
   if (!quiz && (input.timeLimitMin !== null || input.questionIds.length > 0 || input.shuffle)) {
     throw invalid('INVALID_ASSIGNMENT', 'Bài dự án không có thời gian, câu hỏi hay xáo trộn');
@@ -79,6 +81,12 @@ async function check(db: Db, courseId: string, input: AssignmentInput) {
   ) {
     throw invalid('INVALID_ASSIGNMENT', 'Chương không thuộc khóa học của lớp');
   }
+  if (
+    input.sessionId &&
+    !(await db.classSession.findFirst({ where: { id: input.sessionId, classId } }))
+  ) {
+    throw invalid('INVALID_ASSIGNMENT', 'Buổi học không thuộc lớp này');
+  }
   if (input.questionIds.length > 0) {
     const found = await db.question.count({
       where: { id: { in: input.questionIds }, courseId, active: true },
@@ -95,6 +103,7 @@ async function check(db: Db, courseId: string, input: AssignmentInput) {
 const data = (input: AssignmentInput) => ({
   kind: input.kind,
   chapterId: input.chapterId,
+  sessionId: input.sessionId,
   title: input.title,
   instructions: input.instructions,
   dueAt: input.dueAt ? new Date(input.dueAt) : null,
@@ -115,7 +124,7 @@ export async function createAssignment(
 ) {
   return ctx.prisma.$transaction(async (tx) => {
     const klass = await findWorkClass(tx, actor, classId);
-    await check(tx, klass.courseId, input);
+    await check(tx, klass.courseId, classId, input);
     const row = await tx.assignment.create({
       data: { ...data(input), classId, createdBy: actor.userId },
     });
@@ -140,7 +149,7 @@ export async function updateAssignment(
   return ctx.prisma.$transaction(async (tx) => {
     const found = await findWorkAssignment(tx, actor, id);
     if (found.kind !== input.kind) throw invalid('KIND_FIXED', 'Không đổi loại bài được');
-    await check(tx, found.class.courseId, input);
+    await check(tx, found.class.courseId, found.classId, input);
     const { count } = await tx.assignment.updateMany({
       where: { id, version: input.version, status: 'DRAFT' },
       data: { ...data(input), version: { increment: 1 } },

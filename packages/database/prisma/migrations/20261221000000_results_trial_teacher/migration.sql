@@ -1,0 +1,7 @@
+ALTER TABLE "competitions"
+  ADD COLUMN "round" INTEGER NOT NULL DEFAULT 1,
+  ADD COLUMN "results_public" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "competition_entries"
+  ADD COLUMN "round" INTEGER NOT NULL DEFAULT 1,
+  ADD COLUMN "past_scores" INTEGER[] NOT NULL DEFAULT ARRAY[]::INTEGER[];
+ALTER TABLE "trial_slots" ADD COLUMN "teacher_id" UUID;

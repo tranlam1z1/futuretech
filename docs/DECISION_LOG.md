@@ -1,5 +1,25 @@
 # Decision Log
 
+## D-063 (2026-12-17, chờ xác nhận)
+
+- LMS-08: chỉ giáo viên chính của lớp và quản lý, học vụ của cơ sở cấp mã cho học viên đang học lớp đó; trợ giảng không; giáo viên không thu hồi được.
+- WEB-15: lớp đã chọn ghi vào ghi chú lead; không giữ chỗ, không tự ghi danh.
+- LMS-33: một mẫu chung toàn tổ chức, người có `curriculum:manage` sửa.
+
+## D-059 (2026-12-17, đã xác nhận)
+
+- CRM-02: đổi cơ sở thì chỉ chuyển khoản chưa thu đủ và hợp đồng còn hiệu lực có nợ (hoặc đang nháp); phiếu thu giữ cơ sở cũ. Hệ quả: doanh thu ký (contracted) của hợp đồng được chuyển tính sang cơ sở mới; tiền đã thu không đổi.
+- WEB-10/LMS-30: kết quả công khai ẩn bớt tên trẻ ("Nguyễn V. A.").
+- LMS-40: một chạm tạo yêu cầu chờ học vụ duyệt, không ghi danh.
+- CRM-46: nhập Google Sheets bằng link CSV đã xuất bản; máy chủ chỉ gọi tới Google.
+
+## D-060 (2026-12-17, chờ xác nhận)
+
+- Đăng ký thi từ website đi qua form lead (chương trình "Cuộc thi: …"); học viên có tài khoản nộp bài trong cổng.
+- Webhook gửi thêm `student.created`, `enrollment.created`, `payment.recorded` (chỉ mã). Bên nhận cũ sẽ thấy sự kiện mới.
+- WEB-26: chỉ dịch trang đăng nhập và thông báo lỗi; nội dung trong các cổng vẫn tiếng Việt. Lỗi tiếng Anh chọn theo mã lỗi, mã chưa có câu riêng hiện tên mã.
+- WEB-27: thêm token `--color-input` cho viền ô nhập.
+
 ## Đợt 14 (2026-12-17)
 
 - Sao lưu mã hóa dùng `openssl enc` có sẵn, không thêm thư viện. Mã hóa và xóa bản cũ chỉ bật khi đặt biến môi trường; mặc định giữ hành vi cũ.
@@ -290,3 +310,11 @@ Ngưỡng cảnh báo học tập: điểm trung bình bài đã công bố dư�
 ## D-058 (2026-12-17, chờ xác nhận)
 
 Song ngữ chỉ cho website công khai; ngôn ngữ lưu bằng cookie, không tách URL (công cụ tìm kiếm chỉ thấy bản tiếng Việt). Bản dịch là trang `en-<slug>`; thiếu bản dịch thì hiện tiếng Việt. Thời gian học lấy theo lịch buổi có mặt, không đo thời gian tự học.
+
+## D-061 (2026-12-17, người dùng chọn "dùng mặc định, sửa sau")
+
+CUSTOMER_CARE: `branches:read`, `students:read`, `support:work` (B4, B8). Hạn khiếu nại 48 giờ (B19). Điểm tổng kết 30/70 (Q10). Chứng chỉ tự cấp khi hoàn thành ghi danh và đạt ngưỡng mặc định. Pipeline chỉ ẩn cột trống. Hoàn phí, bảo lưu ghi tay như hiện có. Không xếp hạng trẻ.
+
+## D-062 (2026-12-17, đã xác nhận)
+
+Nhận tệp học viên và ảnh, video lớp học: PDF, ảnh, MP4, SB3, tối đa 50 MB, 10 tệp mỗi mục, không quét mã độc (B5, B13). Thêm `exceljs`, `web-push`, `qrcode`. reCAPTCHA cho qua khi Google không phản hồi để không mất lead. Đồng ý đăng ảnh trẻ (B10, Q07) vẫn mở.

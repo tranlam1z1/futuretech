@@ -59,7 +59,7 @@ export function MessagesCard({ path, staff = false }: { path: string; staff?: bo
       >
         <Field label="Nội dung">
           <textarea
-            className="min-h-24 w-full rounded-md border border-border bg-background p-2 text-sm"
+            className="min-h-24 w-full rounded-md border border-input bg-background p-2 text-sm"
             maxLength={2000}
             required
             value={body}

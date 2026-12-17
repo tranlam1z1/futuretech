@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { PrintButton } from '../../../components/print-button';
-import { checkCertificate } from '../../../lib/public-api';
+import { checkCertificate, getCertificateTemplate } from '../../../lib/public-api';
 import { getT } from '../../../lib/locale';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,6 +15,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const t = await getT();
   const code = (await searchParams).code?.trim().slice(0, 40);
   const result = code ? await checkCertificate(code) : null;
+  // The standard wording still prints when the template cannot be read.
+  const template = result?.valid ? await getCertificateTemplate().catch(() => null) : null;
   return (
     <div className="max-w-xl space-y-4">
       <h1 className="text-2xl font-semibold">{t('Tra cứu chứng chỉ', 'Check a certificate')}</h1>
@@ -47,7 +49,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
           <article className="space-y-3 border-4 border-double border-primary p-8 text-center">
             <p className="text-sm uppercase tracking-widest">FutureTech</p>
             <h2 className="text-2xl font-semibold">
-              {t('Chứng chỉ hoàn thành khóa học', 'Certificate of course completion')}
+              {template?.title ||
+                t('Chứng chỉ hoàn thành khóa học', 'Certificate of course completion')}
             </h2>
             <p className="text-sm">{t('Chứng nhận học viên', 'This certifies that')}</p>
             <p className="text-xl font-semibold">{result.studentName}</p>
@@ -56,6 +59,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
             <p className="text-sm">
               {t('Ngày cấp', 'Issued')} {day(result.issuedAt)} · {t('Mã', 'Code')} {result.code}
             </p>
+            {template?.message && <p className="text-sm whitespace-pre-line">{template.message}</p>}
+            {(template?.signerName || template?.signerTitle) && (
+              <div className="pt-6 text-right text-sm">
+                <p>{template.signerTitle}</p>
+                <p className="pt-10 font-semibold">{template.signerName}</p>
+              </div>
+            )}
             <p className="text-xs text-muted-foreground">
               {t(
                 'Xác thực tại trang “Tra cứu chứng chỉ” bằng mã trên.',

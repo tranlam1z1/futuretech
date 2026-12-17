@@ -478,3 +478,35 @@ describe('one family across branches', () => {
     await call(h, 'post', '/auth/student').send({ code: issued.body.code }).expect(401);
   });
 });
+
+describe('one-tap re-enrolment', () => {
+  it('queues one request for a suggested course of the own child only', async () => {
+    const program = await post('/programs', asAdmin, {
+      code: `P-${randomUUID().slice(0, 8)}`,
+      name: 'Lộ trình',
+      area: 'R',
+    }).expect(201);
+    await post('/courses', asAdmin, {
+      programId: program.body.id,
+      code: `C-${randomUUID().slice(0, 8)}`,
+      name: 'Khóa gợi ý',
+      level: 1,
+      ageMin: 3,
+      ageMax: 18,
+    }).expect(201);
+    const child = await newStudent();
+    const other = await newStudent();
+    const parent = await parentOf(child.id);
+    const list = await get(`/me/children/${child.id}/suggestions`, parent.cookie).expect(200);
+    const courseId = (list.body.items as { id: string }[])[0]!.id;
+    const send = (id: string, course = courseId) =>
+      post(`/me/children/${id}/reenroll`, parent.cookie, { courseId: course });
+
+    await send(child.id).expect(204);
+    await send(child.id).expect(204);
+    await send(other.id).expect(404);
+    await send(child.id, randomUUID()).expect(400);
+
+    await expect(h.prisma.ticket.count({ where: { studentId: child.id } })).resolves.toBe(1);
+  });
+});

@@ -181,37 +181,72 @@ function postPublic(url: string, headers: Record<string, string>, body: string) 
   });
 }
 
+/** Events a webhook hears about. Ids only: no personal data leaves through here. */
+const EVENTS = [
+  { event: 'lead.created', field: 'leadIds', model: 'lead', at: 'createdAt' },
+  { event: 'student.created', field: 'studentIds', model: 'student', at: 'createdAt' },
+  { event: 'enrollment.created', field: 'enrollmentIds', model: 'enrollment', at: 'startedAt' },
+  { event: 'payment.recorded', field: 'paymentIds', model: 'payment', at: 'createdAt' },
+] as const;
+const BATCH = 100;
+
+/** The oldest unsent events of every kind, never more than one batch in all. */
+export async function pendingEvents(prisma: PrismaClient, since: Date) {
+  const found = await Promise.all(
+    EVENTS.map(async ({ event, field, model, at }) => {
+      // Four models with the same two columns; Prisma has no shared delegate type for them.
+      const delegate = prisma[model] as unknown as {
+        findMany(args: object): Promise<({ id: string } & Record<typeof at, Date>)[]>;
+      };
+      const rows = await delegate.findMany({
+        where: { [at]: { gt: since } },
+        select: { id: true, [at]: true },
+        orderBy: { [at]: 'asc' },
+        take: BATCH,
+      });
+      return rows.map((row) => ({ event, field, id: row.id, at: row[at] }));
+    }),
+  );
+  return found
+    .flat()
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, BATCH);
+}
+
+async function send(hook: { url: string; secret: string }, payload: object) {
+  const body = JSON.stringify(payload);
+  const status = await postPublic(
+    hook.url,
+    {
+      'content-type': 'application/json',
+      'content-length': String(Buffer.byteLength(body)),
+      'x-futuretech-signature': createHmac('sha256', hook.secret).update(body).digest('hex'),
+    },
+    body,
+  );
+  if (status < 200 || status >= 300) throw new Error(`HTTP ${status}`);
+}
+
 /**
- * For the worker: tells each webhook about leads created since its cursor. Delivery is at
- * least once; the cursor moves only after the receiver answers 2xx.
+ * For the worker: tells each webhook what happened since its cursor. Delivery is at least
+ * once; the cursor moves only after the receiver answers 2xx to every request of the batch.
  */
 export async function deliverWebhooks(prisma: PrismaClient) {
   const hooks = await prisma.webhook.findMany({ where: { active: true } });
   let delivered = 0;
   for (const hook of hooks) {
-    const leads = await prisma.lead.findMany({
-      where: { createdAt: { gt: hook.cursor } },
-      select: { id: true, createdAt: true },
-      orderBy: { createdAt: 'asc' },
-      take: 100,
-    });
-    const last = leads.at(-1);
+    const items = await pendingEvents(prisma, hook.cursor);
+    const last = items.at(-1);
     if (!last) continue;
-    const body = JSON.stringify({ event: 'lead.created', leadIds: leads.map((l) => l.id) });
     try {
-      const status = await postPublic(
-        hook.url,
-        {
-          'content-type': 'application/json',
-          'content-length': String(Buffer.byteLength(body)),
-          'x-futuretech-signature': createHmac('sha256', hook.secret).update(body).digest('hex'),
-        },
-        body,
-      );
-      if (status < 200 || status >= 300) throw new Error(`HTTP ${status}`);
+      // One request per kind, so a receiver of `lead.created` sees the shape it always had.
+      for (const { event, field } of EVENTS) {
+        const ids = items.filter((i) => i.event === event).map((i) => i.id);
+        if (ids.length > 0) await send(hook, { event, [field]: ids });
+      }
       await prisma.webhook.update({
         where: { id: hook.id },
-        data: { cursor: last.createdAt, lastError: null },
+        data: { cursor: last.at, lastError: null },
       });
       delivered += 1;
     } catch (error) {

@@ -1,8 +1,11 @@
 import { z } from 'zod';
 
 export const suggestionsSchema = z.object({
-  items: z.array(z.object({ name: z.string(), programName: z.string(), level: z.number() })),
+  items: z.array(
+    z.object({ id: z.uuid(), name: z.string(), programName: z.string(), level: z.number() }),
+  ),
 });
+export const reenrollSchema = z.object({ courseId: z.uuid() });
 
 export const joinClassSchema = z.object({ code: z.string().trim().min(4).max(20) });
 export const joinCodeSchema = z.object({ code: z.string(), expiresAt: z.string() });
@@ -30,6 +33,7 @@ export const competitionSchema = z.object({
   startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime(),
   published: z.boolean().default(false),
+  resultsPublic: z.boolean().default(false),
 });
 export type CompetitionInput = z.infer<typeof competitionSchema>;
 export const entrySchema = z.object({
@@ -44,11 +48,37 @@ export const entrySchema = z.object({
 });
 export type EntryInput = z.infer<typeof entrySchema>;
 export const scoreSchema = z.object({ score: z.number().int().min(0).max(1000) });
+export const advanceRoundSchema = z.object({
+  entryIds: z.array(z.uuid()).min(1).max(500),
+  endsAt: z.iso.datetime(),
+});
+export type AdvanceRoundInput = z.infer<typeof advanceRoundSchema>;
+export const publicCompetitionsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      description: z.string(),
+      startsAt: z.string(),
+      endsAt: z.string(),
+      round: z.number(),
+      results: z.array(
+        z.object({
+          rank: z.number(),
+          name: z.string(),
+          round: z.number(),
+          score: z.number().nullable(),
+        }),
+      ),
+    }),
+  ),
+});
 export const competitionListSchema = z.object({
   items: z.array(
     competitionSchema.extend({
       id: z.uuid(),
-      mine: entrySchema.extend({ score: z.number().nullable() }).nullable(),
+      round: z.number(),
+      mine: entrySchema.extend({ score: z.number().nullable(), round: z.number() }).nullable(),
       entries: z.array(
         z.object({
           id: z.uuid(),
@@ -56,6 +86,7 @@ export const competitionListSchema = z.object({
           link: z.string().nullable(),
           note: z.string().nullable(),
           score: z.number().nullable(),
+          round: z.number(),
         }),
       ),
     }),

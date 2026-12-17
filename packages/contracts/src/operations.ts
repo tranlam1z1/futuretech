@@ -160,7 +160,14 @@ export const staffDetailSchema = z.object({
   ),
 });
 
-export const ATTACHMENT_OWNERS = ['STUDENT', 'CONTRACT', 'PAYMENT', 'STAFF'] as const;
+export const ATTACHMENT_OWNERS = [
+  'STUDENT',
+  'CONTRACT',
+  'PAYMENT',
+  'STAFF',
+  'SUBMISSION',
+  'REPORT',
+] as const;
 export const attachmentOwnerSchema = z.enum(ATTACHMENT_OWNERS);
 export type AttachmentOwner = z.infer<typeof attachmentOwnerSchema>;
 export const recordFileListSchema = z.object({

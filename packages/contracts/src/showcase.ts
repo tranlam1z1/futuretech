@@ -39,6 +39,8 @@ export const blockInputSchema = z.object({
     .nullable()
     .default(null),
   sort: z.number().int().min(0).max(9999).default(0),
+  /** Popups only: show at once, after scrolling half the page, or when the pointer leaves it. */
+  trigger: z.enum(['LOAD', 'SCROLL', 'EXIT']).default('LOAD'),
   published: z.boolean().default(false),
   startsAt: z.iso.datetime().nullable().default(null),
   endsAt: z.iso.datetime().nullable().default(null),
@@ -55,6 +57,7 @@ export const blockViewSchema = z.object({
   body: z.string(),
   link: z.string().nullable(),
   path: z.string().nullable(),
+  trigger: z.string().optional(),
   mediaId: z.uuid().nullable(),
   mediaType: z.string().nullable(),
   mediaAlt: z.string().nullable(),
@@ -98,6 +101,15 @@ export const subscribeSchema = z.object({
   website: z.string().max(0).optional(),
 });
 export type SubscribeInput = z.infer<typeof subscribeSchema>;
+
+/** Wording of the printed certificate, one for the whole organisation. */
+export const certificateTemplateSchema = z.object({
+  title: z.string().trim().max(150).default(''),
+  message: z.string().trim().max(500).default(''),
+  signerName: z.string().trim().max(100).default(''),
+  signerTitle: z.string().trim().max(100).default(''),
+});
+export type CertificateTemplate = z.infer<typeof certificateTemplateSchema>;
 
 export const certificateCheckSchema = z.object({
   code: z.string(),
