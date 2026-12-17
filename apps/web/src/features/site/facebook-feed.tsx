@@ -26,3 +26,26 @@ export function FacebookFeed({ url }: { url: string }) {
     />
   );
 }
+
+/** Latest videos of the profile in the settings link; loaded only when asked, like Facebook. */
+export function TikTokFeed({ url }: { url: string }) {
+  const [shown, setShown] = useState(false);
+  const t = useT();
+  const handle = /tiktok\.com\/(@[\w.]+)/.exec(url)?.[1];
+  // A short or non-profile link has no handle to embed.
+  if (!handle) return null;
+  if (!shown) {
+    return (
+      <Button variant="outline" onClick={() => setShown(true)}>
+        {t('Xem video TikTok (tải từ TikTok)', 'Show TikTok videos (loads from TikTok)')}
+      </Button>
+    );
+  }
+  return (
+    <iframe
+      title={t('Video trên TikTok', 'TikTok videos')}
+      src={`https://www.tiktok.com/embed/${handle}`}
+      className="h-[500px] w-full max-w-[340px] rounded-lg border border-border"
+    />
+  );
+}

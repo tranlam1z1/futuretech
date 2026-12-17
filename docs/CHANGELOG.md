@@ -1,5 +1,10 @@
 # Changelog
 
+## Đợt 15 (2026-12-17, UNVERIFIED)
+
+- WEB-24: trang liên hệ có nút xem video TikTok, chỉ tải khi bấm.
+- WEB-21: Open Graph mặc định cho các trang chưa khai báo riêng.
+
 ## Đợt 14 (2026-12-17, UNVERIFIED)
 
 - CRM-45: số điện thoại lead, phụ huynh, ứng viên bấm gọi được (`tel:`).

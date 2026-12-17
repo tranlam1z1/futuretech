@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { PageBody } from '../../../components/page-body';
-import { FacebookFeed } from '../../../features/site/facebook-feed';
+import { FacebookFeed, TikTokFeed } from '../../../features/site/facebook-feed';
 import { LeadForm } from '../../../features/site/lead-form';
 import {
   getBranches,
@@ -35,6 +35,7 @@ export default async function Page({
   const zalo = site.social.zalo;
   const facebook = site.social.facebook;
   const messenger = site.social.messenger;
+  const tiktok = site.social.tiktok;
   const action =
     'inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm hover:bg-muted';
   return (
@@ -128,6 +129,7 @@ export default async function Page({
         </section>
       )}
       {facebook && <FacebookFeed url={facebook} />}
+      {tiktok && <TikTokFeed url={tiktok} />}
       <section aria-labelledby="register">
         <h2 id="register" className="mb-3 text-xl font-semibold">
           {t('Để lại thông tin', 'Leave your details')}

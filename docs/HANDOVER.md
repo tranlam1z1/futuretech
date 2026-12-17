@@ -1,5 +1,14 @@
 # Handover
 
+## Đợt 15 (2026-12-17, UNVERIFIED)
+
+- WEB-24: trang liên hệ có nút xem video TikTok (lấy tên tài khoản từ link trong cài đặt site, chỉ tải khi bấm).
+- WEB-21: Open Graph mặc định cho các trang chưa khai báo riêng.
+- File đổi: `apps/web/src/features/site/facebook-feed.tsx`, `apps/web/src/app/(site)/contact/page.tsx`, `apps/web/src/app/layout.tsx`, tài liệu.
+- Đã chạy: `prettier --write`, `typecheck` (10/10). Không chạy test, lint, build, ứng dụng (theo yêu cầu).
+- Blocker: phần còn lại chờ PO/bên ngoài (`BLOCKERS_AND_DECISIONS.md`), thêm thư viện hoặc duyệt chính sách.
+- Task tiếp theo: `npm run db:migrate:deploy`, lint, test, build, mở trang liên hệ kiểm khung TikTok.
+
 ## Đợt 14 (2026-12-17, UNVERIFIED)
 
 - CRM-45: số điện thoại lead, phụ huynh, ứng viên bấm gọi được (`tel:`).
